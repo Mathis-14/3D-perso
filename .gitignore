@@ -8,3 +8,4 @@ dist
 !.env.example
 *.log
 tsconfig.tsbuildinfo
+sources.md
