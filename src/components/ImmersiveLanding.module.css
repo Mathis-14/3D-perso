@@ -1,0 +1,446 @@
+@font-face {
+  font-family: "Distral VCR";
+  src: url("/distral/VCR_OSD_MONO_1.001.ttf") format("truetype");
+  font-display: swap;
+}
+
+.page {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: #08090a;
+  color: #f7f7f4;
+}
+
+.scrollRail {
+  position: relative;
+  z-index: 1;
+  height: 390vh;
+}
+
+.viewport {
+  position: sticky;
+  top: 0;
+  display: grid;
+  min-height: 100svh;
+  padding: 28px clamp(18px, 4.8vw, 72px) 42px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.viewport::before,
+.viewport::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  transition: opacity 500ms ease;
+}
+
+.viewport::before {
+  background:
+    linear-gradient(90deg, rgba(8, 9, 10, 0.9) 0%, rgba(8, 9, 10, 0.44) 48%, rgba(8, 9, 10, 0.82) 100%),
+    radial-gradient(circle at 72% 38%, rgba(102, 216, 255, 0.16), transparent 34%),
+    radial-gradient(circle at 12% 88%, rgba(255, 255, 255, 0.06), transparent 32%);
+}
+
+.viewport::after {
+  opacity: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 131, 3, 0.05) 0,
+      rgba(255, 131, 3, 0.05) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    radial-gradient(circle at 70% 44%, rgba(251, 79, 8, 0.28), transparent 38%),
+    linear-gradient(90deg, rgba(18, 18, 18, 0.92), rgba(18, 18, 18, 0.58));
+}
+
+.page[data-phase="signal"] .viewport::after,
+.page[data-phase="explosion"] .viewport::after,
+.page[data-phase="distral"] .viewport::after,
+.page[data-phase="cta"] .viewport::after {
+  opacity: 1;
+}
+
+.nav {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  width: min(100%, 1280px);
+  justify-content: flex-end;
+  gap: 10px;
+  align-self: start;
+  justify-self: center;
+}
+
+.nav a,
+.actions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(247, 247, 244, 0.16);
+  border-radius: 8px;
+  padding: 0 15px;
+  color: rgba(247, 247, 244, 0.84);
+  background: rgba(8, 9, 10, 0.38);
+  font-size: 0.88rem;
+  font-weight: 760;
+  backdrop-filter: blur(18px);
+}
+
+.stageReadout {
+  position: absolute;
+  top: 28px;
+  left: max(18px, calc((100vw - 1280px) / 2 + 18px));
+  z-index: 4;
+  display: flex;
+  width: min(280px, calc(100% - 36px));
+  align-items: center;
+  gap: 12px;
+  color: rgba(247, 247, 244, 0.54);
+  font-family: "Distral VCR", ui-monospace, monospace;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.stageReadout i {
+  display: block;
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 131, 3, 0.78), transparent);
+}
+
+.heroCopy,
+.signalCopy,
+.distralHud {
+  position: absolute;
+  z-index: 3;
+  transition:
+    opacity 420ms ease,
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 420ms ease;
+}
+
+.heroCopy {
+  left: max(18px, calc((100vw - 1280px) / 2 + 18px));
+  bottom: clamp(54px, 10vh, 110px);
+  width: min(790px, calc(100% - 36px));
+}
+
+.heroCopy p,
+.signalCopy p {
+  margin: 0 0 14px;
+  color: #68d8ff;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.heroCopy h1 {
+  max-width: 11ch;
+  margin: 0 0 20px;
+  font-size: clamp(4.5rem, 14vw, 11.5rem);
+  line-height: 0.82;
+  letter-spacing: 0;
+}
+
+.heroCopy > span,
+.signalCopy > span {
+  display: block;
+  max-width: 690px;
+  color: rgba(247, 247, 244, 0.78);
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.52;
+}
+
+.signalCopy {
+  left: max(18px, calc((100vw - 1280px) / 2 + 18px));
+  bottom: clamp(54px, 10vh, 112px);
+  width: min(760px, calc(100% - 36px));
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(8px);
+}
+
+.signalCopy p {
+  color: #ff8303;
+  font-family: "Distral VCR", ui-monospace, monospace;
+}
+
+.signalCopy h2 {
+  max-width: 750px;
+  margin: 0 0 18px;
+  font-size: clamp(2.8rem, 8vw, 7.5rem);
+  line-height: 0.86;
+  letter-spacing: 0;
+}
+
+.distralHud {
+  top: 50%;
+  left: 50%;
+  width: min(560px, calc(100% - 36px));
+  max-height: calc(100svh - 132px);
+  opacity: 0;
+  transform: translate(16%, -44%) scale(0.98);
+  filter: blur(10px);
+}
+
+.distralMark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: #ff8303;
+  font-family: "Distral VCR", ui-monospace, monospace;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+}
+
+.distralMark img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+
+.distralHud h2 {
+  margin: 0 0 16px;
+  color: #fff7db;
+  font-family: "Distral VCR", ui-monospace, monospace;
+  font-size: clamp(2.3rem, 4.9vw, 4.95rem);
+  font-weight: 500;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.distralHud p {
+  max-width: 520px;
+  margin: 0;
+  color: rgba(255, 247, 219, 0.76);
+  font-size: clamp(1rem, 1.7vw, 1.18rem);
+  line-height: 1.52;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.badges span {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  border: 1px solid rgba(255, 131, 3, 0.38);
+  border-radius: 0;
+  padding: 0 10px;
+  color: #ffda03;
+  background: rgba(18, 18, 18, 0.58);
+  font-family: "Distral VCR", ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+
+.terminalExcerpt {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  border-left: 2px solid rgba(255, 131, 3, 0.74);
+  padding-left: 14px;
+  color: rgba(255, 131, 3, 0.76);
+  font-family: "Distral VCR", ui-monospace, monospace;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.terminalExcerpt strong {
+  color: #e20000;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.actions a:first-child {
+  border-color: rgba(255, 131, 3, 0.82);
+  color: #121212;
+  background: #ff8303;
+}
+
+.actions a:last-child {
+  color: #ffda03;
+  background: rgba(18, 18, 18, 0.58);
+}
+
+.scrollHint {
+  position: absolute;
+  right: clamp(18px, 4.8vw, 72px);
+  bottom: 30px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border: 1px solid rgba(247, 247, 244, 0.16);
+  border-radius: 50%;
+  color: rgba(247, 247, 244, 0.54);
+  font-size: 0.72rem;
+  font-weight: 760;
+  text-transform: uppercase;
+}
+
+.page[data-phase="signal"] .heroCopy,
+.page[data-phase="explosion"] .heroCopy,
+.page[data-phase="distral"] .heroCopy,
+.page[data-phase="cta"] .heroCopy {
+  opacity: 0;
+  transform: translateY(-34px) scale(0.985);
+  filter: blur(10px);
+}
+
+.page[data-phase="signal"] .signalCopy,
+.page[data-phase="explosion"] .signalCopy {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+.page[data-phase="distral"] .signalCopy,
+.page[data-phase="cta"] .signalCopy {
+  opacity: 0;
+  transform: translateY(-28px);
+  filter: blur(8px);
+}
+
+.page[data-phase="distral"] .distralHud,
+.page[data-phase="cta"] .distralHud {
+  opacity: 1;
+  transform: translate(16%, -50%) scale(1);
+  filter: blur(0);
+}
+
+.page[data-phase="explosion"] .viewport {
+  animation: breachShake 720ms linear both;
+}
+
+.page[data-phase="explosion"] .stageReadout {
+  color: #e20000;
+}
+
+@keyframes breachShake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  18% {
+    transform: translate3d(-8px, 3px, 0);
+  }
+
+  36% {
+    transform: translate3d(7px, -5px, 0);
+  }
+
+  54% {
+    transform: translate3d(-4px, -3px, 0);
+  }
+
+  72% {
+    transform: translate3d(5px, 4px, 0);
+  }
+}
+
+@media (max-width: 860px) {
+  .viewport {
+    padding: 18px 18px 36px;
+  }
+
+  .nav {
+    justify-content: stretch;
+  }
+
+  .nav a {
+    flex: 1;
+  }
+
+  .stageReadout {
+    top: 76px;
+    left: 18px;
+  }
+
+  .heroCopy,
+  .signalCopy,
+  .distralHud {
+    top: auto;
+    left: 18px;
+    right: auto;
+    bottom: 42px;
+    width: calc(100% - 36px);
+    max-height: none;
+  }
+
+  .distralHud {
+    transform: translateY(34px) scale(0.98);
+  }
+
+  .heroCopy h1 {
+    font-size: clamp(4rem, 22vw, 6.5rem);
+  }
+
+  .signalCopy h2,
+  .distralHud h2 {
+    font-size: clamp(2.65rem, 15vw, 5.2rem);
+  }
+
+  .page[data-phase="distral"] .distralHud,
+  .page[data-phase="cta"] .distralHud {
+    transform: translateY(0) scale(1);
+  }
+
+  .scrollHint {
+    display: none;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 861px) {
+  .distralHud {
+    width: min(520px, calc(100% - 36px));
+  }
+
+  .distralHud h2 {
+    font-size: clamp(2.25rem, 4.4vw, 4rem);
+  }
+
+  .distralHud p {
+    font-size: 1rem;
+  }
+
+  .badges,
+  .terminalExcerpt,
+  .actions {
+    margin-top: 14px;
+  }
+
+  .distralMark {
+    margin-bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy,
+  .signalCopy,
+  .distralHud,
+  .viewport,
+  .viewport::after {
+    transition: none;
+    animation: none;
+  }
+}
