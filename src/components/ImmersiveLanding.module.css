@@ -183,16 +183,20 @@
 .distralHud {
   top: 50%;
   left: 50%;
-  width: min(560px, calc(100% - 36px));
-  max-height: calc(100svh - 132px);
+  display: grid;
+  width: min(740px, calc(100% - 48px));
+  max-height: calc(100svh - 118px);
+  justify-items: center;
   opacity: 0;
-  transform: translate(16%, -44%) scale(0.98);
+  transform: translate(-50%, -44%) scale(0.98);
   filter: blur(10px);
+  text-align: center;
 }
 
 .distralMark {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   margin-bottom: 16px;
   color: #ff8303;
@@ -208,17 +212,18 @@
 }
 
 .distralHud h2 {
+  max-width: 720px;
   margin: 0 0 16px;
   color: #fff7db;
   font-family: "Distral VCR", ui-monospace, monospace;
-  font-size: clamp(2.3rem, 4.9vw, 4.95rem);
+  font-size: clamp(2.5rem, 5vw, 4.85rem);
   font-weight: 500;
   line-height: 0.92;
   text-transform: uppercase;
 }
 
 .distralHud p {
-  max-width: 520px;
+  max-width: 680px;
   margin: 0;
   color: rgba(255, 247, 219, 0.76);
   font-size: clamp(1rem, 1.7vw, 1.18rem);
@@ -229,6 +234,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  justify-content: center;
   margin-top: 18px;
 }
 
@@ -245,27 +251,11 @@
   font-size: 0.72rem;
 }
 
-.terminalExcerpt {
-  display: grid;
-  gap: 6px;
-  margin-top: 18px;
-  border-left: 2px solid rgba(255, 131, 3, 0.74);
-  padding-left: 14px;
-  color: rgba(255, 131, 3, 0.76);
-  font-family: "Distral VCR", ui-monospace, monospace;
-  font-size: 0.78rem;
-  line-height: 1.35;
-}
-
-.terminalExcerpt strong {
-  color: #e20000;
-  font-weight: 500;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  justify-content: center;
   margin-top: 20px;
 }
 
@@ -323,7 +313,7 @@
 .page[data-phase="distral"] .distralHud,
 .page[data-phase="cta"] .distralHud {
   opacity: 1;
-  transform: translate(16%, -50%) scale(1);
+  transform: translate(-50%, -50%) scale(1);
   filter: blur(0);
 }
 
@@ -389,6 +379,8 @@
 
   .distralHud {
     transform: translateY(34px) scale(0.98);
+    justify-items: start;
+    text-align: left;
   }
 
   .heroCopy h1 {
@@ -405,6 +397,12 @@
     transform: translateY(0) scale(1);
   }
 
+  .distralMark,
+  .badges,
+  .actions {
+    justify-content: flex-start;
+  }
+
   .scrollHint {
     display: none;
   }
@@ -412,11 +410,11 @@
 
 @media (max-height: 780px) and (min-width: 861px) {
   .distralHud {
-    width: min(520px, calc(100% - 36px));
+    width: min(680px, calc(100% - 48px));
   }
 
   .distralHud h2 {
-    font-size: clamp(2.25rem, 4.4vw, 4rem);
+    font-size: clamp(2.2rem, 4.2vw, 3.85rem);
   }
 
   .distralHud p {
@@ -424,7 +422,6 @@
   }
 
   .badges,
-  .terminalExcerpt,
   .actions {
     margin-top: 14px;
   }

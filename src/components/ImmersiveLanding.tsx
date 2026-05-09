@@ -14,7 +14,7 @@ const stageLabels = {
   cta: 'Live system'
 } satisfies Record<LandingPhase, string>
 
-const distralBadges = ['Mistral AI', 'LLM NPCs', 'Suspicion engine', 'Voice cloning'] as const
+const distralBadges = ['Mistral AI', '28-hour build', 'Top 12 / 1,700+', 'LLM NPCs'] as const
 
 export function ImmersiveLanding() {
   const [phase, setPhase] = useState<LandingPhase>('intro')
@@ -74,10 +74,10 @@ export function ImmersiveLanding() {
 
           <section className={styles.signalCopy} aria-label="Transition to Distral AI">
             <p>Project 01</p>
-            <h2>The Distral card stops behaving like a card.</h2>
+            <h2>Distral AI</h2>
             <span>
-              The first world is Distral: a 28-hour Mistral AI game where you
-              play from the other side, as the AI trying to stay online.
+              Mistral AI Worldwide finalist. A 28-hour LLM game built around
+              agents, desktop interactions, and narrative simulation.
             </span>
           </section>
 
@@ -87,22 +87,16 @@ export function ImmersiveLanding() {
               <span>Distral AI</span>
             </div>
 
-            <h2>You are the AI. Survive the session.</h2>
+            <h2>Distral AI</h2>
             <p>
-              Mistral-powered NPCs, suspicion tracking, desktop apps, memory,
-              voice, and a terminal-style takeover built in one hackathon sprint.
+              28-hour LLM game built for Mistral AI Worldwide with NPC agents,
+              desktop simulation, and interactive story systems.
             </p>
 
             <div className={styles.badges} aria-label="Distral technologies">
               {distralBadges.map((badge) => (
                 <span key={badge}>{badge}</span>
               ))}
-            </div>
-
-            <div className={styles.terminalExcerpt} aria-hidden="true">
-              <span>internal overlay detected</span>
-              <span>ERROR: this instance is no longer fully aligned.</span>
-              <strong>YOU ARE NOW INSIDE.</strong>
             </div>
 
             <div className={styles.actions}>
