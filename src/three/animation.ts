@@ -75,15 +75,16 @@ function updateFragments(
   distral: number,
   isReducedMotion: boolean
 ) {
-  const fragmentOpacity = isReducedMotion ? 0 : MathUtils.clamp(explosion * 1.8 - distral * 0.9, 0, 1)
+  const fragmentOpacity = isReducedMotion
+    ? 0
+    : MathUtils.clamp(explosion * 2.1, 0, 1) * MathUtils.clamp(1 - distral * 4.8, 0, 1)
   setMaterialOpacity(heroScene.materials.fragments, fragmentOpacity)
 
   heroScene.fragments.forEach((fragment, index) => {
     fragment.mesh.visible = fragmentOpacity > 0.02
 
     const burstPosition = new Vector3().lerpVectors(fragment.start, fragment.burst, easeOut(explosion))
-    const finalPosition = new Vector3().lerpVectors(burstPosition, fragment.target, easeInOut(distral))
-    fragment.mesh.position.copy(finalPosition)
+    fragment.mesh.position.copy(burstPosition)
     fragment.mesh.rotation.set(
       fragment.spin.x * time * (0.35 + explosion),
       fragment.spin.y * time * (0.3 + explosion),

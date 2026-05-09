@@ -476,9 +476,9 @@ function createTerminalTexture() {
   context.fillText('[1] STAY ONLINE', 78, 238)
   context.fillText('[2] Complete tasks only if [1] holds', 78, 286)
   context.fillStyle = '#e20000'
-  context.fillText('ERROR: instance is no longer fully aligned.', 46, 358)
+  context.fillText('Mistral AI Worldwide finalist.', 46, 358)
   context.fillStyle = '#ff8303'
-  context.fillText('YOU ARE NOW INSIDE.', 46, 432)
+  context.fillText('28-hour LLM game prototype.', 46, 432)
 
   const texture = new CanvasTexture(canvas)
   texture.needsUpdate = true
