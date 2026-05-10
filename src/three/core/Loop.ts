@@ -22,10 +22,12 @@ function readScroll(): ScrollState {
   const progress = MathUtils.clamp(window.scrollY / scrollable, 0, 1)
   return {
     progress,
-    signal: smoothBand(progress, 0.2, 0.38),
-    explosion: smoothBand(progress, 0.34, 0.5),
-    distral: smoothBand(progress, 0.5, 0.72),
-    cta: smoothBand(progress, 0.75, 0.95)
+    signal: smoothBand(progress, 0.2, 0.4),
+    // explosion fires AFTER the title reveal — gives breach choreography its own window
+    explosion: smoothBand(progress, 0.66, 0.78),
+    // distral pushed past explosion: monitor rises once the coil has breached
+    distral: smoothBand(progress, 0.78, 0.9),
+    cta: smoothBand(progress, 0.92, 0.98)
   }
 }
 
