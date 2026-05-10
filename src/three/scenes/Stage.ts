@@ -41,18 +41,18 @@ export function createStage(): Stage {
   // ambient: very low, just to keep darks readable
   scene.add(new AmbientLight('#dfe2ff', 0.08))
 
-  // key rim from behind-right, warm
-  const rim = new DirectionalLight('#ff8a6a', 1.6)
+  // key rim from behind-right, warm — dimmer so the cage stays dark steel, not orange
+  const rim = new DirectionalLight('#ffb097', 0.85)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
   // fill from front-left, cool, very low
-  const fill = new DirectionalLight('#9fb6ff', 0.25)
+  const fill = new DirectionalLight('#9fb6ff', 0.3)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 
-  // floor breathe light: ground bounce that intensifies near breach
-  const breathe = new PointLight('#ff5b3a', 0, 6, 1.6)
+  // floor breathe light: ground bounce, capped so it never fully washes the coil orange
+  const breathe = new PointLight('#ff5b3a', 0, 6, 1.8)
   breathe.position.set(0, -0.4, 0)
   scene.add(breathe)
 
@@ -78,15 +78,16 @@ export function createStage(): Stage {
       scroll.distral > 0.1 ? accentDistral : accentVermillion
     )
 
-    // floor breathe light intensifies with signal/explosion
-    breathe.intensity = scroll.signal * 2.4 + scroll.explosion * 4.0
+    // floor breathe light ramps with scroll — capped low so the cage isn't washed in orange
+    breathe.intensity = scroll.signal * 1.0 + scroll.explosion * 1.8
     breathe.color.copy(scroll.distral > 0.1 ? accentDistral : accentVermillion)
 
-    // backdrop arc: fades up with signal, peaks during explosion, holds through distral
+    // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
+    // they ramp up with scroll alongside the lightning.
     const arcAccent = scroll.distral > 0.1 ? accentDistral : accentVermillion
     backdropArc.material.color.copy(arcAccent)
     backdropArc.material.opacity =
-      0.18 + scroll.signal * 0.45 + scroll.explosion * 0.4 + scroll.distral * 0.2
+      0.08 + scroll.signal * 0.3 + scroll.explosion * 0.3 + scroll.distral * 0.15
 
     // ground ring: shader pulse around coil base
     groundRing.material.uniforms.uTime!.value = time
@@ -224,7 +225,8 @@ function createGroundRing() {
         // smooth ring fade across radial uv (uv.x sweeps across the ring band)
         float band = sin(vUv.x * 3.14159265);
         float pulse = 0.5 + 0.5 * sin(uTime * 1.6);
-        float intensity = band * (0.45 + 0.55 * uSignal) * (0.6 + 0.4 * pulse);
+        // low idle brightness; ramps with signal
+        float intensity = band * (0.12 + 0.55 * uSignal) * (0.7 + 0.3 * pulse);
         gl_FragColor = vec4(uColor, intensity);
       }
     `
