@@ -1,16 +1,17 @@
-import { ACESFilmicToneMapping, SRGBColorSpace, WebGLRenderer } from 'three'
+import { NoToneMapping, SRGBColorSpace, WebGLRenderer } from 'three'
 
 export function createRenderer(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({
-    antialias: true,
-    alpha: true,
     canvas,
-    powerPreference: 'high-performance'
+    antialias: false,
+    alpha: false,
+    powerPreference: 'high-performance',
+    stencil: false,
+    depth: true
   })
 
   renderer.outputColorSpace = SRGBColorSpace
-  renderer.toneMapping = ACESFilmicToneMapping
-  renderer.setClearColor(0x06070a, 1)
+  renderer.toneMapping = NoToneMapping
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8))
 
   return renderer
