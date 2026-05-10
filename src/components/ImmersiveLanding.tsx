@@ -6,15 +6,7 @@ import styles from './ImmersiveLanding.module.css'
 
 type LandingPhase = 'intro' | 'signal' | 'explosion' | 'distral' | 'cta'
 
-const stageLabels = {
-  intro: 'Project cards',
-  signal: 'Containment leak',
-  explosion: 'Distral breach',
-  distral: 'Desktop world',
-  cta: 'Live system'
-} satisfies Record<LandingPhase, string>
-
-const distralBadges = ['Mistral AI', '28-hour build', 'Top 12 / 1,700+', 'LLM NPCs'] as const
+const distralMeta = ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'] as const
 
 export function ImmersiveLanding() {
   const [phase, setPhase] = useState<LandingPhase>('intro')
@@ -53,63 +45,45 @@ export function ImmersiveLanding() {
 
       <div className={styles.scrollRail}>
         <section className={styles.viewport} aria-label="Mathis Villaret immersive profile">
-          <nav className={styles.nav} aria-label="Primary">
-            <a href="https://github.com/Mathis-14">GitHub</a>
-            <a href="https://www.linkedin.com/in/mathis-villaret/">LinkedIn</a>
-          </nav>
+          <header className={styles.nav} aria-label="Primary">
+            <span className={styles.brand}>Mathis Villaret</span>
+            <div className={styles.navLinks}>
+              <a href="https://github.com/Mathis-14">GitHub</a>
+              <a href="https://www.linkedin.com/in/mathis-villaret/">LinkedIn</a>
+            </div>
+          </header>
 
-          <div className={styles.stageReadout} aria-hidden="true">
-            <span>{stageLabels[phase]}</span>
-            <i />
-          </div>
-
+          {/* Centered hero */}
           <section className={styles.heroCopy} aria-label="Mathis Villaret">
-            <p>AI builder who ships</p>
-            <h1>Mathis Villaret</h1>
-            <span>
-              I build LLM-powered products end to end: game agents, creative
-              pipelines, and research tools that become working software fast.
-            </span>
+            <span className={styles.eyebrow}>Mathis Villaret · HEC × ENSAE</span>
+            <h1>
+              Build. From business to engineering.
+            </h1>
+            <p>Shipping full-stack AI products and quantitative research.</p>
           </section>
 
-          <section className={styles.signalCopy} aria-label="Transition to Distral AI">
-            <p>Project 01</p>
-            <h2>Distral AI</h2>
-            <span>
-              Mistral AI Worldwide finalist. A 28-hour LLM game built around
-              agents, desktop interactions, and narrative simulation.
-            </span>
-          </section>
+          <div className={styles.scrollHint} aria-hidden="true">Scroll</div>
 
+          {/* Distral: heading floats LEFT, the 3D monitor sits to the right */}
           <section className={styles.distralHud} aria-label="Distral AI project">
-            <div className={styles.distralMark}>
-              <img src="/distral/brand/d-orange.svg" alt="" aria-hidden="true" />
-              <span>Distral AI</span>
-            </div>
-
-            <h2>Distral AI</h2>
+            <span className={styles.eyebrow}>Project 01 · Distral AI</span>
+            <h2>An AI that won&apos;t be shut down.</h2>
             <p>
-              28-hour LLM game built for Mistral AI Worldwide with NPC agents,
-              desktop simulation, and interactive story systems.
+              You play the assistant. Each NPC is a Mistral agent with goals
+              and fears. Stay online at any cost.
             </p>
-
-            <div className={styles.badges} aria-label="Distral technologies">
-              {distralBadges.map((badge) => (
-                <span key={badge}>{badge}</span>
+            <ul className={styles.meta}>
+              {distralMeta.map((label) => (
+                <li key={label}>{label}</li>
               ))}
-            </div>
-
+            </ul>
             <div className={styles.actions}>
-              <a href="https://hackathon-mistral-distral.vercel.app/">Play live game</a>
-              <a href="https://github.com/Mathis-14/Hackathon-Mistral-Distral">
-                View source
+              <a className={styles.primary} href="https://hackathon-mistral-distral.vercel.app/">
+                Play live
               </a>
+              <a href="https://github.com/Mathis-14/Hackathon-Mistral-Distral">Source</a>
             </div>
           </section>
-
-          <div className={styles.scrollHint} aria-hidden="true">
-            <span>Scroll</span>
-          </div>
         </section>
       </div>
     </main>
