@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { HeroCanvas } from './HeroCanvas'
 import styles from './ImmersiveLanding.module.css'
 
-type LandingPhase = 'intro' | 'signal' | 'explosion' | 'distral' | 'cta'
+type LandingPhase = 'intro' | 'signal' | 'explosion' | 'reveal' | 'distral' | 'cta'
 
 const distralMeta = ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'] as const
 
@@ -16,13 +16,21 @@ export function ImmersiveLanding() {
       const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1)
       const progress = window.scrollY / scrollable
 
-      if (progress < 0.23) {
+      // intro: Tesla coil entry, calm (no copy)
+      // signal: lightning ramps from idle to near-max
+      // reveal: bolts at MAX, title fades in centered, holds (longest dwell)
+      // explosion: coil breaches (built later) — bolts peak then go silent
+      // distral: Distral monitor rises, distralHud takes over
+      // cta: footer
+      if (progress < 0.20) {
         setPhase('intro')
-      } else if (progress < 0.39) {
+      } else if (progress < 0.40) {
         setPhase('signal')
-      } else if (progress < 0.53) {
-        setPhase('explosion')
+      } else if (progress < 0.66) {
+        setPhase('reveal')
       } else if (progress < 0.78) {
+        setPhase('explosion')
+      } else if (progress < 0.92) {
         setPhase('distral')
       } else {
         setPhase('cta')
@@ -46,7 +54,7 @@ export function ImmersiveLanding() {
       <div className={styles.scrollRail}>
         <section className={styles.viewport} aria-label="Mathis Villaret immersive profile">
           <header className={styles.nav} aria-label="Primary">
-            <span className={styles.brand}>Mathis Villaret</span>
+            <span className={styles.brand}>Mathis Villaret — HEC x ENSAE</span>
             <div className={styles.navLinks}>
               <a href="https://github.com/Mathis-14">GitHub</a>
               <a href="https://www.linkedin.com/in/mathis-villaret/">LinkedIn</a>
