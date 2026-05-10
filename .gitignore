@@ -9,3 +9,5 @@ dist
 *.log
 tsconfig.tsbuildinfo
 sources.md
+TESLA_PLAN.md
+CODE.md
