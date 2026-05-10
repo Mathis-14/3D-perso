@@ -1,10 +1,38 @@
 :root {
   color-scheme: dark;
-  --background: #06070a;
-  --foreground: #f5f7fb;
-  --muted: #a9b1c3;
-  --panel: rgba(12, 16, 22, 0.72);
-  --line: rgba(255, 255, 255, 0.16);
+
+  /* zinc-style dark, slightly cooler than Mistral's */
+  --ink-0: #0a0a0c;   /* page */
+  --ink-1: #111114;   /* surfaces */
+  --ink-2: #18181c;   /* elevated */
+  --ink-3: #25252b;   /* hairline-thin surfaces */
+
+  /* text */
+  --text-hi: #f4f4f5;
+  --text-mu: rgba(244, 244, 245, 0.62);
+  --text-lo: rgba(244, 244, 245, 0.42);
+  --rule: rgba(244, 244, 245, 0.10);
+  --rule-hi: rgba(244, 244, 245, 0.18);
+
+  /* accent: global, vermillion. Each project phase overrides below. */
+  --accent: #ff5b3a;
+  --accent-soft: rgba(255, 91, 58, 0.16);
+  --accent-glow: #ff8a6a;
+
+  /* font stacks */
+  --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --stack-mono: var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+/* per-project accent overrides, applied to <main data-phase=...> */
+[data-phase='signal'],
+[data-phase='explosion'],
+[data-phase='distral'],
+[data-phase='cta'] {
+  --accent: #ff6b1a;             /* Distral orange */
+  --accent-soft: rgba(255, 107, 26, 0.16);
+  --accent-glow: #ff8a3a;
 }
 
 * {
@@ -19,11 +47,13 @@ body {
   min-width: 320px;
   margin: 0;
   overflow-x: hidden;
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  background: var(--ink-0);
+  color: var(--text-hi);
+  font-family: var(--stack-body);
+  font-feature-settings: 'ss01', 'cv11';
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
