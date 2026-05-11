@@ -1,36 +1,57 @@
+@import 'tailwindcss';
+
+/* Tailwind 4 design tokens — Mistral-inspired light palette. Used by the bright
+   project showcase (Tailwind utilities resolve `bg-background`, `text-foreground`,
+   `text-primary`, etc. against these). */
+@theme {
+  --color-background: oklch(0.99 0.002 95);
+  --color-foreground: oklch(0.22 0.006 56);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.22 0.006 56);
+  --color-muted: oklch(0.97 0 0);
+  --color-muted-foreground: oklch(0.55 0 0);
+  --color-primary: oklch(0.6639 0.2147 37.25);
+  --color-primary-foreground: oklch(0.99 0.005 95);
+  --color-border: oklch(0.27 0.006 286 / 12%);
+  --color-input: oklch(0.92 0 0);
+  --color-ring: oklch(0.6639 0.2147 37.25);
+
+  --radius: 0.875rem;
+
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+/* ---------- existing dark-phase variables (Tesla coil sequence) ---------- */
 :root {
   color-scheme: dark;
 
-  /* zinc-style dark, slightly cooler than Mistral's */
-  --ink-0: #0a0a0c;   /* page */
-  --ink-1: #111114;   /* surfaces */
-  --ink-2: #18181c;   /* elevated */
-  --ink-3: #25252b;   /* hairline-thin surfaces */
+  --ink-0: #0a0a0c;
+  --ink-1: #111114;
+  --ink-2: #18181c;
+  --ink-3: #25252b;
 
-  /* text */
   --text-hi: #f4f4f5;
   --text-mu: rgba(244, 244, 245, 0.62);
   --text-lo: rgba(244, 244, 245, 0.42);
   --rule: rgba(244, 244, 245, 0.10);
   --rule-hi: rgba(244, 244, 245, 0.18);
 
-  /* accent: global, vermillion. Each project phase overrides below. */
   --accent: #ff5b3a;
   --accent-soft: rgba(255, 91, 58, 0.16);
   --accent-glow: #ff8a6a;
 
-  /* font stacks */
   --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-mono: var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
 }
 
-/* per-project accent overrides, applied to <main data-phase=...> */
 [data-phase='signal'],
 [data-phase='explosion'],
-[data-phase='distral'],
+[data-phase='bright'],
 [data-phase='cta'] {
-  --accent: #ff6b1a;             /* Distral orange */
+  --accent: #ff6b1a;
   --accent-soft: rgba(255, 107, 26, 0.16);
   --accent-glow: #ff8a3a;
 }
