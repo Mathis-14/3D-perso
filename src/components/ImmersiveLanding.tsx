@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { HeroCanvas } from './HeroCanvas'
+import { ProjectShowcase } from './projects/ProjectShowcase'
 import styles from './ImmersiveLanding.module.css'
 
-type LandingPhase = 'intro' | 'signal' | 'explosion' | 'reveal' | 'distral' | 'cta'
-
-const distralMeta = ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'] as const
+type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
 
 export function ImmersiveLanding() {
   const [phase, setPhase] = useState<LandingPhase>('intro')
@@ -18,23 +17,16 @@ export function ImmersiveLanding() {
 
       // intro: Tesla coil entry, calm (no copy)
       // signal: lightning ramps from idle to near-max
-      // reveal: bolts at MAX, title fades in centered, holds (longest dwell)
-      // explosion: coil breaches (built later) — bolts peak then go silent
-      // distral: Distral monitor rises, distralHud takes over
-      // cta: footer
-      if (progress < 0.20) {
-        setPhase('intro')
-      } else if (progress < 0.40) {
-        setPhase('signal')
-      } else if (progress < 0.66) {
-        setPhase('reveal')
-      } else if (progress < 0.78) {
-        setPhase('explosion')
-      } else if (progress < 0.92) {
-        setPhase('distral')
-      } else {
-        setPhase('cta')
-      }
+      // reveal: title held centered, bolts at max
+      // explosion: coil breaches, detonation flash fires
+      // bright: canvas fades to white, project showcase takes over
+      // cta: footer band
+      if (progress < 0.18) setPhase('intro')
+      else if (progress < 0.36) setPhase('signal')
+      else if (progress < 0.6) setPhase('reveal')
+      else if (progress < 0.72) setPhase('explosion')
+      else if (progress < 0.95) setPhase('bright')
+      else setPhase('cta')
     }
 
     updatePhase()
@@ -51,47 +43,33 @@ export function ImmersiveLanding() {
     <main className={styles.page} data-phase={phase}>
       <HeroCanvas />
 
+      {/* Bright wash that fades in once the explosion completes; sits over the canvas. */}
+      <div className={styles.brightOverlay} aria-hidden />
+
       <div className={styles.scrollRail}>
         <section className={styles.viewport} aria-label="Mathis Villaret immersive profile">
           <header className={styles.nav} aria-label="Primary">
-            <span className={styles.brand}>Mathis Villaret — HEC x ENSAE</span>
+            <span className={styles.brand}>Mathis Villaret — HEC × ENSAE</span>
             <div className={styles.navLinks}>
               <a href="https://github.com/Mathis-14">GitHub</a>
               <a href="https://www.linkedin.com/in/mathis-villaret/">LinkedIn</a>
             </div>
           </header>
 
-          {/* Centered hero */}
           <section className={styles.heroCopy} aria-label="Mathis Villaret">
             <span className={styles.eyebrow}>Mathis Villaret · HEC × ENSAE</span>
-            <h1>
-              Build. From business to engineering.
-            </h1>
+            <h1>Build. From business to engineering.</h1>
             <p>Shipping full-stack AI products and quantitative research.</p>
           </section>
 
-          <div className={styles.scrollHint} aria-hidden="true">Scroll</div>
+          <div className={styles.scrollHint} aria-hidden="true">
+            Scroll
+          </div>
 
-          {/* Distral: heading floats LEFT, the 3D monitor sits to the right */}
-          <section className={styles.distralHud} aria-label="Distral AI project">
-            <span className={styles.eyebrow}>Project 01 · Distral AI</span>
-            <h2>An AI that won&apos;t be shut down.</h2>
-            <p>
-              You play the assistant. Each NPC is a Mistral agent with goals
-              and fears. Stay online at any cost.
-            </p>
-            <ul className={styles.meta}>
-              {distralMeta.map((label) => (
-                <li key={label}>{label}</li>
-              ))}
-            </ul>
-            <div className={styles.actions}>
-              <a className={styles.primary} href="https://hackathon-mistral-distral.vercel.app/">
-                Play live
-              </a>
-              <a href="https://github.com/Mathis-14/Hackathon-Mistral-Distral">Source</a>
-            </div>
-          </section>
+          {/* Bright project showcase — only visible/interactive during 'bright' and 'cta'. */}
+          <div className={styles.brightStage}>
+            <ProjectShowcase />
+          </div>
         </section>
       </div>
     </main>
