@@ -3,14 +3,17 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  DepthTexture,
   DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
   Points,
+  PointLight,
   RingGeometry,
   ShaderMaterial,
   SphereGeometry,
+  Vector2,
   Vector3
 } from 'three'
 
@@ -27,6 +30,7 @@ export interface DetonationVFX {
   tick: (time: number, dt: number) => void
   isActive: () => boolean
   shakeAmount: () => number
+  setDepth: (depthTexture: DepthTexture | null, viewport: Vector2, near: number, far: number) => void
   dispose: () => void
 }
 
@@ -36,20 +40,36 @@ interface SparkSystem {
   velocities: Float32Array
   lives: Float32Array
   lifetimes: Float32Array
-  uniforms: { uOpacity: { value: number }; uColorHot: { value: Color }; uColorCool: { value: Color } }
+  uniforms: {
+    uOpacity: { value: number }
+    uColorHot: { value: Color }
+    uColorMid: { value: Color }
+    uColorCool: { value: Color }
+    uPuff: { value: number }
+    uUseCurve: { value: number }
+    uDepth: { value: DepthTexture | null }
+    uViewport: { value: Vector2 }
+    uCameraNear: { value: number }
+    uCameraFar: { value: number }
+    uSoftEnabled: { value: number }
+  }
   count: number
   gravity: number
   baseSize: number
 }
 
-function createSparkSystem(count: number, baseSize: number, gravity: number): SparkSystem {
+function createSparkSystem(
+  count: number,
+  baseSize: number,
+  gravity: number,
+  opts: { puff: boolean; curve: boolean }
+): SparkSystem {
   const positions = new Float32Array(count * 3)
   const velocities = new Float32Array(count * 3)
   const lives = new Float32Array(count)
   const lifetimes = new Float32Array(count)
   const sizes = new Float32Array(count)
 
-  // Encode per-particle alpha (0..1) in a `aLife` attribute that the shader reads
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(positions, 3))
   geometry.setAttribute('aLife', new BufferAttribute(lives, 1))
@@ -57,8 +77,18 @@ function createSparkSystem(count: number, baseSize: number, gravity: number): Sp
 
   const uniforms = {
     uOpacity: { value: 1.0 },
+    // 5-stop curve evaluated against vLife (1 = newborn, 0 = dead):
+    // 1.0 white  → 0.75 yellow → 0.5 orange → 0.25 red → 0.0 black
     uColorHot: { value: new Color('#fff5e8') },
-    uColorCool: { value: new Color('#ff4a18') }
+    uColorMid: { value: new Color('#ffae3b') },
+    uColorCool: { value: new Color('#ff3414') },
+    uPuff: { value: opts.puff ? 1 : 0 },
+    uUseCurve: { value: opts.curve ? 1 : 0 },
+    uDepth: { value: null as DepthTexture | null },
+    uViewport: { value: new Vector2(1, 1) },
+    uCameraNear: { value: 0.1 },
+    uCameraFar: { value: 200 },
+    uSoftEnabled: { value: 0 }
   }
 
   const material = new ShaderMaterial({
@@ -70,26 +100,74 @@ function createSparkSystem(count: number, baseSize: number, gravity: number): Sp
       attribute float aLife;
       attribute float aSize;
       varying float vLife;
+      varying float vViewZ;
+      uniform float uPuff;
       void main() {
         vLife = aLife;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * (260.0 / -mv.z) * (0.4 + aLife * 0.6);
+        vViewZ = -mv.z;
+        // puff envelope (parabola peaking mid-life). linear envelope otherwise.
+        float linear = 0.4 + aLife * 0.6;
+        float t = 1.0 - aLife;
+        float puff = 4.0 * t * (1.0 - t);
+        float env = mix(linear, puff, uPuff);
+        gl_PointSize = aSize * (260.0 / -mv.z) * env;
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform float uOpacity;
       uniform vec3 uColorHot;
+      uniform vec3 uColorMid;
       uniform vec3 uColorCool;
+      uniform float uUseCurve;
+      uniform sampler2D uDepth;
+      uniform vec2 uViewport;
+      uniform float uCameraNear;
+      uniform float uCameraFar;
+      uniform float uSoftEnabled;
       varying float vLife;
+      varying float vViewZ;
+
+      float linearizeDepth(float d) {
+        // perspective depth -> view-space distance (positive)
+        float z = d * 2.0 - 1.0;
+        return (2.0 * uCameraNear * uCameraFar) / (uCameraFar + uCameraNear - z * (uCameraFar - uCameraNear));
+      }
+
       void main() {
         vec2 uv = gl_PointCoord - 0.5;
         float d = length(uv);
         if (d > 0.5) discard;
-        // sharp core, soft halo
         float core = smoothstep(0.5, 0.0, d);
-        vec3 col = mix(uColorCool, uColorHot, vLife);
-        gl_FragColor = vec4(col * (0.4 + core * 1.6), core * vLife * uOpacity);
+
+        vec3 col;
+        if (uUseCurve > 0.5) {
+          // 4-stop curve via two smoothstep mixes
+          // 1.0..0.6 → hot→mid (yellow→orange)
+          // 0.6..0.25 → mid→cool (orange→red)
+          // 0.25..0.0 → cool→black
+          float a = smoothstep(0.6, 1.0, vLife);
+          float b = smoothstep(0.25, 0.6, vLife);
+          col = mix(mix(vec3(0.0), uColorCool, smoothstep(0.0, 0.25, vLife)), uColorMid, b);
+          col = mix(col, uColorHot, a);
+        } else {
+          col = mix(uColorCool, uColorHot, vLife);
+        }
+
+        float alpha = core * vLife * uOpacity;
+
+        // soft particles: fade alpha as the particle approaches scene geometry behind it.
+        if (uSoftEnabled > 0.5) {
+          vec2 screenUV = gl_FragCoord.xy / uViewport;
+          float depthSample = texture2D(uDepth, screenUV).r;
+          float sceneZ = linearizeDepth(depthSample);
+          float fadeBand = 0.35;
+          float fade = smoothstep(0.0, fadeBand, sceneZ - vViewZ);
+          alpha *= fade;
+        }
+
+        gl_FragColor = vec4(col * (0.4 + core * 1.6), alpha);
       }
     `
   })
@@ -98,7 +176,6 @@ function createSparkSystem(count: number, baseSize: number, gravity: number): Sp
   mesh.frustumCulled = false
   mesh.visible = false
 
-  // Initialize sizes (varied so the burst doesn't look uniform)
   for (let i = 0; i < count; i += 1) {
     sizes[i] = baseSize * (0.6 + Math.random() * 1.0)
   }
@@ -106,32 +183,32 @@ function createSparkSystem(count: number, baseSize: number, gravity: number): Sp
   return { mesh, positions, velocities, lives, lifetimes, uniforms, count, gravity, baseSize }
 }
 
-function fireSparks(s: SparkSystem, origin: Vector3, opts: {
-  speedMin: number
-  speedMax: number
-  upwardBias: number
-  lifetimeMin: number
-  lifetimeMax: number
-  spreadAngle: number  // half-cone (radians) — Math.PI = full sphere
-}) {
+function fireSparks(
+  s: SparkSystem,
+  origin: Vector3,
+  opts: {
+    speedMin: number
+    speedMax: number
+    upwardBias: number
+    lifetimeMin: number
+    lifetimeMax: number
+    spreadAngle: number
+  }
+) {
   for (let i = 0; i < s.count; i += 1) {
     const i3 = i * 3
     s.positions[i3] = origin.x
     s.positions[i3 + 1] = origin.y
     s.positions[i3 + 2] = origin.z
-
-    // direction: random point in a sphere, biased upward
     const theta = Math.random() * Math.PI * 2
     const phi = Math.acos(1 - Math.random() * (1 - Math.cos(opts.spreadAngle)))
     const sx = Math.sin(phi) * Math.cos(theta)
     const sy = Math.cos(phi)
     const sz = Math.sin(phi) * Math.sin(theta)
-
     const speed = opts.speedMin + Math.random() * (opts.speedMax - opts.speedMin)
     s.velocities[i3] = sx * speed
     s.velocities[i3 + 1] = sy * speed + opts.upwardBias
     s.velocities[i3 + 2] = sz * speed
-
     s.lifetimes[i] = opts.lifetimeMin + Math.random() * (opts.lifetimeMax - opts.lifetimeMin)
     s.lives[i] = 1.0
   }
@@ -164,17 +241,15 @@ function tickSparks(s: SparkSystem, dt: number) {
 export function createDetonationVFX(): DetonationVFX {
   const group = new Group()
 
-  // Sparks (fast, hot, scatter outward + slightly up)
-  const sparks = createSparkSystem(SPARK_COUNT, 0.06, SPARK_GRAVITY)
+  const sparks = createSparkSystem(SPARK_COUNT, 0.06, SPARK_GRAVITY, { puff: false, curve: true })
   group.add(sparks.mesh)
 
-  // Embers (slower, longer-lived, fall under gravity, warmer)
-  const embers = createSparkSystem(EMBER_COUNT, 0.04, EMBER_GRAVITY)
-  embers.uniforms.uColorHot.value.set('#ffb070')
+  const embers = createSparkSystem(EMBER_COUNT, 0.05, EMBER_GRAVITY, { puff: true, curve: true })
+  embers.uniforms.uColorHot.value.set('#ffd6a0')
+  embers.uniforms.uColorMid.value.set('#ff8038')
   embers.uniforms.uColorCool.value.set('#7a1e08')
   group.add(embers.mesh)
 
-  // Shockwave ring on the floor — expands and fades
   const shockGeom = new RingGeometry(0.05, 0.18, 96, 1)
   shockGeom.rotateX(-Math.PI / 2)
   const shockMat = new MeshBasicMaterial({
@@ -190,7 +265,6 @@ export function createDetonationVFX(): DetonationVFX {
   shockwave.visible = false
   group.add(shockwave)
 
-  // Flash sphere — additive, swells from 0 → big → fades, hooks bloom hard
   const flashGeom = new SphereGeometry(0.4, 24, 16)
   const flashMat = new MeshBasicMaterial({
     color: new Color('#ffe7c2'),
@@ -203,7 +277,6 @@ export function createDetonationVFX(): DetonationVFX {
   flash.visible = false
   group.add(flash)
 
-  // Secondary flash (smaller, brighter core)
   const flashCoreGeom = new SphereGeometry(0.18, 18, 12)
   const flashCoreMat = new MeshBasicMaterial({
     color: new Color('#ffffff'),
@@ -216,17 +289,19 @@ export function createDetonationVFX(): DetonationVFX {
   flashCore.visible = false
   group.add(flashCore)
 
+  // T1.C — dynamic warm point light at detonation center; decays ~0.6s.
+  const blastLight = new PointLight(new Color('#ffb070'), 0, 12, 1.8)
+  blastLight.visible = false
+  group.add(blastLight)
+
   let active = false
   let fireTime = 0
   let _shakeAmount = 0
-  let prevTime = -1
 
   const fire: DetonationVFX['fire'] = (origin, time) => {
     active = true
     fireTime = time
-    prevTime = time
 
-    // sparks: full-sphere, fast outward, slight upward bias
     fireSparks(sparks, origin, {
       speedMin: 8,
       speedMax: 22,
@@ -236,7 +311,6 @@ export function createDetonationVFX(): DetonationVFX {
       spreadAngle: Math.PI
     })
 
-    // embers: slower, more upward, longer-lived
     fireSparks(embers, origin, {
       speedMin: 3,
       speedMax: 7,
@@ -246,13 +320,11 @@ export function createDetonationVFX(): DetonationVFX {
       spreadAngle: Math.PI * 0.65
     })
 
-    // shockwave: spawn at floor centered under origin
     shockwave.position.set(origin.x, FLOOR_Y + 0.02, origin.z)
     shockwave.scale.set(1, 1, 1)
     shockMat.opacity = 1.0
     shockwave.visible = true
 
-    // flash: spawn at origin
     flash.position.copy(origin)
     flash.scale.set(0.4, 0.4, 0.4)
     flashMat.opacity = 1.4
@@ -262,6 +334,10 @@ export function createDetonationVFX(): DetonationVFX {
     flashCore.scale.set(0.4, 0.4, 0.4)
     flashCoreMat.opacity = 2.0
     flashCore.visible = true
+
+    blastLight.position.copy(origin)
+    blastLight.intensity = 22
+    blastLight.visible = true
 
     _shakeAmount = 1.0
   }
@@ -273,6 +349,8 @@ export function createDetonationVFX(): DetonationVFX {
     shockwave.visible = false
     flash.visible = false
     flashCore.visible = false
+    blastLight.visible = false
+    blastLight.intensity = 0
     _shakeAmount = 0
     for (let i = 0; i < sparks.count; i += 1) sparks.lives[i] = 0
     for (let i = 0; i < embers.count; i += 1) embers.lives[i] = 0
@@ -285,16 +363,14 @@ export function createDetonationVFX(): DetonationVFX {
     tickSparks(sparks, dt)
     tickSparks(embers, dt)
 
-    // Shockwave: expand to ~8m radius over 0.7s, opacity decays to 0
     if (shockwave.visible) {
       const t = Math.min(elapsed / 0.7, 1)
-      const r = 1 + t * 38 // scale factor — base ring radius is 0.18, so reaches ~7m
+      const r = 1 + t * 38
       shockwave.scale.set(r, 1, r)
       shockMat.opacity = (1 - t) * 1.0
       if (t >= 1) shockwave.visible = false
     }
 
-    // Flash: swell + fade over ~0.45s
     if (flash.visible) {
       const t = Math.min(elapsed / 0.45, 1)
       const swell = 0.4 + t * 4.6
@@ -310,7 +386,16 @@ export function createDetonationVFX(): DetonationVFX {
       if (t >= 1) flashCore.visible = false
     }
 
-    // Camera shake decay (600ms total)
+    // blast light: exponential decay so the impulse reads as a flash, not a wash
+    if (blastLight.visible) {
+      const k = Math.exp(-elapsed * 5.5)
+      blastLight.intensity = 22 * k
+      if (k < 0.005) {
+        blastLight.intensity = 0
+        blastLight.visible = false
+      }
+    }
+
     _shakeAmount = Math.max(0, _shakeAmount - dt / 0.6)
 
     if (
@@ -319,11 +404,21 @@ export function createDetonationVFX(): DetonationVFX {
       !shockwave.visible &&
       !flash.visible &&
       !flashCore.visible &&
+      !blastLight.visible &&
       _shakeAmount <= 0
     ) {
       active = false
     }
-    prevTime = time
+  }
+
+  const setDepth: DetonationVFX['setDepth'] = (depthTexture, viewport, near, far) => {
+    for (const sys of [sparks, embers]) {
+      sys.uniforms.uDepth.value = depthTexture
+      sys.uniforms.uViewport.value.copy(viewport)
+      sys.uniforms.uCameraNear.value = near
+      sys.uniforms.uCameraFar.value = far
+      sys.uniforms.uSoftEnabled.value = depthTexture ? 1 : 0
+    }
   }
 
   const dispose: DetonationVFX['dispose'] = () => {
@@ -346,6 +441,7 @@ export function createDetonationVFX(): DetonationVFX {
     tick,
     isActive: () => active,
     shakeAmount: () => _shakeAmount,
+    setDepth,
     dispose
   }
 }
