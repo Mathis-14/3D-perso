@@ -2,6 +2,7 @@ import {
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
+  type DepthTexture,
   Euler,
   Group,
   InstancedMesh,
@@ -13,14 +14,25 @@ import {
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
-  Vector3
+  type Vector2,
+  Vector3,
+  type WebGLRenderer
 } from 'three'
 import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
 import { createLightningPool, type LightningPool } from './lightning/LightningPool'
 import { createDetonationVFX, type DetonationVFX } from './coil/Detonation'
+import { createSmokeColumn, type SmokeColumn } from './coil/Smoke'
+import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
+import { createHeatHaze, type HeatHaze } from './coil/HeatHaze'
+import {
+  initRapier,
+  createPhysicsWorld,
+  type PhysicsWorld,
+  type PhysicsBody,
+  type ColliderShape
+} from '../physics/RapierWorld'
 
-// bolt cores stay warm-white; bloom + emissives carry the colored halo
 const boltCoreIntro = new Color('#fff5e8')
 const boltCoreDistral = new Color('#fff0d8')
 const accentVermillion = new Color('#ff5b3a')
@@ -34,31 +46,40 @@ export interface TeslaCoil {
     pointer: PointerState,
     reducedMotion: boolean
   ) => void
+  renderOverlay: (renderer: WebGLRenderer) => void
+  onDetonate: (cb: (time: number) => void) => void
+  shakeAmount: () => number
+  setDepth: (depthTexture: DepthTexture | null, viewport: Vector2, near: number, far: number) => void
   dispose: () => void
 }
 
-// vertical layout (grid floor sits at y = -0.85)
 const FLOOR_Y = -0.85
 const LEG_HEIGHT = 0.32
 const BASE_PLATE_THICKNESS = 0.08
-const BASE_PLATE_Y = FLOOR_Y + LEG_HEIGHT + BASE_PLATE_THICKNESS / 2 // -0.49
+const BASE_PLATE_Y = FLOOR_Y + LEG_HEIGHT + BASE_PLATE_THICKNESS / 2
 const COIL_HEIGHT = 1.85
-const COIL_CORE_Y = BASE_PLATE_Y + BASE_PLATE_THICKNESS / 2 + COIL_HEIGHT / 2 // 0.405
+const COIL_CORE_Y = BASE_PLATE_Y + BASE_PLATE_THICKNESS / 2 + COIL_HEIGHT / 2
 const TOP_PLATE_THICKNESS = 0.04
-const TOP_PLATE_Y = COIL_CORE_Y + COIL_HEIGHT / 2 + TOP_PLATE_THICKNESS / 2 // 1.355
-const TORUS_Y = TOP_PLATE_Y + 0.18 // 1.535
-const FINIAL_Y = TORUS_Y + 0.16 + 0.11 // 1.805
+const TOP_PLATE_Y = COIL_CORE_Y + COIL_HEIGHT / 2 + TOP_PLATE_THICKNESS / 2
+const TORUS_Y = TOP_PLATE_Y + 0.18
+const FINIAL_Y = TORUS_Y + 0.16 + 0.11
 const TORUS_RIM_RADIUS = 0.85
 
 const CAGE_RADIUS = 0.58
 const CAGE_BAR_COUNT = 24
 const CAGE_BAR_LENGTH = 1.95
-const RING_Y_OFFSETS = [-0.85, -0.35, 0.15, 0.55] // relative to mid; mid = (basePlate top + topPlate bottom)/2
+const RING_Y_OFFSETS = [-0.85, -0.35, 0.15, 0.55]
+
+// FX tier — gated on viewport width. Mobile downgrades skip the heaviest effects.
+function detectFxTier(): 'full' | 'lite' {
+  if (typeof window === 'undefined') return 'full'
+  return window.innerWidth < 800 ? 'lite' : 'full'
+}
 
 export function createTeslaCoil(): TeslaCoil {
   const group = new Group()
+  const fxTier = detectFxTier()
 
-  // shared materials
   const steelMat = new MeshPhysicalMaterial({
     color: new Color('#6e7480'),
     metalness: 0.85,
@@ -103,7 +124,6 @@ export function createTeslaCoil(): TeslaCoil {
     depthWrite: false
   })
 
-  // ── torus assembly (top, drifts up off-frame in distral phase)
   const torusAssembly = new Group()
 
   const topPlateGeom = new CylinderGeometry(0.34, 0.34, TOP_PLATE_THICKNESS, 48)
@@ -122,7 +142,6 @@ export function createTeslaCoil(): TeslaCoil {
   finial.position.y = FINIAL_Y
   torusAssembly.add(finial)
 
-  // hot rim: 32 instanced points distributed around the torus rim
   const rimPointGeom = new SphereGeometry(0.018, 12, 8)
   const HOT_RIM_COUNT = 32
   const hotRim = new InstancedMesh(rimPointGeom, hotRimMat, HOT_RIM_COUNT)
@@ -143,7 +162,6 @@ export function createTeslaCoil(): TeslaCoil {
 
   group.add(torusAssembly)
 
-  // ── secondary coil split into 4 wedges so it can fracture (more graphic than a single piece)
   const coreGroup = new Group()
   const wedgeGeom = new CylinderGeometry(0.42, 0.42, COIL_HEIGHT, 16, 1, false, 0, Math.PI / 2)
   const coreWedges: Mesh[] = []
@@ -168,7 +186,6 @@ export function createTeslaCoil(): TeslaCoil {
   const winding = new Mesh(windingGeom, copperMat)
   group.add(winding)
 
-  // ── cage (bars + rings) — the things that fracture in phase 5
   const cageGroup = new Group()
 
   const barGeom = new CylinderGeometry(0.018, 0.018, CAGE_BAR_LENGTH, 8)
@@ -198,7 +215,6 @@ export function createTeslaCoil(): TeslaCoil {
 
   group.add(cageGroup)
 
-  // ── base assembly (legs + base plate)
   const basePlateGeom = new CylinderGeometry(0.78, 0.78, BASE_PLATE_THICKNESS, 64)
   const basePlate = new Mesh(basePlateGeom, baseMat)
   basePlate.position.y = BASE_PLATE_Y
@@ -219,92 +235,154 @@ export function createTeslaCoil(): TeslaCoil {
   legs.instanceMatrix.needsUpdate = true
   group.add(legs)
 
-  // ── debris chunks (procedural detonation, no Rapier — see CODE.md §9b)
-  // Each cage bar / ring / leg / base plate becomes one rigid-body-like chunk on breach.
-  // Future upgrade per CODE.md §4: replace with Rapier rigid bodies + pre-fractured GLB.
   const debrisGroup = new Group()
   debrisGroup.visible = false
   group.add(debrisGroup)
 
+  // chunk shape descriptor passed to Rapier when physics is ready
+  type ChunkKind = 'bar' | 'ring' | 'base' | 'leg' | 'wedge' | 'winding'
+
   interface Chunk {
     mesh: Mesh
+    kind: ChunkKind
     vel: Vector3
     angVel: Vector3
     originPos: Vector3
     originRot: Euler
     alive: boolean
+    body: PhysicsBody | null
+    shape: ColliderShape
+    capsuleAxis: 'x' | 'y' | 'z'
   }
   const chunks: Chunk[] = []
 
-  const pushChunk = (mesh: Mesh) => {
+  const pushChunk = (
+    mesh: Mesh,
+    kind: ChunkKind,
+    shape: ColliderShape,
+    capsuleAxis: 'x' | 'y' | 'z' = 'y'
+  ) => {
     mesh.visible = false
     debrisGroup.add(mesh)
     chunks.push({
       mesh,
+      kind,
       vel: new Vector3(),
       angVel: new Vector3(),
       originPos: mesh.position.clone(),
       originRot: mesh.rotation.clone(),
-      alive: true
+      alive: true,
+      body: null,
+      shape,
+      capsuleAxis
     })
   }
 
-  // bar chunks (24)
+  // bars (24) — capsule along Y (matches CylinderGeometry default axis)
   for (let i = 0; i < CAGE_BAR_COUNT; i += 1) {
     const a = (i / CAGE_BAR_COUNT) * Math.PI * 2
     const mesh = new Mesh(barGeom, steelMat)
     mesh.position.set(Math.cos(a) * CAGE_RADIUS, cageMidY, Math.sin(a) * CAGE_RADIUS)
-    pushChunk(mesh)
+    pushChunk(mesh, 'bar', { kind: 'capsule', halfHeight: CAGE_BAR_LENGTH / 2 - 0.018, radius: 0.018 })
   }
-  // ring chunks (4)
+  // rings (4) — cuboid approximation (Rapier lacks torus)
   for (const ring of rings) {
     const mesh = new Mesh(ringGeom, steelMat)
     mesh.position.copy(ring.position)
     mesh.rotation.copy(ring.rotation)
-    pushChunk(mesh)
+    pushChunk(mesh, 'ring', { kind: 'cuboid', hx: CAGE_RADIUS + 0.014, hy: 0.014, hz: CAGE_RADIUS + 0.014 })
   }
-  // base plate chunk
+  // base plate (1) — cylinder
   {
     const mesh = new Mesh(basePlateGeom, baseMat)
     mesh.position.copy(basePlate.position)
-    pushChunk(mesh)
+    pushChunk(mesh, 'base', { kind: 'cylinder', radius: 0.78, halfHeight: BASE_PLATE_THICKNESS / 2 })
   }
-  // leg chunks (4)
+  // legs (4)
   for (let i = 0; i < 4; i += 1) {
     const a = legAngles[i]!
     const mesh = new Mesh(legGeom, steelMat)
     mesh.position.set(Math.cos(a) * 0.62, FLOOR_Y + LEG_HEIGHT / 2, Math.sin(a) * 0.62)
-    pushChunk(mesh)
+    pushChunk(mesh, 'leg', { kind: 'capsule', halfHeight: LEG_HEIGHT / 2 - 0.045, radius: 0.045 })
   }
-  // core wedge chunks (4) — secondary coil fractures into quarters
+  // core wedges (4)
   const coreWedgeIndices: number[] = []
   for (let i = 0; i < 4; i += 1) {
     const mesh = new Mesh(wedgeGeom, coreMat)
     mesh.position.y = COIL_CORE_Y
     mesh.rotation.y = i * (Math.PI / 2)
     coreWedgeIndices.push(chunks.length)
-    pushChunk(mesh)
+    pushChunk(mesh, 'wedge', { kind: 'cuboid', hx: 0.21, hy: COIL_HEIGHT / 2, hz: 0.21 })
   }
-  // copper winding chunk (single piece launches straight up)
+  // winding (1)
   const windingChunkIndex = chunks.length
   {
     const mesh = new Mesh(windingGeom, copperMat)
-    pushChunk(mesh)
+    pushChunk(mesh, 'winding', { kind: 'capsule', halfHeight: COIL_HEIGHT / 2 - 0.05, radius: 0.05 })
   }
 
-  // ── lightning: radial outward bolts from the torus rim
   const lightning: LightningPool = createLightningPool({
     rim: { center: new Vector3(0, TORUS_Y, 0), radius: TORUS_RIM_RADIUS, y: TORUS_Y },
     reach: { min: 1.8, max: 3.2 }
   })
   group.add(lightning.group)
 
-  // ── detonation VFX (sparks + embers + shockwave + flash + camera shake amount)
+  // ── VFX systems
   const detonationVFX: DetonationVFX = createDetonationVFX()
   group.add(detonationVFX.group)
 
-  // tick state — small state machine driven by scroll.explosion
-  // hysteresis: rising edge above DETONATE_HI fires detonate(); falling edge below RESET_LO snaps back to intact.
+  const smoke: SmokeColumn = createSmokeColumn({ count: fxTier === 'full' ? 60 : 24 })
+  group.add(smoke.group)
+
+  const screenFlash: ScreenFlash = createScreenFlash()
+  const heatHaze: HeatHaze | null = fxTier === 'full' ? createHeatHaze() : null
+  if (heatHaze) group.add(heatHaze.group)
+
+  // ── Rapier physics (async init, fall back to manual integrator if not ready yet)
+  let physicsWorld: PhysicsWorld | null = null
+  let physicsReady = false
+  let physicsTorus: PhysicsBody | null = null
+  const torusOriginPos = new Vector3(0, 0, 0)
+  const torusOriginRot = new Euler(0, 0, 0)
+  const _syncPos = new Vector3()
+  const _syncQuat = new Quaternion()
+
+  ;(async () => {
+    try {
+      const rapier = await initRapier()
+      physicsWorld = createPhysicsWorld(rapier)
+      physicsWorld.addGround(FLOOR_Y)
+      for (const c of chunks) {
+        c.body = physicsWorld.addBody({
+          shape: c.shape,
+          position: c.originPos,
+          rotation: c.originRot,
+          restitution: 0.3,
+          friction: 0.6,
+          capsuleAxis: c.capsuleAxis
+        })
+      }
+      // torus assembly body — cuboid approximation
+      physicsTorus = physicsWorld.addBody({
+        shape: { kind: 'cuboid', hx: TORUS_RIM_RADIUS, hy: 0.2, hz: TORUS_RIM_RADIUS },
+        position: torusOriginPos,
+        rotation: torusOriginRot,
+        restitution: 0.2,
+        friction: 0.5
+      })
+      physicsReady = true
+    } catch (e) {
+      // Rapier failed to init (wasm fetch error). Stay on manual integrator.
+      // eslint-disable-next-line no-console
+      console.warn('[Tesla] Rapier init failed, using manual integrator', e)
+    }
+  })()
+
+  // detonate / reset callbacks
+  type DetCb = (time: number) => void
+  const detonateListeners: DetCb[] = []
+
+  // tick state
   type CoilState = 'intact' | 'detonating'
   let state: CoilState = 'intact'
   const currentAccent = new Color()
@@ -314,12 +392,60 @@ export function createTeslaCoil(): TeslaCoil {
   const DETONATE_HI = 0.04
   const RESET_LO = 0.005
   const DEBRIS_TIMEOUT = 4.0
-  const TORUS_LIFETIME = 1.8 // seconds the torus assembly flies before being hidden
+  const TORUS_LIFETIME = 1.8
 
-  // torus is treated as a flying chunk during detonation — time-based, not scroll-based,
-  // so it leaves frame on its own clock regardless of how slowly the user scrolls
+  // fallback torus velocity (used when Rapier is not yet ready)
   const torusVel = new Vector3()
   const torusAngVel = new Vector3()
+
+  const setChunkImpulse = (i: number, c: Chunk) => {
+    const isWedge = coreWedgeIndices.includes(i)
+    const isWinding = i === windingChunkIndex
+
+    if (isWinding) {
+      c.vel.set(
+        (Math.random() - 0.5) * 2,
+        14 + Math.random() * 4,
+        (Math.random() - 0.5) * 2
+      )
+      c.angVel.set(
+        (Math.random() - 0.5) * 18,
+        (Math.random() - 0.5) * 18,
+        (Math.random() - 0.5) * 18
+      )
+    } else if (isWedge) {
+      const wedgeIdx = coreWedgeIndices.indexOf(i)
+      const angle = wedgeIdx * (Math.PI / 2) + Math.PI / 4
+      const speed = 9 + Math.random() * 3
+      c.vel.set(
+        Math.cos(angle) * speed + (Math.random() - 0.5) * 2,
+        5 + Math.random() * 3,
+        Math.sin(angle) * speed + (Math.random() - 0.5) * 2
+      )
+      c.angVel.set(
+        (Math.random() - 0.5) * 16,
+        (Math.random() - 0.5) * 16,
+        (Math.random() - 0.5) * 16
+      )
+    } else {
+      const dx = c.originPos.x
+      const dz = c.originPos.z
+      const planar = Math.hypot(dx, dz) || 0.001
+      const outX = dx / planar
+      const outZ = dz / planar
+      const speed = 11 + Math.random() * 6
+      c.vel.set(
+        outX * speed + (Math.random() - 0.5) * 2.4,
+        4.5 + Math.random() * 4,
+        outZ * speed + (Math.random() - 0.5) * 2.4
+      )
+      c.angVel.set(
+        (Math.random() - 0.5) * 18,
+        (Math.random() - 0.5) * 18,
+        (Math.random() - 0.5) * 18
+      )
+    }
+  }
 
   const detonate = (time: number) => {
     state = 'detonating'
@@ -329,78 +455,57 @@ export function createTeslaCoil(): TeslaCoil {
     for (let i = 0; i < chunks.length; i += 1) {
       const c = chunks[i]!
       c.mesh.visible = true
-      c.mesh.position.copy(c.originPos)
-      c.mesh.rotation.copy(c.originRot)
-
-      // core wedges: launched in their own facing direction (the wedge's center angle)
-      // winding chunk: shoots straight up, hard spin
-      const isWedge = coreWedgeIndices.includes(i)
-      const isWinding = i === windingChunkIndex
-
-      if (isWinding) {
-        c.vel.set(
-          (Math.random() - 0.5) * 2,
-          14 + Math.random() * 4,
-          (Math.random() - 0.5) * 2
-        )
-        c.angVel.set(
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18
-        )
-      } else if (isWedge) {
-        // wedge angle: index in coreWedgeIndices * π/2 + π/4 (midpoint of the wedge)
-        const wedgeIdx = coreWedgeIndices.indexOf(i)
-        const angle = wedgeIdx * (Math.PI / 2) + Math.PI / 4
-        const speed = 9 + Math.random() * 3
-        c.vel.set(
-          Math.cos(angle) * speed + (Math.random() - 0.5) * 2,
-          5 + Math.random() * 3,
-          Math.sin(angle) * speed + (Math.random() - 0.5) * 2
-        )
-        c.angVel.set(
-          (Math.random() - 0.5) * 16,
-          (Math.random() - 0.5) * 16,
-          (Math.random() - 0.5) * 16
-        )
-      } else {
-        // bars / rings / base / legs — outward radial from origin position
-        const dx = c.originPos.x
-        const dz = c.originPos.z
-        const planar = Math.hypot(dx, dz) || 0.001
-        const outX = dx / planar
-        const outZ = dz / planar
-        const speed = 11 + Math.random() * 6
-        c.vel.set(
-          outX * speed + (Math.random() - 0.5) * 2.4,
-          4.5 + Math.random() * 4,
-          outZ * speed + (Math.random() - 0.5) * 2.4
-        )
-        c.angVel.set(
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18,
-          (Math.random() - 0.5) * 18
-        )
-      }
       c.alive = true
+      setChunkImpulse(i, c)
+
+      if (physicsReady && c.body) {
+        c.body.resetTo(c.originPos, c.originRot)
+        c.body.wake()
+        c.body.setLinvel(c.vel.x, c.vel.y, c.vel.z)
+        c.body.setAngvel(c.angVel.x, c.angVel.y, c.angVel.z)
+      } else {
+        c.mesh.position.copy(c.originPos)
+        c.mesh.rotation.copy(c.originRot)
+      }
     }
 
-    // fire VFX at the coil center mid-height (where the energy gathers)
-    detonationVFX.fire(new Vector3(0, COIL_CORE_Y, 0), time)
+    // fire VFX at coil center
+    const origin = new Vector3(0, COIL_CORE_Y, 0)
+    detonationVFX.fire(origin, time)
+    smoke.fire(origin, time)
+    screenFlash.fire(time)
+    if (heatHaze) heatHaze.fire(origin, time)
 
-    // launch the torus assembly upward as a time-based chunk
-    torusAssembly.position.set(0, 0, 0)
-    torusAssembly.rotation.set(0, 0, 0)
-    torusVel.set(
-      (Math.random() - 0.5) * 1.6,
-      14 + Math.random() * 4,
-      (Math.random() - 0.5) * 1.6
-    )
-    torusAngVel.set(
-      (Math.random() - 0.5) * 5,
-      (Math.random() - 0.5) * 8,
-      (Math.random() - 0.5) * 5
-    )
+    // torus launch
+    if (physicsReady && physicsTorus) {
+      physicsTorus.resetTo(torusOriginPos, torusOriginRot)
+      physicsTorus.wake()
+      physicsTorus.setLinvel(
+        (Math.random() - 0.5) * 1.6,
+        14 + Math.random() * 4,
+        (Math.random() - 0.5) * 1.6
+      )
+      physicsTorus.setAngvel(
+        (Math.random() - 0.5) * 5,
+        (Math.random() - 0.5) * 8,
+        (Math.random() - 0.5) * 5
+      )
+    } else {
+      torusAssembly.position.set(0, 0, 0)
+      torusAssembly.rotation.set(0, 0, 0)
+      torusVel.set(
+        (Math.random() - 0.5) * 1.6,
+        14 + Math.random() * 4,
+        (Math.random() - 0.5) * 1.6
+      )
+      torusAngVel.set(
+        (Math.random() - 0.5) * 5,
+        (Math.random() - 0.5) * 8,
+        (Math.random() - 0.5) * 5
+      )
+    }
+
+    for (const cb of detonateListeners) cb(time)
   }
 
   const resetDebris = () => {
@@ -413,9 +518,13 @@ export function createTeslaCoil(): TeslaCoil {
       c.mesh.position.copy(c.originPos)
       c.mesh.rotation.copy(c.originRot)
       c.alive = true
+      if (c.body) c.body.resetTo(c.originPos, c.originRot)
     }
+    if (physicsTorus) physicsTorus.resetTo(torusOriginPos, torusOriginRot)
     detonationVFX.reset()
-    // snap torus back to its original at-rest position
+    smoke.reset()
+    screenFlash.reset()
+    heatHaze?.reset()
     torusAssembly.position.set(0, 0, 0)
     torusAssembly.rotation.set(0, 0, 0)
     torusVel.set(0, 0, 0)
@@ -423,19 +532,13 @@ export function createTeslaCoil(): TeslaCoil {
   }
 
   const tick: TeslaCoil['tick'] = (time, scroll, pointer, reducedMotion) => {
-    // dt for chunk simulation (clamped against tab-focus-induced jumps)
     const dt = prevTime < 0 ? 0 : Math.min(time - prevTime, 0.05)
     prevTime = time
 
-    // coil is the entry point. lightning ramps from 0 (calm) to max by the time the title
-    // reveal phase starts (~0.40), then HOLDS at max through the entire title dwell.
     const ramp = smoothstep01(scroll.progress, 0.04, 0.42)
     const intensity = clamp01(ramp)
-    const intro = 1 - scroll.distral
+    const intro = 1 - scroll.bright
 
-    // state machine: rising edge across DETONATE_HI fires detonate;
-    // falling edge below RESET_LO (back-scroll out of the explosion band) snaps back to intact.
-    // this is hysteresis — different up vs down thresholds prevents flicker at the boundary.
     if (state === 'intact' && scroll.explosion > DETONATE_HI) {
       detonate(time)
     } else if (state === 'detonating' && scroll.explosion < RESET_LO) {
@@ -443,12 +546,8 @@ export function createTeslaCoil(): TeslaCoil {
     }
     const exploded = state === 'detonating'
 
-    currentAccent.copy(scroll.distral > 0.1 ? accentDistral : accentVermillion)
+    currentAccent.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
 
-    // torus assembly: behavior splits by state.
-    // - intact: subtle vibration + scroll-driven distral/cta lift (idle, then drifts off later)
-    // - detonating: time-based ballistic trajectory (launches on its own clock so it leaves frame
-    //   even when the user scrolls slowly through the explosion phase — no more lone hat)
     if (state === 'intact') {
       const wobble = intensity * 0.008
       if (!reducedMotion) {
@@ -458,28 +557,29 @@ export function createTeslaCoil(): TeslaCoil {
         torusAssembly.position.x = 0
         torusAssembly.position.z = 0
       }
-      torusAssembly.position.y = scroll.distral * 1.4 + scroll.cta * 0.6
+      torusAssembly.position.y = scroll.bright * 1.4 + scroll.cta * 0.6
       torusAssembly.rotation.set(0, 0, 0)
       torusAssembly.visible = intro > 0.02
     } else {
-      // detonating — integrate velocity + spin
-      if (dt > 0) {
+      const elapsed = time - detonationTime
+      if (physicsReady && physicsTorus) {
+        physicsTorus.syncMesh(_syncPos, _syncQuat)
+        torusAssembly.position.copy(_syncPos)
+        torusAssembly.quaternion.copy(_syncQuat)
+      } else if (dt > 0) {
         torusVel.y -= GRAVITY * 0.6 * dt
         torusAssembly.position.addScaledVector(torusVel, dt)
         torusAssembly.rotation.x += torusAngVel.x * dt
         torusAssembly.rotation.y += torusAngVel.y * dt
         torusAssembly.rotation.z += torusAngVel.z * dt
       }
-      const elapsed = time - detonationTime
       torusAssembly.visible = elapsed < TORUS_LIFETIME && intro > 0.02
     }
 
-    // hot rim: faint idle pulse + intensity ramp, killed once the breach completes
     const idlePulse = 0.5 + 0.5 * Math.sin(time * 1.4)
     const rimAlive = (1 - smoothstep01(scroll.explosion, 0.3, 0.85)) * intro
     hotRimMat.opacity = (0.18 + idlePulse * 0.12 + intensity * 0.7) * rimAlive
 
-    // steel emissive: very faint warm tint at peak; flashes briefly during detonation
     const detonationFlash = exploded ? Math.max(0, 1 - (time - detonationTime) * 4) : 0
     steelMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.06 + detonationFlash * 0.5)
     steelMat.emissiveIntensity = 1
@@ -494,60 +594,87 @@ export function createTeslaCoil(): TeslaCoil {
     )
     baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6
 
-    // hide the intact cage / base / legs / core / winding once detonation has fired (chunks take over)
     cageGroup.visible = !exploded
     basePlate.visible = !exploded
     legs.visible = !exploded
     coreGroup.visible = !exploded
     winding.visible = !exploded
 
-    // simulate chunks: outward velocity + gravity + angular spin
     if (exploded && dt > 0) {
       const elapsed = time - detonationTime
-      for (const c of chunks) {
-        if (!c.alive) continue
-        c.vel.y -= GRAVITY * dt
-        c.mesh.position.addScaledVector(c.vel, dt)
-        c.mesh.rotation.x += c.angVel.x * dt
-        c.mesh.rotation.y += c.angVel.y * dt
-        c.mesh.rotation.z += c.angVel.z * dt
-        if (c.mesh.position.y < FLOOR_Y - 2.4) {
-          c.alive = false
-          c.mesh.visible = false
+      // step physics if available
+      if (physicsReady && physicsWorld) {
+        physicsWorld.step(dt)
+        for (const c of chunks) {
+          if (!c.alive || !c.body) continue
+          c.body.syncMesh(_syncPos, _syncQuat)
+          c.mesh.position.copy(_syncPos)
+          c.mesh.quaternion.copy(_syncQuat)
+          if (c.mesh.position.y < FLOOR_Y - 4) {
+            c.alive = false
+            c.mesh.visible = false
+            c.body.sleep()
+          }
+        }
+      } else {
+        for (const c of chunks) {
+          if (!c.alive) continue
+          c.vel.y -= GRAVITY * dt
+          c.mesh.position.addScaledVector(c.vel, dt)
+          c.mesh.rotation.x += c.angVel.x * dt
+          c.mesh.rotation.y += c.angVel.y * dt
+          c.mesh.rotation.z += c.angVel.z * dt
+          if (c.mesh.position.y < FLOOR_Y - 2.4) {
+            c.alive = false
+            c.mesh.visible = false
+          }
         }
       }
+
       if (elapsed > DEBRIS_TIMEOUT) {
         debrisGroup.visible = false
       }
 
-      // Tick the VFX: sparks, embers, shockwave, flash, shake decay
       detonationVFX.tick(time, dt)
-
-      // Camera trauma shake — apply directly to the group as a transient offset.
-      // (Cleaner would be on the camera; group-shake is visually equivalent for our static camera.)
-      const shake = detonationVFX.shakeAmount()
-      if (shake > 0) {
-        const k = shake * shake * 0.12
-        group.position.x += (Math.random() - 0.5) * k
-        group.position.y += (Math.random() - 0.5) * k
-      } else {
-        group.position.x = 0
-        group.position.y = 0
-      }
-    } else {
-      group.position.x = 0
-      group.position.y = 0
+      smoke.tick(time, dt)
+      screenFlash.tick(time, dt)
+      heatHaze?.tick(time, dt)
+    } else if (state === 'intact') {
+      // keep smoke + flash ticking if they were lingering through reset
+      smoke.tick(time, dt)
+      screenFlash.tick(time, dt)
     }
 
-    // lightning: silenced on detonation; otherwise ramps with intensity
-    lightning.setColor(scroll.distral > 0.1 ? boltCoreDistral : boltCoreIntro)
+    // shake is now applied to the camera (Loop reads shakeAmount() and feeds it to applyCameraShake)
+    // group offset shake removed — keep group at origin
+    group.position.set(0, 0, 0)
+
+    lightning.setColor(scroll.bright > 0.1 ? boltCoreDistral : boltCoreIntro)
     const boltIntensity = intro > 0.05 && !exploded ? intensity : 0
     lightning.tick(time, boltIntensity)
+  }
+
+  const renderOverlay: TeslaCoil['renderOverlay'] = (renderer) => {
+    screenFlash.render(renderer)
+  }
+
+  const onDetonate: TeslaCoil['onDetonate'] = (cb) => {
+    detonateListeners.push(cb)
+  }
+
+  const shakeAmount: TeslaCoil['shakeAmount'] = () => detonationVFX.shakeAmount()
+
+  const setDepth: TeslaCoil['setDepth'] = (depthTexture, viewport, near, far) => {
+    detonationVFX.setDepth(depthTexture, viewport, near, far)
   }
 
   const dispose = () => {
     lightning.dispose()
     detonationVFX.dispose()
+    smoke.dispose()
+    screenFlash.dispose()
+    heatHaze?.dispose()
+    physicsWorld?.dispose()
     topPlateGeom.dispose()
     torusGeom.dispose()
     finialGeom.dispose()
@@ -566,7 +693,7 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat.dispose()
   }
 
-  return { group, tick, dispose }
+  return { group, tick, renderOverlay, onDetonate, shakeAmount, setDepth, dispose }
 }
 
 function buildHelicalWinding(opts: {

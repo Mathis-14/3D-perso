@@ -13,7 +13,7 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
   const composer = createComposer(renderer, stage.scene, camera)
   const pointer = createPointerState(canvas)
   const stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
-  const loop = startLoop(camera, composer, stage, pointer)
+  const loop = startLoop(renderer, camera, composer, stage, pointer)
 
   return () => {
     loop.stop()
