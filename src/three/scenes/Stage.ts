@@ -77,6 +77,7 @@ export function createStage(): Stage {
 
   const tick: Stage['tick'] = (time, scroll, pointer, reducedMotion) => {
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
+    const explosionVisual = scroll.explosion * (1 - scroll.bright)
 
     // grid pulses with time, more during signal/explosion
     grid.material.uniforms.uTime!.value = time
@@ -86,7 +87,7 @@ export function createStage(): Stage {
     )
 
     // floor breathe light ramps with scroll — capped low so the cage isn't washed in orange
-    breathe.intensity = scroll.signal * 1.0 + scroll.explosion * 1.8
+    breathe.intensity = scroll.signal * 1.0 + explosionVisual * 1.8
     breathe.color.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
 
     // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
@@ -94,11 +95,11 @@ export function createStage(): Stage {
     const arcAccent = scroll.bright > 0.1 ? accentDistral : accentVermillion
     backdropArc.material.color.copy(arcAccent)
     backdropArc.material.opacity =
-      0.08 + scroll.signal * 0.3 + scroll.explosion * 0.3 + scroll.bright * 0.15
+      0.08 + scroll.signal * 0.3 + explosionVisual * 0.3 + scroll.bright * 0.15
 
     // ground ring: shader pulse around coil base
     groundRing.material.uniforms.uTime!.value = time
-    groundRing.material.uniforms.uSignal!.value = Math.max(scroll.signal, scroll.explosion * 0.8)
+    groundRing.material.uniforms.uSignal!.value = Math.max(scroll.signal, explosionVisual * 0.8)
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
     // fog tightens during signal
