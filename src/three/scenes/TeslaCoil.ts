@@ -393,10 +393,14 @@ export function createTeslaCoil(): TeslaCoil {
   const RESET_LO = 0.005
   const DEBRIS_TIMEOUT = 4.0
   const TORUS_LIFETIME = 1.8
+  const BRIGHT_VISUAL_CUTOFF = 0.18
+  const REVERSE_RESTORE_BRIGHT = 0.05
+  const FLASH_END = 0.5
 
   // fallback torus velocity (used when Rapier is not yet ready)
   const torusVel = new Vector3()
   const torusAngVel = new Vector3()
+  let explosionVisualCut = false
 
   const setChunkImpulse = (i: number, c: Chunk) => {
     const isWedge = coreWedgeIndices.includes(i)
@@ -450,6 +454,7 @@ export function createTeslaCoil(): TeslaCoil {
   const detonate = (time: number) => {
     state = 'detonating'
     detonationTime = time
+    explosionVisualCut = false
     debrisGroup.visible = true
 
     for (let i = 0; i < chunks.length; i += 1) {
@@ -508,8 +513,31 @@ export function createTeslaCoil(): TeslaCoil {
     for (const cb of detonateListeners) cb(time)
   }
 
+  const cutExplosionVisuals = () => {
+    if (explosionVisualCut) return
+    explosionVisualCut = true
+
+    debrisGroup.visible = false
+    for (const c of chunks) {
+      c.alive = false
+      c.mesh.visible = false
+      c.vel.set(0, 0, 0)
+      c.angVel.set(0, 0, 0)
+      c.body?.sleep()
+    }
+
+    detonationVFX.reset()
+    smoke.reset()
+    heatHaze?.reset()
+    torusAssembly.visible = false
+    torusVel.set(0, 0, 0)
+    torusAngVel.set(0, 0, 0)
+    physicsTorus?.sleep()
+  }
+
   const resetDebris = () => {
     state = 'intact'
+    explosionVisualCut = false
     debrisGroup.visible = false
     for (const c of chunks) {
       c.mesh.visible = false
@@ -545,10 +573,17 @@ export function createTeslaCoil(): TeslaCoil {
       resetDebris()
     }
     const exploded = state === 'detonating'
+    if (
+      exploded &&
+      (scroll.bright > BRIGHT_VISUAL_CUTOFF || time - detonationTime >= FLASH_END)
+    ) {
+      cutExplosionVisuals()
+    }
 
     currentAccent.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
+    const reverseRestoring = exploded && explosionVisualCut && scroll.bright < REVERSE_RESTORE_BRIGHT
 
-    if (state === 'intact') {
+    if (state === 'intact' || reverseRestoring) {
       const wobble = intensity * 0.008
       if (!reducedMotion) {
         torusAssembly.position.x = Math.sin(time * 22) * wobble + pointer.current.x * 0.04
@@ -573,14 +608,15 @@ export function createTeslaCoil(): TeslaCoil {
         torusAssembly.rotation.y += torusAngVel.y * dt
         torusAssembly.rotation.z += torusAngVel.z * dt
       }
-      torusAssembly.visible = elapsed < TORUS_LIFETIME && intro > 0.02
+      torusAssembly.visible = !explosionVisualCut && elapsed < TORUS_LIFETIME && intro > 0.02
     }
 
     const idlePulse = 0.5 + 0.5 * Math.sin(time * 1.4)
     const rimAlive = (1 - smoothstep01(scroll.explosion, 0.3, 0.85)) * intro
     hotRimMat.opacity = (0.18 + idlePulse * 0.12 + intensity * 0.7) * rimAlive
 
-    const detonationFlash = exploded ? Math.max(0, 1 - (time - detonationTime) * 4) : 0
+    const detonationFlash =
+      exploded && !explosionVisualCut ? Math.max(0, 1 - (time - detonationTime) * 4) : 0
     steelMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.06 + detonationFlash * 0.5)
     steelMat.emissiveIntensity = 1
 
@@ -594,16 +630,17 @@ export function createTeslaCoil(): TeslaCoil {
     )
     baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6
 
-    cageGroup.visible = !exploded
-    basePlate.visible = !exploded
-    legs.visible = !exploded
-    coreGroup.visible = !exploded
-    winding.visible = !exploded
+    const intactVisible = !exploded || reverseRestoring
+    cageGroup.visible = intactVisible
+    basePlate.visible = intactVisible
+    legs.visible = intactVisible
+    coreGroup.visible = intactVisible
+    winding.visible = intactVisible
 
     if (exploded && dt > 0) {
       const elapsed = time - detonationTime
       // step physics if available
-      if (physicsReady && physicsWorld) {
+      if (!explosionVisualCut && physicsReady && physicsWorld) {
         physicsWorld.step(dt)
         for (const c of chunks) {
           if (!c.alive || !c.body) continue
@@ -616,7 +653,7 @@ export function createTeslaCoil(): TeslaCoil {
             c.body.sleep()
           }
         }
-      } else {
+      } else if (!explosionVisualCut) {
         for (const c of chunks) {
           if (!c.alive) continue
           c.vel.y -= GRAVITY * dt
@@ -631,14 +668,16 @@ export function createTeslaCoil(): TeslaCoil {
         }
       }
 
-      if (elapsed > DEBRIS_TIMEOUT) {
+      if (!explosionVisualCut && elapsed > DEBRIS_TIMEOUT) {
         debrisGroup.visible = false
       }
 
-      detonationVFX.tick(time, dt)
-      smoke.tick(time, dt)
+      if (!explosionVisualCut) {
+        detonationVFX.tick(time, dt)
+        smoke.tick(time, dt)
+        heatHaze?.tick(time, dt)
+      }
       screenFlash.tick(time, dt)
-      heatHaze?.tick(time, dt)
     } else if (state === 'intact') {
       // keep smoke + flash ticking if they were lingering through reset
       smoke.tick(time, dt)
@@ -650,7 +689,7 @@ export function createTeslaCoil(): TeslaCoil {
     group.position.set(0, 0, 0)
 
     lightning.setColor(scroll.bright > 0.1 ? boltCoreDistral : boltCoreIntro)
-    const boltIntensity = intro > 0.05 && !exploded ? intensity : 0
+    const boltIntensity = intro > 0.05 && (!exploded || reverseRestoring) ? intensity : 0
     lightning.tick(time, boltIntensity)
   }
 
