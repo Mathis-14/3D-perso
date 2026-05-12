@@ -14,7 +14,7 @@
 
 .scrollRail {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   height: 700vh;
 }
 
@@ -185,8 +185,8 @@
 }
 
 /* ============ BRIGHT OVERLAY ============
-   Warm-white wash that fades in once the explosion completes. Sits over the
-   Three.js canvas (z-index 0) and under the showcase content (z-index 3). */
+   Warm-white wash starts with the explosion flash, then holds under the
+   scroll rail/showcase layer as the project UI takes over. */
 .brightOverlay {
   position: fixed;
   inset: 0;
@@ -199,6 +199,7 @@
   transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.page[data-phase='explosion'] .brightOverlay,
 .page[data-phase='bright'] .brightOverlay,
 .page[data-phase='cta'] .brightOverlay {
   opacity: 1;
