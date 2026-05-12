@@ -37,8 +37,8 @@ export function createScreenFlash(): ScreenFlash {
 
   let active = false
   let fireTime = 0
-  const DURATION = 0.18 // 180ms
-  const PEAK = 0.85
+  const DURATION = 0.5
+  const PEAK = 1.0
 
   const fire: ScreenFlash['fire'] = (time) => {
     active = true
