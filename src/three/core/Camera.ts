@@ -20,7 +20,7 @@ export function updateCamera(
   // intro: pulled back so the coil sits comfortably centered. signal: push in slightly.
   // explosion: kickback. bright: orbit slightly right as the project section takes over.
   const baseZ = MathUtils.lerp(7.2, 6.4, signal)
-  const breachKick = explosion * 0.45
+  const breachKick = explosion * (1 - bright) * 0.45
   const distralOffset = MathUtils.lerp(0, -0.35, bright)
 
   // pointer parallax kept very subtle so the coil reads as centered when the mouse moves
