@@ -93,15 +93,20 @@ export function startLoop(
     applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion)
 
     // chroma: smooth ramp during the breach band + one-shot snap pulse on detonation
-    const baseOffset = scroll.explosion * 0.0035
+    const explosionVisual = scroll.explosion * (1 - scroll.bright)
+    const baseOffset = explosionVisual * 0.0035
     const since = time - chromaPulseT0
-    const pulse = !reducedMotion && since >= 0 && since < 0.25 ? (1 - since / 0.25) ** 2 : 0
+    const pulse =
+      !reducedMotion && scroll.bright <= 0.02 && since >= 0 && since < 0.25
+        ? (1 - since / 0.25) ** 2
+        : 0
     const offset = baseOffset + pulse * 0.022
     composer.chroma.offset.set(offset, offset)
 
     // Fade the canvas as the bright phase takes over so the white wash + cards
     // are unobstructed. Skip rendering entirely once it is essentially invisible.
-    const canvasOpacity = Math.max(0, 1 - scroll.bright * 1.05)
+    const canvasFade = MathUtils.clamp((scroll.bright - 0.15) / 0.85, 0, 1)
+    const canvasOpacity = Math.max(0, 1 - canvasFade * 1.05)
     renderer.domElement.style.opacity = canvasOpacity.toFixed(3)
     if (canvasOpacity > 0.01) {
       composer.composer.render()
