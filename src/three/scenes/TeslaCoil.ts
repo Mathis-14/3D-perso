@@ -389,18 +389,18 @@ export function createTeslaCoil(): TeslaCoil {
   let detonationTime = 0
   let prevTime = -1
   const GRAVITY = 14
-  const DETONATE_HI = 0.04
   const RESET_LO = 0.005
-  const DEBRIS_TIMEOUT = 4.0
-  const TORUS_LIFETIME = 1.8
-  const BRIGHT_VISUAL_CUTOFF = 0.18
+  const DEBRIS_TIMEOUT = 5.5
+  const TORUS_LIFETIME = 2.6
+  const BRIGHT_VISUAL_CUTOFF = 0.58
   const REVERSE_RESTORE_BRIGHT = 0.05
-  const FLASH_END = 0.5
+  const FLASH_END = 2.1
 
   // fallback torus velocity (used when Rapier is not yet ready)
   const torusVel = new Vector3()
   const torusAngVel = new Vector3()
   let explosionVisualCut = false
+  let preDetonationShake = 0
 
   const setChunkImpulse = (i: number, c: Chunk) => {
     const isWedge = coreWedgeIndices.includes(i)
@@ -555,6 +555,9 @@ export function createTeslaCoil(): TeslaCoil {
     heatHaze?.reset()
     torusAssembly.position.set(0, 0, 0)
     torusAssembly.rotation.set(0, 0, 0)
+    cageGroup.position.set(0, 0, 0)
+    coreGroup.position.set(0, 0, 0)
+    winding.position.set(0, 0, 0)
     torusVel.set(0, 0, 0)
     torusAngVel.set(0, 0, 0)
   }
@@ -567,9 +570,11 @@ export function createTeslaCoil(): TeslaCoil {
     const intensity = clamp01(ramp)
     const intro = 1 - scroll.bright
 
-    if (state === 'intact' && scroll.explosion > DETONATE_HI) {
+    const mCharge = clamp01(scroll.manualCharge)
+
+    if (state === 'intact' && scroll.detonateNow) {
       detonate(time)
-    } else if (state === 'detonating' && scroll.explosion < RESET_LO) {
+    } else if (state === 'detonating' && scroll.manualCharge < RESET_LO && scroll.bright <= 0) {
       resetDebris()
     }
     const exploded = state === 'detonating'
@@ -582,20 +587,42 @@ export function createTeslaCoil(): TeslaCoil {
 
     currentAccent.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
     const reverseRestoring = exploded && explosionVisualCut && scroll.bright < REVERSE_RESTORE_BRIGHT
+    const scrollExplosionEase = smoothstep01(scroll.explosion, 0.06, 0.92)
+    const preBurstTension =
+      state === 'intact'
+        ? clamp01(Math.max(scrollExplosionEase * 0.2 + mCharge * mCharge * 0.8, mCharge * 0.9))
+        : 0
+    const preBurstShake = reducedMotion ? 0 : preBurstTension * preBurstTension
+    preDetonationShake = preBurstShake * (1 - scroll.bright) * 0.85
 
     if (state === 'intact' || reverseRestoring) {
-      const wobble = intensity * 0.008
+      const wobble = intensity * 0.008 + preBurstShake * 0.075 + mCharge * 0.014
+      const jitterX =
+        Math.sin(time * 52) * preBurstShake * 0.028 +
+        Math.sin(time * 91 + 1.7) * preBurstShake * 0.014
+      const jitterZ =
+        Math.cos(time * 47) * preBurstShake * 0.022 +
+        Math.sin(time * 83 + 0.9) * preBurstShake * 0.012
       if (!reducedMotion) {
         torusAssembly.position.x = Math.sin(time * 22) * wobble + pointer.current.x * 0.04
         torusAssembly.position.z = Math.cos(time * 19) * wobble * 0.6
+        cageGroup.position.set(-jitterX * 0.7, 0, -jitterZ * 0.7)
+        coreGroup.position.set(jitterX, 0, jitterZ)
+        winding.position.set(jitterX * 1.2, 0, jitterZ * 1.2)
       } else {
         torusAssembly.position.x = 0
         torusAssembly.position.z = 0
+        cageGroup.position.set(0, 0, 0)
+        coreGroup.position.set(0, 0, 0)
+        winding.position.set(0, 0, 0)
       }
       torusAssembly.position.y = scroll.bright * 1.4 + scroll.cta * 0.6
       torusAssembly.rotation.set(0, 0, 0)
       torusAssembly.visible = intro > 0.02
     } else {
+      cageGroup.position.set(0, 0, 0)
+      coreGroup.position.set(0, 0, 0)
+      winding.position.set(0, 0, 0)
       const elapsed = time - detonationTime
       if (physicsReady && physicsTorus) {
         physicsTorus.syncMesh(_syncPos, _syncQuat)
@@ -613,22 +640,24 @@ export function createTeslaCoil(): TeslaCoil {
 
     const idlePulse = 0.5 + 0.5 * Math.sin(time * 1.4)
     const rimAlive = (1 - smoothstep01(scroll.explosion, 0.3, 0.85)) * intro
-    hotRimMat.opacity = (0.18 + idlePulse * 0.12 + intensity * 0.7) * rimAlive
+    hotRimMat.opacity = (0.18 + idlePulse * 0.12 + intensity * 0.7 + mCharge * 0.52) * rimAlive
 
     const detonationFlash =
-      exploded && !explosionVisualCut ? Math.max(0, 1 - (time - detonationTime) * 4) : 0
-    steelMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.06 + detonationFlash * 0.5)
+      exploded && !explosionVisualCut ? Math.max(0, 1 - (time - detonationTime) * 1.2) : 0
+    steelMat.emissive
+      .copy(currentAccent)
+      .multiplyScalar(intensity * 0.06 + detonationFlash * 0.5 + mCharge * 0.14)
     steelMat.emissiveIntensity = 1
 
-    copperMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.04)
+    copperMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.04 + mCharge * 0.09)
     copperMat.emissiveIntensity = 1
 
     baseMat.emissive.setRGB(
-      intensity * 0.28 + detonationFlash * 0.7,
-      intensity * 0.08 + detonationFlash * 0.2,
-      intensity * 0.02
+      intensity * 0.28 + detonationFlash * 0.7 + mCharge * 0.35,
+      intensity * 0.08 + detonationFlash * 0.2 + mCharge * 0.1,
+      intensity * 0.02 + mCharge * 0.04
     )
-    baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6
+    baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
 
     const intactVisible = !exploded || reverseRestoring
     cageGroup.visible = intactVisible
@@ -689,7 +718,9 @@ export function createTeslaCoil(): TeslaCoil {
     group.position.set(0, 0, 0)
 
     lightning.setColor(scroll.bright > 0.1 ? boltCoreDistral : boltCoreIntro)
-    const boltIntensity = intro > 0.05 && (!exploded || reverseRestoring) ? intensity : 0
+    const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
+    const boltIntensity =
+      intro > 0.05 && (!exploded || reverseRestoring) ? intensity * boltDrive : 0
     lightning.tick(time, boltIntensity)
   }
 
@@ -701,7 +732,8 @@ export function createTeslaCoil(): TeslaCoil {
     detonateListeners.push(cb)
   }
 
-  const shakeAmount: TeslaCoil['shakeAmount'] = () => detonationVFX.shakeAmount()
+  const shakeAmount: TeslaCoil['shakeAmount'] = () =>
+    Math.max(detonationVFX.shakeAmount(), preDetonationShake)
 
   const setDepth: TeslaCoil['setDepth'] = (depthTexture, viewport, near, far) => {
     detonationVFX.setDepth(depthTexture, viewport, near, far)

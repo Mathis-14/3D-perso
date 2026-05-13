@@ -15,19 +15,10 @@ export interface ScrollState {
   explosion: number
   bright: number
   cta: number
-}
-
-function readScroll(): ScrollState {
-  const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1)
-  const progress = MathUtils.clamp(window.scrollY / scrollable, 0, 1)
-  return {
-    progress,
-    signal: smoothBand(progress, 0.18, 0.36),
-    explosion: smoothBand(progress, 0.6, 0.72),
-    // bright: canvas fades to white as the project showcase takes over
-    bright: smoothBand(progress, 0.72, 0.88),
-    cta: smoothBand(progress, 0.92, 0.98)
-  }
+  /** 0–1 from React click-charge; reset when scrolling back before the explosion band. */
+  manualCharge: number
+  /** One-shot: set by `hero:detonate-requested` so the coil explodes without scroll-only detonation. */
+  detonateNow: boolean
 }
 
 function smoothBand(v: number, a: number, b: number) {
@@ -43,6 +34,20 @@ export function startLoop(
 ): AnimationLoop {
   let frameId = 0
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Click-charge: React dispatches `hero:charge` / `hero:detonate-requested`; no hero phase reads scroll.
+  let manualCharge = 0
+  let pendingDetonate = false
+  let detonationTime = -1
+  const onHeroCharge = (ev: Event) => {
+    const e = ev as CustomEvent<{ charge: number }>
+    manualCharge = MathUtils.clamp(Number(e.detail?.charge ?? 0), 0, 1)
+  }
+  const onHeroDetonateRequested = () => {
+    pendingDetonate = true
+  }
+  window.addEventListener('hero:charge', onHeroCharge)
+  window.addEventListener('hero:detonate-requested', onHeroDetonateRequested)
 
   // ── Depth target for soft particles (T2.H).
   // We render the scene to a side render target with a DepthTexture attached, then feed
@@ -80,11 +85,28 @@ export function startLoop(
   let chromaPulseT0 = -10
   stage.onDetonate((time) => {
     chromaPulseT0 = time
+    detonationTime = time
+    window.dispatchEvent(new CustomEvent('hero:detonated', { detail: { time } }))
   })
 
   const animate = (timeMs: number) => {
     const time = timeMs * 0.001
-    const scroll = readScroll()
+    const detonateNow = pendingDetonate
+    if (pendingDetonate) pendingDetonate = false
+    const sinceDetonation = detonationTime < 0 ? -1 : time - detonationTime
+    const bright = sinceDetonation < 0 ? 0 : smoothBand(sinceDetonation, 1.6, 2.8)
+    const cta = bright > 0.98 ? smoothBand(window.scrollY, 120, 520) : 0
+    const signal = smoothBand(manualCharge, 0.02, 0.48)
+    const explosion = smoothBand(manualCharge, 0.62, 1)
+    const scroll: ScrollState = {
+      progress: MathUtils.clamp(manualCharge * 0.72 + bright * 0.18, 0, 1),
+      signal,
+      explosion,
+      bright,
+      cta,
+      manualCharge,
+      detonateNow
+    }
 
     pointer.current.lerp(pointer.target, 0.06)
 
@@ -122,6 +144,8 @@ export function startLoop(
     stop: () => {
       window.cancelAnimationFrame(frameId)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('hero:charge', onHeroCharge)
+      window.removeEventListener('hero:detonate-requested', onHeroDetonateRequested)
     }
   }
 }
