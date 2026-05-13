@@ -12,15 +12,19 @@
   color: var(--text-hi);
 }
 
+.page[data-ui-unlocked='false'] {
+  height: 100svh;
+  overflow: hidden;
+}
+
 .scrollRail {
   position: relative;
   z-index: 3;
-  height: 700vh;
+  min-height: 100svh;
 }
 
 .viewport {
-  position: sticky;
-  top: 0;
+  position: relative;
   display: grid;
   min-height: 100svh;
   padding: 28px clamp(20px, 4vw, 64px);
@@ -158,9 +162,6 @@
 }
 
 /* ============ phase transitions for the dark hero copy ============ */
-.page[data-phase='intro'] .heroCopy,
-.page[data-phase='signal'] .heroCopy,
-.page[data-phase='explosion'] .heroCopy,
 .page[data-phase='bright'] .heroCopy,
 .page[data-phase='cta'] .heroCopy {
   opacity: 0;
@@ -169,11 +170,14 @@
   pointer-events: none;
 }
 
-.page[data-phase='reveal'] .heroCopy {
+.page[data-phase='intro'] .heroCopy,
+.page[data-phase='signal'] .heroCopy,
+.page[data-phase='reveal'] .heroCopy,
+.page[data-phase='explosion'] .heroCopy {
   opacity: 1;
   transform: translate(-50%, -50%);
   filter: blur(0);
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .page[data-phase='signal'] .scrollHint,
@@ -184,9 +188,121 @@
   opacity: 0;
 }
 
+/* ============ CLICK-TO-CHARGE (full hero until handoff) ============ */
+.chargeOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 clamp(16px, 4vw, 48px) clamp(42px, 8vh, 88px);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.chargeClickBand {
+  width: min(220px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.chargeOverlay:focus-visible .chargeOrb {
+  box-shadow:
+    0 0 0 2px rgba(255, 107, 26, 0.3),
+    0 0 28px rgba(255, 107, 26, 0.32);
+}
+
+.chargeOrb {
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 138, 74, 0.22), transparent 48%),
+    rgba(8, 8, 10, 0.68);
+  box-shadow:
+    0 0 22px rgba(255, 91, 58, 0.18),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+  color: var(--text-hi);
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.chargeOverlay:hover .chargeOrb {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 107, 26, 0.55);
+  box-shadow:
+    0 0 32px rgba(255, 107, 26, 0.32),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+}
+
+.chargePrompt {
+  margin: 0;
+  text-align: center;
+  font-family: var(--stack-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mu);
+  line-height: 1.45;
+}
+
+.chargeMeter {
+  width: min(170px, 100%);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.chargeMeterFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff5b3a, #ff8a4a);
+  transition: width 160ms ease-out;
+}
+
+.chargeHint {
+  text-align: center;
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-lo);
+}
+
+.postHandoffScrollProbe {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  color: rgba(26, 24, 21, 0.55);
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 /* ============ BRIGHT OVERLAY ============
-   Warm-white wash starts with the explosion flash, then holds under the
-   scroll rail/showcase layer as the project UI takes over. */
+   Warm-white wash holds under the scroll rail/showcase layer as the project UI
+   takes over after the WebGL flash. */
 .brightOverlay {
   position: fixed;
   inset: 0;
@@ -199,7 +315,6 @@
   transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.page[data-phase='explosion'] .brightOverlay,
 .page[data-phase='bright'] .brightOverlay,
 .page[data-phase='cta'] .brightOverlay {
   opacity: 1;
@@ -238,8 +353,8 @@
     padding: 22px 20px;
   }
 
-  .heroCopy h1 {
-    font-size: clamp(1.8rem, 8vw, 2.6rem);
+  .chargePrompt {
+    font-size: 0.68rem;
   }
 }
 
@@ -247,8 +362,8 @@
   .heroCopy,
   .scrollHint,
   .brightOverlay,
-  .brightStage,
-  .viewport::before {
+  .chargeOrb,
+  .chargeMeterFill {
     transition: none;
   }
 }
