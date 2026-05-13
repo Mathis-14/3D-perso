@@ -2,6 +2,7 @@ import {
   AmbientLight,
   AdditiveBlending,
   Color,
+  type DepthTexture,
   DirectionalLight,
   DoubleSide,
   FogExp2,
@@ -13,7 +14,9 @@ import {
   Scene,
   ShaderMaterial,
   TorusGeometry,
-  Vector3
+  type Vector2,
+  Vector3,
+  type WebGLRenderer
 } from 'three'
 import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
@@ -27,6 +30,10 @@ export interface Stage {
     pointer: PointerState,
     reducedMotion: boolean
   ) => void
+  renderOverlay: (renderer: WebGLRenderer) => void
+  onDetonate: (cb: (time: number) => void) => void
+  shakeAmount: () => number
+  setDepth: (depthTexture: DepthTexture | null, viewport: Vector2, near: number, far: number) => void
   dispose: () => void
 }
 
@@ -70,28 +77,33 @@ export function createStage(): Stage {
 
   const tick: Stage['tick'] = (time, scroll, pointer, reducedMotion) => {
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
+    const explosionVisual = scroll.explosion * (1 - scroll.bright)
+    const manualCharge = scroll.manualCharge
 
     // grid pulses with time, more during signal/explosion
     grid.material.uniforms.uTime!.value = time
     grid.material.uniforms.uSignal!.value = scroll.signal
     grid.material.uniforms.uColor!.value.copy(
-      scroll.distral > 0.1 ? accentDistral : accentVermillion
+      scroll.bright > 0.1 ? accentDistral : accentVermillion
     )
 
     // floor breathe light ramps with scroll — capped low so the cage isn't washed in orange
-    breathe.intensity = scroll.signal * 1.0 + scroll.explosion * 1.8
-    breathe.color.copy(scroll.distral > 0.1 ? accentDistral : accentVermillion)
+    breathe.intensity = scroll.signal * 1.0 + explosionVisual * 1.8 + manualCharge * 2.2
+    breathe.color.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
 
     // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
     // they ramp up with scroll alongside the lightning.
-    const arcAccent = scroll.distral > 0.1 ? accentDistral : accentVermillion
+    const arcAccent = scroll.bright > 0.1 ? accentDistral : accentVermillion
     backdropArc.material.color.copy(arcAccent)
     backdropArc.material.opacity =
-      0.08 + scroll.signal * 0.3 + scroll.explosion * 0.3 + scroll.distral * 0.15
+      0.08 + scroll.signal * 0.3 + explosionVisual * 0.3 + scroll.bright * 0.15 + manualCharge * 0.12
 
     // ground ring: shader pulse around coil base
     groundRing.material.uniforms.uTime!.value = time
-    groundRing.material.uniforms.uSignal!.value = Math.max(scroll.signal, scroll.explosion * 0.8)
+    groundRing.material.uniforms.uSignal!.value = Math.max(
+      scroll.signal,
+      explosionVisual * 0.8 + manualCharge * 0.5
+    )
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
     // fog tightens during signal
@@ -110,7 +122,15 @@ export function createStage(): Stage {
     groundRing.material.dispose()
   }
 
-  return { scene, tick, dispose }
+  return {
+    scene,
+    tick,
+    renderOverlay: teslaCoil.renderOverlay,
+    onDetonate: teslaCoil.onDetonate,
+    shakeAmount: teslaCoil.shakeAmount,
+    setDepth: teslaCoil.setDepth,
+    dispose
+  }
 }
 
 function createGridFloor() {

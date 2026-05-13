@@ -1,5 +1,4 @@
-/* Distral VCR is loaded only so the future 3D monitor texture can use it.
-   Never used as page typography. */
+/* Distral VCR is loaded only so the future 3D monitor texture can use it. */
 @font-face {
   font-family: 'Distral VCR';
   src: url('/distral/VCR_OSD_MONO_1.001.ttf') format('truetype');
@@ -13,15 +12,19 @@
   color: var(--text-hi);
 }
 
+.page[data-ui-unlocked='false'] {
+  height: 100svh;
+  overflow: hidden;
+}
+
 .scrollRail {
   position: relative;
-  z-index: 1;
-  height: 520vh;
+  z-index: 3;
+  min-height: 100svh;
 }
 
 .viewport {
-  position: sticky;
-  top: 0;
+  position: relative;
   display: grid;
   min-height: 100svh;
   padding: 28px clamp(20px, 4vw, 64px);
@@ -29,7 +32,7 @@
   isolation: isolate;
 }
 
-/* one quiet vignette only */
+/* quiet vignette only on the dark phases */
 .viewport::before {
   position: absolute;
   inset: 0;
@@ -39,10 +42,15 @@
   background:
     radial-gradient(120% 80% at 50% 110%, rgba(0, 0, 0, 0.55), transparent 60%),
     radial-gradient(70% 50% at 50% 0%, var(--accent-soft), transparent 70%);
-  transition: background 600ms ease;
+  transition: opacity 600ms ease;
 }
 
-/* top bar: small mono links, right-aligned */
+.page[data-phase='bright'] .viewport::before,
+.page[data-phase='cta'] .viewport::before {
+  opacity: 0;
+}
+
+/* top bar: hidden once the bright section takes over */
 .nav {
   position: relative;
   z-index: 4;
@@ -57,6 +65,13 @@
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  transition: opacity 400ms ease;
+}
+
+.page[data-phase='bright'] .nav,
+.page[data-phase='cta'] .nav {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .brand {
@@ -77,7 +92,7 @@
   color: var(--text-hi);
 }
 
-/* ============ HERO (centered) ============ */
+/* ============ HERO (centered, dark phases only) ============ */
 .heroCopy {
   position: absolute;
   z-index: 3;
@@ -113,12 +128,6 @@
   text-wrap: balance;
 }
 
-.heroCopy h1 em {
-  font-style: normal;
-  color: var(--accent);
-  font-weight: 500;
-}
-
 .heroCopy p {
   margin: 0 auto;
   max-width: 52ch;
@@ -128,7 +137,6 @@
   letter-spacing: -0.005em;
 }
 
-/* tiny scroll cue */
 .scrollHint {
   position: absolute;
   bottom: 36px;
@@ -153,108 +161,8 @@
   background: currentColor;
 }
 
-/* ============ DISTRAL (side-by-side, heading LEFT, monitor right) ============ */
-.distralHud {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  left: clamp(20px, 6vw, 96px);
-  transform: translateY(-50%);
-  width: min(440px, calc(50% - 24px));
-  text-align: left;
-  opacity: 0;
-  filter: blur(6px);
-  transition:
-    opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 600ms ease;
-}
-
-.distralHud h2 {
-  margin: 0 0 18px;
-  font-family: var(--stack-display);
-  font-weight: 500;
-  font-size: clamp(2.4rem, 4.6vw, 3.8rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-  color: var(--text-hi);
-}
-
-.distralHud p {
-  margin: 0 0 28px;
-  max-width: 38ch;
-  color: var(--text-mu);
-  font-size: clamp(0.96rem, 1vw, 1rem);
-  line-height: 1.6;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0 0 32px;
-  padding: 0;
-  list-style: none;
-  font-family: var(--stack-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-mu);
-}
-
-.meta li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.meta li::before {
-  content: '';
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.actions {
-  display: flex;
-  gap: 24px;
-  font-family: var(--stack-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.actions a {
-  position: relative;
-  padding-bottom: 4px;
-  color: var(--text-mu);
-  border-bottom: 1px solid var(--rule);
-  transition: color 180ms ease, border-color 180ms ease;
-}
-
-.actions a:hover {
-  color: var(--text-hi);
-  border-color: var(--rule-hi);
-}
-
-.actions a.primary {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.actions a.primary:hover {
-  color: var(--accent-glow);
-  border-color: var(--accent-glow);
-}
-
-/* ============ phase transitions ============ */
-/* heroCopy is hidden during the Tesla coil sequence (intro / signal / explosion),
-   appears at the 'reveal' phase (born from debris), then fades again as Distral takes over. */
-.page[data-phase='intro'] .heroCopy,
-.page[data-phase='signal'] .heroCopy,
-.page[data-phase='explosion'] .heroCopy,
-.page[data-phase='distral'] .heroCopy,
+/* ============ phase transitions for the dark hero copy ============ */
+.page[data-phase='bright'] .heroCopy,
 .page[data-phase='cta'] .heroCopy {
   opacity: 0;
   transform: translate(-50%, calc(-50% - 24px));
@@ -262,25 +170,182 @@
   pointer-events: none;
 }
 
-.page[data-phase='reveal'] .heroCopy {
+.page[data-phase='intro'] .heroCopy,
+.page[data-phase='signal'] .heroCopy,
+.page[data-phase='reveal'] .heroCopy,
+.page[data-phase='explosion'] .heroCopy {
   opacity: 1;
   transform: translate(-50%, -50%);
   filter: blur(0);
-  pointer-events: auto;
-}
-
-.page[data-phase='distral'] .distralHud,
-.page[data-phase='cta'] .distralHud {
-  opacity: 1;
-  filter: blur(0);
+  pointer-events: none;
 }
 
 .page[data-phase='signal'] .scrollHint,
 .page[data-phase='explosion'] .scrollHint,
 .page[data-phase='reveal'] .scrollHint,
-.page[data-phase='distral'] .scrollHint,
+.page[data-phase='bright'] .scrollHint,
 .page[data-phase='cta'] .scrollHint {
   opacity: 0;
+}
+
+/* ============ CLICK-TO-CHARGE (full hero until handoff) ============ */
+.chargeOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 clamp(16px, 4vw, 48px) clamp(42px, 8vh, 88px);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.chargeClickBand {
+  width: min(220px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.chargeOverlay:focus-visible .chargeOrb {
+  box-shadow:
+    0 0 0 2px rgba(255, 107, 26, 0.3),
+    0 0 28px rgba(255, 107, 26, 0.32);
+}
+
+.chargeOrb {
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 138, 74, 0.22), transparent 48%),
+    rgba(8, 8, 10, 0.68);
+  box-shadow:
+    0 0 22px rgba(255, 91, 58, 0.18),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+  color: var(--text-hi);
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.chargeOverlay:hover .chargeOrb {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 107, 26, 0.55);
+  box-shadow:
+    0 0 32px rgba(255, 107, 26, 0.32),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+}
+
+.chargePrompt {
+  margin: 0;
+  text-align: center;
+  font-family: var(--stack-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mu);
+  line-height: 1.45;
+}
+
+.chargeMeter {
+  width: min(170px, 100%);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.chargeMeterFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff5b3a, #ff8a4a);
+  transition: width 160ms ease-out;
+}
+
+.chargeHint {
+  text-align: center;
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-lo);
+}
+
+.postHandoffScrollProbe {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  color: rgba(26, 24, 21, 0.55);
+  font-family: var(--stack-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ============ BRIGHT OVERLAY ============
+   Warm-white wash holds under the scroll rail/showcase layer as the project UI
+   takes over after the WebGL flash. */
+.brightOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #fff8ef 0%, transparent 60%),
+    linear-gradient(180deg, #fdfcfa 0%, #fafaf9 60%, #f6f6f5 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page[data-phase='bright'] .brightOverlay,
+.page[data-phase='cta'] .brightOverlay {
+  opacity: 1;
+}
+
+/* ============ BRIGHT STAGE (the project showcase wrapper) ============
+   Hidden by default; revealed in bright/cta. Lives inside the sticky viewport
+   so the cards scroll naturally inside the showcase container at full page height. */
+.brightStage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow-y: auto;
+  overflow-x: hidden;
+  color: var(--color-foreground, #1a1815);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(12px);
+}
+
+.page[data-phase='bright'] .brightStage,
+.page[data-phase='cta'] .brightStage {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 @media (max-width: 860px) {
@@ -288,31 +353,17 @@
     padding: 22px 20px;
   }
 
-  .heroCopy h1 {
-    font-size: clamp(1.8rem, 8vw, 2.6rem);
-  }
-
-  /* distral on mobile: stacks bottom, full width */
-  .distralHud {
-    top: auto;
-    bottom: 8vh;
-    left: 20px;
-    right: 20px;
-    width: auto;
-    transform: none;
-  }
-
-  .page[data-phase='distral'] .distralHud,
-  .page[data-phase='cta'] .distralHud {
-    transform: none;
+  .chargePrompt {
+    font-size: 0.68rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .heroCopy,
-  .distralHud,
   .scrollHint,
-  .viewport::before {
+  .brightOverlay,
+  .chargeOrb,
+  .chargeMeterFill {
     transition: none;
   }
 }
