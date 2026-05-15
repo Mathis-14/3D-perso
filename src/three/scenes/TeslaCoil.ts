@@ -59,6 +59,7 @@ const CAGE_RADIUS = 0.58
 const CAGE_BAR_COUNT = 24
 const CAGE_BAR_LENGTH = 1.95
 const RING_Y_OFFSETS = [-0.85, -0.35, 0.15, 0.55]
+const COIL_DISSOLVE_AFTER_FLASH = 0.34
 
 // FX tier — gated on viewport width. Mobile downgrades skip the heaviest effects.
 function detectFxTier(): 'full' | 'lite' {
@@ -299,6 +300,8 @@ export function createTeslaCoil(): TeslaCoil {
     const exploded = state === 'detonating'
 
     const postFlash = exploded && time - detonationTime >= WHITE_SCREEN_FLASH_AT
+    const sceneDissolved =
+      exploded && time - detonationTime >= WHITE_SCREEN_FLASH_AT + COIL_DISSOLVE_AFTER_FLASH
 
     if (postFlash && !screenFlashFired) {
       screenFlash.fire(time)
@@ -346,7 +349,7 @@ export function createTeslaCoil(): TeslaCoil {
       winding.position.set(0, 0, 0)
       torusAssembly.position.set(0, 0, 0)
       torusAssembly.rotation.set(0, 0, 0)
-      torusAssembly.visible = intro > 0.02 && !postFlash
+      torusAssembly.visible = intro > 0.02 && !sceneDissolved
     }
 
     const idlePulse = 0.5 + 0.5 * Math.sin(time * 1.4)
@@ -373,7 +376,7 @@ export function createTeslaCoil(): TeslaCoil {
     )
     baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
 
-    const coilVisible = intro > 0.02 && !postFlash
+    const coilVisible = intro > 0.02 && !sceneDissolved
     cageGroup.visible = coilVisible
     basePlate.visible = coilVisible
     legs.visible = coilVisible
@@ -381,7 +384,7 @@ export function createTeslaCoil(): TeslaCoil {
     winding.visible = coilVisible
     torusAssembly.visible = coilVisible
 
-    overloadLightning.tick(time, dt, postFlash ? 0 : scroll.overload, reducedMotion)
+    overloadLightning.tick(time, dt, sceneDissolved ? 0 : scroll.overload, reducedMotion)
     screenFlash.tick(time, dt)
 
     // shake is now applied to the camera (Loop reads shakeAmount() and feeds it to applyCameraShake)
@@ -393,7 +396,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning.setColor(tmpBoltColor)
     const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
     const boltIntensity =
-      intro > 0.05 && !postFlash
+      intro > 0.05 && !sceneDissolved
         ? exploded
           ? clamp01(intensity * boltDrive * 0.42 + scroll.overload * 0.82 + mCharge * 0.12)
           : intensity * boltDrive

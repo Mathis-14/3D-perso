@@ -163,10 +163,10 @@ export function startLoop(
     const offset = baseOffset + pulse * 0.022
     composer.chroma.offset.set(offset, offset)
 
-    // Fade the canvas as the bright phase takes over so the white wash + cards
-    // are unobstructed. Skip rendering entirely once it is essentially invisible.
-    const canvasFade = MathUtils.clamp((scroll.bright - 0.12) / 0.88, 0, 1)
-    const canvasOpacity = Math.max(0, 1 - canvasFade * 1.05)
+    // Fade the canvas as the DOM portfolio is already coming up underneath it.
+    // This keeps the flash composited over real content instead of an empty wash.
+    const canvasFade = MathUtils.clamp(scroll.bright / 0.86, 0, 1)
+    const canvasOpacity = Math.max(0, 1 - canvasFade)
     renderer.domElement.style.opacity = canvasOpacity.toFixed(3)
     if (canvasOpacity > 0.01) {
       composer.composer.render()
