@@ -5,41 +5,65 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { HeroCanvas } from './HeroCanvas'
 import { ProjectShowcase } from './projects/ProjectShowcase'
 import styles from './ImmersiveLanding.module.css'
+import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTiming'
 
 type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
-const MIN_HANDOFF_DELAY_MS = 3120
+type TransitionState = 'idle' | 'charging' | 'detonating' | 'revealing' | 'complete'
+
 const HANDOFF_FALLBACK_DELAY_MS = 5200
-const SHOWCASE_REVEAL_DELAY_MS = 420
+const REVEAL_LEAD_MS = 180
+const UI_REVEAL_DELAY_MS = Math.max(0, WHITE_SCREEN_FLASH_AT * 1000 - REVEAL_LEAD_MS)
+const UI_COMPLETE_DELAY_MS = Math.max(UI_HANDOFF_AT * 1000, UI_REVEAL_DELAY_MS + 920)
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
 
 export function ImmersiveLanding() {
-  const [phase, setPhase] = useState<LandingPhase>('intro')
+  const [transitionState, setTransitionState] = useState<TransitionState>('idle')
   const [chargeClicks, setChargeClicks] = useState(0)
-  const [uiUnlocked, setUiUnlocked] = useState(false)
-  const [showcaseVisible, setShowcaseVisible] = useState(false)
-  const autoHandoffDone = useRef(false)
+  const transitionComplete = useRef(false)
+  const transitionStateRef = useRef<TransitionState>('idle')
   const detonateReqSent = useRef(false)
-  const detonationStartedAtMs = useRef<number | null>(null)
   const brightStageRef = useRef<HTMLDivElement | null>(null)
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
+  const uiRevealed = transitionState === 'revealing' || transitionState === 'complete'
+  const uiInteractive = transitionState === 'complete'
+  const detonationActive =
+    transitionState === 'detonating' || transitionState === 'revealing' || transitionState === 'complete'
+  const phase: LandingPhase = uiRevealed
+    ? 'bright'
+    : chargeProgress <= 0
+      ? 'intro'
+      : chargeProgress < 0.42
+        ? 'signal'
+        : chargeProgress < 0.78
+          ? 'reveal'
+          : 'explosion'
+
+  useEffect(() => {
+    transitionStateRef.current = transitionState
+  }, [transitionState])
 
   const applyCharge = useCallback(() => {
-    if (uiUnlocked || detonateReqSent.current) return
+    if (detonationActive || detonateReqSent.current) return
     setChargeClicks((prev) => {
       const next = Math.min(prev + 1, CHARGE_CLICKS_MAX)
       const charge = next / CHARGE_CLICKS_MAX
       window.dispatchEvent(new CustomEvent<{ charge: number }>('hero:charge', { detail: { charge } }))
       return next
     })
-  }, [uiUnlocked])
+  }, [detonationActive])
 
   useEffect(() => {
-    if (chargeClicks < CHARGE_CLICKS_MAX || detonateReqSent.current || uiUnlocked) return
+    if (detonationActive) return
+    setTransitionState(chargeClicks > 0 ? 'charging' : 'idle')
+  }, [chargeClicks, detonationActive])
+
+  useEffect(() => {
+    if (chargeClicks < CHARGE_CLICKS_MAX || detonateReqSent.current || detonationActive) return
     detonateReqSent.current = true
     window.dispatchEvent(new CustomEvent('hero:detonate-requested'))
-  }, [chargeClicks, uiUnlocked])
+  }, [chargeClicks, detonationActive])
 
   const clickLabel = chargeClicks === 0 ? 'Click to start' : 'Click to charge'
   const chargePrompt =
@@ -52,63 +76,65 @@ export function ImmersiveLanding() {
           : 'Releasing'
 
   useEffect(() => {
-    if (uiUnlocked) {
-      setPhase('bright')
-      return
+    let revealTimer: number | null = null
+    let completeTimer: number | null = null
+    let fallbackTimer: number | null = null
+
+    const clearTimeline = () => {
+      if (revealTimer !== null) window.clearTimeout(revealTimer)
+      if (completeTimer !== null) window.clearTimeout(completeTimer)
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
     }
 
-    if (chargeProgress <= 0) setPhase('intro')
-    else if (chargeProgress < 0.42) setPhase('signal')
-    else if (chargeProgress < 0.78) setPhase('reveal')
-    else setPhase('explosion')
-  }, [chargeProgress, uiUnlocked])
+    const completeTransition = () => {
+      if (transitionComplete.current) return
+      transitionComplete.current = true
+      transitionStateRef.current = 'complete'
+      setTransitionState('complete')
+    }
 
-  useEffect(() => {
-    let autoHandoffTimer: number | null = null
-    const autoAdvanceToBright = () => {
-      if (autoHandoffDone.current) return
-      autoHandoffDone.current = true
-      setUiUnlocked(true)
-      setShowcaseVisible(false)
+    const startReveal = () => {
+      if (transitionComplete.current) return
+      if (transitionStateRef.current !== 'revealing') {
+        transitionStateRef.current = 'revealing'
+        setTransitionState('revealing')
+      }
       window.scrollTo({ top: 0, behavior: 'auto' })
-      autoHandoffTimer = window.setTimeout(() => {
-        setShowcaseVisible(true)
-      }, SHOWCASE_REVEAL_DELAY_MS)
+      if (completeTimer !== null) window.clearTimeout(completeTimer)
+      completeTimer = window.setTimeout(completeTransition, UI_COMPLETE_DELAY_MS - UI_REVEAL_DELAY_MS)
     }
 
     const onDetonated = () => {
-      detonationStartedAtMs.current = performance.now()
-      if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
-      autoHandoffTimer = window.setTimeout(autoAdvanceToBright, HANDOFF_FALLBACK_DELAY_MS)
+      clearTimeline()
+      transitionComplete.current = false
+      transitionStateRef.current = 'detonating'
+      setTransitionState('detonating')
+      revealTimer = window.setTimeout(startReveal, UI_REVEAL_DELAY_MS)
+      completeTimer = window.setTimeout(completeTransition, UI_COMPLETE_DELAY_MS)
+      fallbackTimer = window.setTimeout(completeTransition, HANDOFF_FALLBACK_DELAY_MS)
     }
 
     const onHandoffReady = () => {
-      if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
-      const startedAt = detonationStartedAtMs.current
-      const elapsed = startedAt === null ? MIN_HANDOFF_DELAY_MS : performance.now() - startedAt
-      autoHandoffTimer = window.setTimeout(
-        autoAdvanceToBright,
-        Math.max(0, MIN_HANDOFF_DELAY_MS - elapsed)
-      )
+      if (transitionStateRef.current === 'detonating') startReveal()
     }
 
     window.addEventListener('hero:detonated', onDetonated)
     window.addEventListener('hero:handoff-ready', onHandoffReady)
 
     return () => {
-      if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
+      clearTimeline()
       window.removeEventListener('hero:detonated', onDetonated)
       window.removeEventListener('hero:handoff-ready', onHandoffReady)
     }
   }, [])
 
   useEffect(() => {
-    if (!showcaseVisible) return
+    if (!uiInteractive) return
     brightStageRef.current?.focus({ preventScroll: true })
-  }, [showcaseVisible])
+  }, [uiInteractive])
 
   const onChargeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (uiUnlocked) return
+    if (detonationActive) return
     if (e.key === ' ' || e.key === 'Space' || e.key === 'Enter') {
       e.preventDefault()
       applyCharge()
@@ -124,12 +150,13 @@ export function ImmersiveLanding() {
     <main
       className={styles.page}
       data-phase={phase}
-      data-ui-unlocked={uiUnlocked}
-      data-showcase-visible={showcaseVisible}
+      data-transition-state={transitionState}
+      data-ui-revealed={uiRevealed}
+      data-ui-interactive={uiInteractive}
     >
       <HeroCanvas />
 
-      {/* Bright wash that fades in once the explosion completes; sits over the canvas. */}
+      <div className={styles.portalFlash} aria-hidden />
       <div className={styles.brightOverlay} aria-hidden />
 
       <div className={styles.scrollRail}>
@@ -148,7 +175,7 @@ export function ImmersiveLanding() {
             <p>Shipping full-stack AI products and quantitative research.</p>
           </section>
 
-          {!uiUnlocked ? (
+          {!detonationActive ? (
             <div
               className={styles.chargeOverlay}
               tabIndex={0}
@@ -196,7 +223,7 @@ export function ImmersiveLanding() {
             </div>
           ) : null}
 
-          {uiUnlocked ? (
+          {uiInteractive ? (
             <div
               className={styles.postHandoffScrollProbe}
               aria-hidden="true"
@@ -205,7 +232,7 @@ export function ImmersiveLanding() {
             </div>
           ) : null}
 
-          {/* Bright project showcase — only visible/interactive during 'bright' and 'cta'. */}
+          {/* Mounted from the start so the flash reveals real UI, not an empty wash. */}
           <div
             ref={brightStageRef}
             className={styles.brightStage}
