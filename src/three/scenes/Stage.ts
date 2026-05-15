@@ -2,7 +2,6 @@ import {
   AmbientLight,
   AdditiveBlending,
   Color,
-  type DepthTexture,
   DirectionalLight,
   DoubleSide,
   FogExp2,
@@ -14,7 +13,6 @@ import {
   Scene,
   ShaderMaterial,
   TorusGeometry,
-  type Vector2,
   Vector3,
   type WebGLRenderer
 } from 'three'
@@ -33,7 +31,6 @@ export interface Stage {
   renderOverlay: (renderer: WebGLRenderer) => void
   onDetonate: (cb: (time: number) => void) => void
   shakeAmount: () => number
-  setDepth: (depthTexture: DepthTexture | null, viewport: Vector2, near: number, far: number) => void
   dispose: () => void
 }
 
@@ -79,30 +76,56 @@ export function createStage(): Stage {
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const manualCharge = scroll.manualCharge
+    const overloadVisual = scroll.overload * (1 - scroll.bright * 0.65)
 
-    // grid pulses with time, more during signal/explosion
+    // grid pulses with time, more during signal/explosion/overload
     grid.material.uniforms.uTime!.value = time
-    grid.material.uniforms.uSignal!.value = scroll.signal
+    grid.material.uniforms.uSignal!.value = Math.max(scroll.signal, overloadVisual * 0.95)
     grid.material.uniforms.uColor!.value.copy(
-      scroll.bright > 0.1 ? accentDistral : accentVermillion
+      scroll.overload > 0.12 && scroll.bright < 0.55
+        ? accentDistral.clone().lerp(new Color('#ff2a0a'), Math.min(1, scroll.overload * 0.85))
+        : scroll.bright > 0.1
+          ? accentDistral
+          : accentVermillion
     )
 
-    // floor breathe light ramps with scroll — capped low so the cage isn't washed in orange
-    breathe.intensity = scroll.signal * 1.0 + explosionVisual * 1.8 + manualCharge * 2.2
-    breathe.color.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
+    // floor breathe light ramps with scroll — overload drives red-orange flood
+    breathe.intensity =
+      scroll.signal * 1.0 +
+      explosionVisual * 1.8 +
+      manualCharge * 2.2 +
+      overloadVisual * (reducedMotion ? 2.4 : 5.5)
+    breathe.color.copy(
+      scroll.overload > 0.1 && scroll.bright < 0.5
+        ? accentDistral.clone().lerp(new Color('#ff3d12'), scroll.overload * 0.6)
+        : scroll.bright > 0.1
+          ? accentDistral
+          : accentVermillion
+    )
 
     // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
     // they ramp up with scroll alongside the lightning.
-    const arcAccent = scroll.bright > 0.1 ? accentDistral : accentVermillion
+    const arcAccent =
+      scroll.overload > 0.1 && scroll.bright < 0.55
+        ? accentDistral.clone().lerp(new Color('#ff2208'), scroll.overload * 0.55)
+        : scroll.bright > 0.1
+          ? accentDistral
+          : accentVermillion
     backdropArc.material.color.copy(arcAccent)
     backdropArc.material.opacity =
-      0.08 + scroll.signal * 0.3 + explosionVisual * 0.3 + scroll.bright * 0.15 + manualCharge * 0.12
+      0.08 +
+      scroll.signal * 0.3 +
+      explosionVisual * 0.3 +
+      scroll.bright * 0.15 +
+      manualCharge * 0.12 +
+      overloadVisual * 0.42
 
     // ground ring: shader pulse around coil base
     groundRing.material.uniforms.uTime!.value = time
     groundRing.material.uniforms.uSignal!.value = Math.max(
       scroll.signal,
-      explosionVisual * 0.8 + manualCharge * 0.5
+      explosionVisual * 0.8 + manualCharge * 0.5,
+      overloadVisual * 1.05
     )
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
@@ -128,7 +151,6 @@ export function createStage(): Stage {
     renderOverlay: teslaCoil.renderOverlay,
     onDetonate: teslaCoil.onDetonate,
     shakeAmount: teslaCoil.shakeAmount,
-    setDepth: teslaCoil.setDepth,
     dispose
   }
 }

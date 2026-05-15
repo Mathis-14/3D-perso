@@ -37,8 +37,10 @@ export function createScreenFlash(): ScreenFlash {
 
   let active = false
   let fireTime = 0
-  const DURATION = 0.5
-  const PEAK = 1.0
+  const ATTACK = 0.04
+  const HOLD = 0.18
+  const DURATION = 1.35
+  const PEAK = 0.95
 
   const fire: ScreenFlash['fire'] = (time) => {
     active = true
@@ -51,11 +53,20 @@ export function createScreenFlash(): ScreenFlash {
     mat.opacity = 0
   }
 
-  const tick: ScreenFlash['tick'] = (time) => {
+  const tick: ScreenFlash['tick'] = (time, _dt) => {
     if (!active) return
     const elapsed = time - fireTime
-    const t = Math.min(elapsed / DURATION, 1)
-    mat.opacity = (1 - t) * PEAK
+    if (elapsed < ATTACK) {
+      mat.opacity = (elapsed / ATTACK) * PEAK
+      return
+    }
+    if (elapsed < ATTACK + HOLD) {
+      mat.opacity = PEAK
+      return
+    }
+
+    const t = Math.min((elapsed - ATTACK - HOLD) / (DURATION - ATTACK - HOLD), 1)
+    mat.opacity = (1 - t) ** 1.8 * PEAK
     if (t >= 1) {
       mat.opacity = 0
       active = false

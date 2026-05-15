@@ -7,7 +7,9 @@ import { ProjectShowcase } from './projects/ProjectShowcase'
 import styles from './ImmersiveLanding.module.css'
 
 type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
-const AUTO_HANDOFF_DELAY_MS = 2400
+const MIN_HANDOFF_DELAY_MS = 3120
+const HANDOFF_FALLBACK_DELAY_MS = 5200
+const SHOWCASE_REVEAL_DELAY_MS = 420
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
 
@@ -15,8 +17,11 @@ export function ImmersiveLanding() {
   const [phase, setPhase] = useState<LandingPhase>('intro')
   const [chargeClicks, setChargeClicks] = useState(0)
   const [uiUnlocked, setUiUnlocked] = useState(false)
+  const [showcaseVisible, setShowcaseVisible] = useState(false)
   const autoHandoffDone = useRef(false)
   const detonateReqSent = useRef(false)
+  const detonationStartedAtMs = useRef<number | null>(null)
+  const brightStageRef = useRef<HTMLDivElement | null>(null)
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
 
@@ -63,27 +68,48 @@ export function ImmersiveLanding() {
     const autoAdvanceToBright = () => {
       if (autoHandoffDone.current) return
       autoHandoffDone.current = true
+      setUiUnlocked(true)
+      setShowcaseVisible(false)
+      window.scrollTo({ top: 0, behavior: 'auto' })
       autoHandoffTimer = window.setTimeout(() => {
-        setUiUnlocked(true)
-        window.scrollTo({ top: 0, behavior: 'auto' })
-      }, AUTO_HANDOFF_DELAY_MS)
+        setShowcaseVisible(true)
+      }, SHOWCASE_REVEAL_DELAY_MS)
     }
 
     const onDetonated = () => {
-      autoAdvanceToBright()
+      detonationStartedAtMs.current = performance.now()
+      if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
+      autoHandoffTimer = window.setTimeout(autoAdvanceToBright, HANDOFF_FALLBACK_DELAY_MS)
+    }
+
+    const onHandoffReady = () => {
+      if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
+      const startedAt = detonationStartedAtMs.current
+      const elapsed = startedAt === null ? MIN_HANDOFF_DELAY_MS : performance.now() - startedAt
+      autoHandoffTimer = window.setTimeout(
+        autoAdvanceToBright,
+        Math.max(0, MIN_HANDOFF_DELAY_MS - elapsed)
+      )
     }
 
     window.addEventListener('hero:detonated', onDetonated)
+    window.addEventListener('hero:handoff-ready', onHandoffReady)
 
     return () => {
       if (autoHandoffTimer !== null) window.clearTimeout(autoHandoffTimer)
       window.removeEventListener('hero:detonated', onDetonated)
+      window.removeEventListener('hero:handoff-ready', onHandoffReady)
     }
   }, [])
 
+  useEffect(() => {
+    if (!showcaseVisible) return
+    brightStageRef.current?.focus({ preventScroll: true })
+  }, [showcaseVisible])
+
   const onChargeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (uiUnlocked) return
-    if (e.key === ' ' || e.key === 'Enter') {
+    if (e.key === ' ' || e.key === 'Space' || e.key === 'Enter') {
       e.preventDefault()
       applyCharge()
     }
@@ -95,7 +121,12 @@ export function ImmersiveLanding() {
   }
 
   return (
-    <main className={styles.page} data-phase={phase} data-ui-unlocked={uiUnlocked}>
+    <main
+      className={styles.page}
+      data-phase={phase}
+      data-ui-unlocked={uiUnlocked}
+      data-showcase-visible={showcaseVisible}
+    >
       <HeroCanvas />
 
       {/* Bright wash that fades in once the explosion completes; sits over the canvas. */}
@@ -175,7 +206,11 @@ export function ImmersiveLanding() {
           ) : null}
 
           {/* Bright project showcase — only visible/interactive during 'bright' and 'cta'. */}
-          <div className={styles.brightStage}>
+          <div
+            ref={brightStageRef}
+            className={styles.brightStage}
+            tabIndex={-1}
+          >
             <ProjectShowcase />
           </div>
         </section>
