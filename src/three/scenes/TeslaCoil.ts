@@ -606,6 +606,7 @@ export function createTeslaCoil(): TeslaCoil {
   }
 
   const renderOverlay: TeslaCoil['renderOverlay'] = (renderer) => {
+    explosionVfx.renderOverlay(renderer)
     screenFlash.render(renderer)
   }
 
