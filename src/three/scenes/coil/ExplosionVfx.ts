@@ -1,0 +1,609 @@
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  DynamicDrawUsage,
+  Group,
+  InstancedMesh,
+  LineBasicMaterial,
+  LineSegments,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  NormalBlending,
+  PlaneGeometry,
+  PointLight,
+  Quaternion,
+  SphereGeometry,
+  TetrahedronGeometry,
+  Vector3,
+  MathUtils
+} from 'three'
+import { Bolt, type BoltSettings } from '../lightning/Bolt'
+
+export interface ExplosionVfx {
+  group: Group
+  fire: (origin: Vector3, time: number) => void
+  reset: () => void
+  tick: (
+    time: number,
+    dt: number,
+    age: number,
+    overload: number,
+    bright: number,
+    sceneDissolved: boolean,
+    reducedMotion: boolean
+  ) => void
+  dispose: () => void
+}
+
+interface ExplosionVfxOptions {
+  lite?: boolean
+  coreY: number
+}
+
+const whiteHot = new Color('#fff4da')
+const ember = new Color('#ff3d1a')
+const tmpColor = new Color()
+const tmpMatrix = new Matrix4()
+const tmpQuat = new Quaternion()
+const tmpPos = new Vector3()
+const tmpScale = new Vector3()
+const tmpDir = new Vector3()
+const tmpAxis = new Vector3()
+
+export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
+  const group = new Group()
+  group.visible = false
+
+  const secondaryLightning = createSecondaryLightning(opts.lite)
+  const debris = createExplosionDebris(opts.lite)
+  const smoke = createExplosionSmoke(opts.lite)
+  const sparks = createExplosionSparks(opts.lite)
+  const core = createWhiteHotCore()
+
+  group.add(smoke.group)
+  group.add(debris.group)
+  group.add(sparks.group)
+  group.add(secondaryLightning.group)
+  group.add(core.group)
+
+  const origin = new Vector3(0, opts.coreY, 0)
+  let active = false
+
+  const fire: ExplosionVfx['fire'] = (o, time) => {
+    active = true
+    group.visible = true
+    origin.copy(o)
+    secondaryLightning.fire(origin, time)
+    debris.fire(origin)
+    smoke.fire(origin)
+    sparks.fire(origin)
+    core.fire(origin)
+  }
+
+  const reset: ExplosionVfx['reset'] = () => {
+    active = false
+    group.visible = false
+    secondaryLightning.reset()
+    debris.reset()
+    smoke.reset()
+    sparks.reset()
+    core.reset()
+  }
+
+  const tick: ExplosionVfx['tick'] = (time, _dt, age, overload, bright, sceneDissolved, reducedMotion) => {
+    if (!active) return
+    if (age < 0 || sceneDissolved) {
+      reset()
+      return
+    }
+
+    const flashFade = 1 - smoothBand(age, 2.38, 2.96)
+    const revealFade = 1 - MathUtils.clamp(bright * 1.28, 0, 1)
+    const visibility = MathUtils.clamp(flashFade * revealFade, 0, 1)
+    if (visibility <= 0.001) {
+      reset()
+      return
+    }
+
+    group.visible = true
+    secondaryLightning.tick(time, age, overload, visibility, reducedMotion)
+    debris.tick(age, visibility)
+    smoke.tick(age, visibility)
+    sparks.tick(age, visibility)
+    core.tick(age, overload, visibility)
+  }
+
+  const dispose = () => {
+    secondaryLightning.dispose()
+    debris.dispose()
+    smoke.dispose()
+    sparks.dispose()
+    core.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+interface LightningSlot {
+  bolt: Bolt
+  source: Vector3
+  dest: Vector3
+  birth: number
+  life: number
+  strength: number
+  kind: 'major' | 'radial' | 'crown'
+}
+
+function createSecondaryLightning(lite = false) {
+  const group = new Group()
+  group.visible = false
+  const count = lite ? 34 : 68
+  const origin = new Vector3()
+  const slots: LightningSlot[] = []
+
+  for (let i = 0; i < count; i += 1) {
+    const strength = i < count * 0.18 ? 1 : MathUtils.lerp(0.38, 0.84, Math.random())
+    const bolt = new Bolt(strength > 0.92 ? whiteHot : ember)
+    group.add(bolt.mesh)
+    slots.push({
+      bolt,
+      source: new Vector3(),
+      dest: new Vector3(),
+      birth: -1,
+      life: 0.12,
+      strength,
+      kind: i % 9 === 0 ? 'major' : i % 3 === 0 ? 'crown' : 'radial'
+    })
+  }
+
+  const fire = (o: Vector3, time: number) => {
+    origin.copy(o)
+    group.visible = true
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i]!
+      slot.birth = time - (i % 18) * 0.009
+      slot.life = MathUtils.lerp(0.08, 0.24, Math.random())
+      pickLightningEndpoints(slot, origin)
+      slot.bolt.regenerate(slot.source, slot.dest, settingsForLightning(slot.strength))
+      slot.bolt.setEnvelope(0.35, 1.1 * slot.strength)
+    }
+  }
+
+  const reset = () => {
+    group.visible = false
+    for (const slot of slots) slot.bolt.setEnvelope(0, 0)
+  }
+
+  const tick = (time: number, age: number, overload: number, visibility: number, reducedMotion: boolean) => {
+    const burst = Math.max(0, 1 - smoothBand(age, 0.05, 0.56))
+    const plasma = MathUtils.clamp(overload * 0.85 + burst * 0.55, 0, 1)
+    const peak = (reducedMotion ? 0.5 : 1.05) * visibility * (0.45 + plasma * 0.75)
+    group.visible = peak > 0.01
+    if (!group.visible) return
+
+    for (const slot of slots) {
+      const t = (time - slot.birth) / slot.life
+      if (t >= 1 && plasma > 0.04) {
+        slot.birth = time
+        slot.life = MathUtils.lerp(0.07, 0.2, Math.random()) * MathUtils.lerp(1.15, 0.72, plasma)
+        pickLightningEndpoints(slot, origin)
+        slot.bolt.regenerate(slot.source, slot.dest, settingsForLightning(slot.strength * (0.7 + plasma * 0.45)))
+      } else if (t >= 0) {
+        if (Math.random() < 0.08 + plasma * 0.18) {
+          pickLightningEndpoints(slot, origin)
+          slot.bolt.regenerate(slot.source, slot.dest, settingsForLightning(slot.strength * (0.75 + plasma * 0.4)))
+        }
+        const color = tmpColor.copy(ember).lerp(whiteHot, slot.strength > 0.92 ? 0.72 : plasma * 0.28)
+        slot.bolt.setColor(color)
+        slot.bolt.setEnvelope(MathUtils.clamp(t, 0, 1), peak * slot.strength)
+      } else {
+        slot.bolt.setEnvelope(0, 0)
+      }
+    }
+  }
+
+  const dispose = () => {
+    for (const slot of slots) slot.bolt.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+interface DebrisParticle {
+  velocity: Vector3
+  axis: Vector3
+  delay: number
+  scale: number
+  spin: number
+}
+
+function createExplosionDebris(lite = false) {
+  const group = new Group()
+  group.visible = false
+  const count = lite ? 72 : 168
+  const geometry = new TetrahedronGeometry(1, 0)
+  const debrisMaterial = new MeshBasicMaterial({
+    color: '#120b09',
+    transparent: true,
+    opacity: 0,
+    depthWrite: true
+  })
+  const glowMaterial = new MeshBasicMaterial({
+    color: '#ff4a1a',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false
+  })
+  const debrisMesh = new InstancedMesh(geometry, debrisMaterial, count)
+  const glowMesh = new InstancedMesh(geometry, glowMaterial, count)
+  debrisMesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  glowMesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  debrisMesh.frustumCulled = false
+  glowMesh.frustumCulled = false
+  group.add(debrisMesh, glowMesh)
+
+  const particles: DebrisParticle[] = []
+  const origin = new Vector3()
+  for (let i = 0; i < count; i += 1) {
+    particles.push({
+      velocity: randomBlastDirection().multiplyScalar(MathUtils.lerp(1.8, 7.2, Math.random() ** 0.65)),
+      axis: randomBlastDirection(),
+      delay: Math.random() * 0.22,
+      scale: MathUtils.lerp(0.018, 0.105, Math.random() ** 1.8),
+      spin: MathUtils.lerp(2.2, 11, Math.random())
+    })
+  }
+
+  const fire = (o: Vector3) => {
+    origin.copy(o)
+    group.visible = true
+  }
+
+  const reset = () => {
+    group.visible = false
+    debrisMaterial.opacity = 0
+    glowMaterial.opacity = 0
+  }
+
+  const tick = (age: number, visibility: number) => {
+    const fade = (1 - smoothBand(age, 1.05, 2.45)) * visibility
+    const burst = 1 - smoothBand(age, 0.2, 1.8)
+    debrisMaterial.opacity = 0.82 * fade
+    glowMaterial.opacity = 0.42 * fade * burst
+    group.visible = fade > 0.005
+    if (!group.visible) return
+
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i]!
+      const t = Math.max(0, age - p.delay)
+      const drag = 1 - Math.exp(-t * 1.4)
+      tmpPos.copy(origin).addScaledVector(p.velocity, drag)
+      tmpPos.y += Math.sin(t * 4 + i) * 0.04 - t * t * 0.18
+      tmpQuat.setFromAxisAngle(p.axis, t * p.spin)
+      const scale = p.scale * MathUtils.lerp(0.45, 1.25, Math.min(1, t * 4))
+      tmpScale.set(scale, scale * MathUtils.lerp(0.6, 1.35, (i % 7) / 6), scale)
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
+      debrisMesh.setMatrixAt(i, tmpMatrix)
+
+      const glowScale = scale * 0.58
+      tmpScale.set(glowScale, glowScale, glowScale)
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
+      glowMesh.setMatrixAt(i, tmpMatrix)
+    }
+    debrisMesh.instanceMatrix.needsUpdate = true
+    glowMesh.instanceMatrix.needsUpdate = true
+  }
+
+  const dispose = () => {
+    geometry.dispose()
+    debrisMaterial.dispose()
+    glowMaterial.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+interface SmokeParticle {
+  direction: Vector3
+  delay: number
+  baseScale: number
+  spin: number
+  zSpin: number
+}
+
+function createExplosionSmoke(lite = false) {
+  const group = new Group()
+  group.visible = false
+  const count = lite ? 8 : 20
+  const geometry = new PlaneGeometry(1, 1)
+  const material = new MeshBasicMaterial({
+    color: '#7a2418',
+    map: createSmokeTexture(),
+    transparent: true,
+    opacity: 0,
+    blending: NormalBlending,
+    depthWrite: false,
+    side: DoubleSide
+  })
+  const mesh = new InstancedMesh(geometry, material, count)
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  mesh.frustumCulled = false
+  group.add(mesh)
+
+  const particles: SmokeParticle[] = []
+  const origin = new Vector3()
+  for (let i = 0; i < count; i += 1) {
+    const dir = randomBlastDirection()
+    dir.y = MathUtils.lerp(-0.12, 0.42, Math.random())
+    dir.normalize()
+    particles.push({
+      direction: dir,
+      delay: Math.random() * 0.28,
+      baseScale: MathUtils.lerp(0.7, 1.7, Math.random()),
+      spin: MathUtils.lerp(-0.9, 0.9, Math.random()),
+      zSpin: Math.random() * Math.PI * 2
+    })
+  }
+
+  const fire = (o: Vector3) => {
+    origin.copy(o)
+    group.visible = true
+  }
+
+  const reset = () => {
+    group.visible = false
+    material.opacity = 0
+  }
+
+  const tick = (age: number, visibility: number) => {
+    const rise = smoothBand(age, 0.08, 0.46)
+    const fade = (1 - smoothBand(age, 1.72, 2.72)) * visibility
+    material.opacity = 0.38 * rise * fade
+    group.visible = material.opacity > 0.004
+    if (!group.visible) return
+
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i]!
+      const t = Math.max(0, age - p.delay)
+      const spread = 0.6 + t * 1.75
+      tmpPos.copy(origin).addScaledVector(p.direction, spread)
+      tmpPos.y += t * 0.22
+      tmpQuat.setFromAxisAngle(tmpAxis.set(0, 0, 1), p.zSpin + t * p.spin)
+      const scale = p.baseScale * (0.42 + t * 1.15)
+      tmpScale.set(scale * 1.45, scale, scale)
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
+      mesh.setMatrixAt(i, tmpMatrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+
+  const dispose = () => {
+    geometry.dispose()
+    material.map?.dispose()
+    material.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+interface SparkParticle {
+  velocity: Vector3
+  delay: number
+  life: number
+}
+
+function createExplosionSparks(lite = false) {
+  const group = new Group()
+  group.visible = false
+  const count = lite ? 120 : 280
+  const positions = new Float32Array(count * 2 * 3)
+  const geometry = new BufferGeometry()
+  const positionAttr = new BufferAttribute(positions, 3)
+  positionAttr.setUsage(DynamicDrawUsage)
+  geometry.setAttribute('position', positionAttr)
+  const material = new LineBasicMaterial({
+    color: '#ff5b2a',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false
+  })
+  const lines = new LineSegments(geometry, material)
+  lines.frustumCulled = false
+  group.add(lines)
+
+  const particles: SparkParticle[] = []
+  const origin = new Vector3()
+  for (let i = 0; i < count; i += 1) {
+    particles.push({
+      velocity: randomBlastDirection().multiplyScalar(MathUtils.lerp(4.4, 13.5, Math.random() ** 0.42)),
+      delay: Math.random() * 0.36,
+      life: MathUtils.lerp(0.22, 0.78, Math.random())
+    })
+  }
+
+  const fire = (o: Vector3) => {
+    origin.copy(o)
+    group.visible = true
+  }
+
+  const reset = () => {
+    group.visible = false
+    material.opacity = 0
+    positions.fill(0)
+    positionAttr.needsUpdate = true
+  }
+
+  const tick = (age: number, visibility: number) => {
+    const envelope = (1 - smoothBand(age, 0.85, 2.24)) * visibility
+    material.opacity = 0.9 * envelope
+    group.visible = material.opacity > 0.004
+    if (!group.visible) return
+
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i]!
+      const localAge = age - p.delay
+      const base = i * 6
+      if (localAge < 0 || localAge > p.life) {
+        positions[base] = 0
+        positions[base + 1] = 0
+        positions[base + 2] = 0
+        positions[base + 3] = 0
+        positions[base + 4] = 0
+        positions[base + 5] = 0
+        continue
+      }
+
+      const t = localAge / p.life
+      tmpPos.copy(origin).addScaledVector(p.velocity, localAge)
+      tmpPos.y -= localAge * localAge * 0.55
+      tmpDir.copy(p.velocity).normalize().multiplyScalar(MathUtils.lerp(0.06, 0.36, 1 - t))
+      positions[base] = tmpPos.x
+      positions[base + 1] = tmpPos.y
+      positions[base + 2] = tmpPos.z
+      positions[base + 3] = tmpPos.x - tmpDir.x
+      positions[base + 4] = tmpPos.y - tmpDir.y
+      positions[base + 5] = tmpPos.z - tmpDir.z
+    }
+    positionAttr.needsUpdate = true
+  }
+
+  const dispose = () => {
+    geometry.dispose()
+    material.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+function createWhiteHotCore() {
+  const group = new Group()
+  group.visible = false
+  const coreGeometry = new SphereGeometry(0.32, 24, 16)
+  const haloGeometry = new SphereGeometry(0.8, 32, 16)
+  const coreMaterial = new MeshBasicMaterial({
+    color: '#fff4dd',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false
+  })
+  const haloMaterial = new MeshBasicMaterial({
+    color: '#ff4a1a',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false
+  })
+  const coreMesh = new Mesh(coreGeometry, coreMaterial)
+  const haloMesh = new Mesh(haloGeometry, haloMaterial)
+  const light = new PointLight('#ff5b2a', 0, 16, 1.4)
+  group.add(haloMesh, coreMesh, light)
+
+  const fire = (origin: Vector3) => {
+    group.visible = true
+    group.position.copy(origin)
+    light.position.set(0, 0, 0)
+  }
+
+  const reset = () => {
+    group.visible = false
+    coreMaterial.opacity = 0
+    haloMaterial.opacity = 0
+    light.intensity = 0
+  }
+
+  const tick = (age: number, overload: number, visibility: number) => {
+    const initialBurst = Math.max(0, 1 - smoothBand(age, 0.04, 0.52))
+    const flashFeed = smoothBand(age, 1.72, 2.58) * (1 - smoothBand(age, 2.62, 2.96))
+    const energy = MathUtils.clamp(Math.max(initialBurst * 0.9, flashFeed) + overload * 0.35, 0, 1) * visibility
+    coreMaterial.opacity = energy * 0.95
+    haloMaterial.opacity = energy * 0.36
+    light.intensity = energy * 22
+    const coreScale = 0.8 + energy * 1.25
+    coreMesh.scale.setScalar(coreScale)
+    haloMesh.scale.setScalar(1.0 + energy * 2.2)
+    group.visible = energy > 0.004
+  }
+
+  const dispose = () => {
+    coreGeometry.dispose()
+    haloGeometry.dispose()
+    coreMaterial.dispose()
+    haloMaterial.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
+}
+
+function pickLightningEndpoints(slot: LightningSlot, origin: Vector3) {
+  const jitterRadius = slot.kind === 'crown' ? 0.92 : 0.42
+  const a = Math.random() * Math.PI * 2
+  slot.source.set(
+    origin.x + Math.cos(a) * jitterRadius * Math.random(),
+    origin.y + (Math.random() - 0.5) * 1.5,
+    origin.z + Math.sin(a) * jitterRadius * Math.random()
+  )
+
+  if (slot.kind === 'major') {
+    const side = Math.random() < 0.5 ? -1 : 1
+    slot.dest.set(
+      side * MathUtils.lerp(6.2, 12.8, Math.random()),
+      origin.y + MathUtils.lerp(-0.4, 2.4, Math.random()),
+      origin.z + MathUtils.lerp(-1.8, 1.2, Math.random())
+    )
+    return
+  }
+
+  randomBlastDirection(slot.dest)
+  slot.dest.y = MathUtils.lerp(-0.22, 0.62, Math.random())
+  slot.dest.normalize().multiplyScalar(slot.kind === 'crown' ? MathUtils.lerp(2.4, 6.0, Math.random()) : MathUtils.lerp(1.5, 4.6, Math.random()))
+  slot.dest.add(slot.source)
+}
+
+function settingsForLightning(strength: number): BoltSettings {
+  const s = MathUtils.clamp(strength, 0, 1)
+  return {
+    trunkPasses: Math.round(MathUtils.lerp(5, 8, s)),
+    trunkDisplacement: MathUtils.lerp(0.48, 1.35, s),
+    branchCount: Math.round(MathUtils.lerp(6, 18, s)),
+    branchLength: MathUtils.lerp(0.8, 2.9, s),
+    branchPasses: Math.round(MathUtils.lerp(3, 5, s))
+  }
+}
+
+function randomBlastDirection(out = new Vector3()) {
+  const a = Math.random() * Math.PI * 2
+  const y = MathUtils.lerp(-0.22, 0.58, Math.random())
+  const r = Math.sqrt(Math.max(0.05, 1 - y * y))
+  return out.set(Math.cos(a) * r, y, Math.sin(a) * r).normalize()
+}
+
+function smoothBand(v: number, a: number, b: number) {
+  return MathUtils.smoothstep(MathUtils.clamp((v - a) / (b - a), 0, 1), 0, 1)
+}
+
+function createSmokeTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 62)
+    gradient.addColorStop(0, 'rgba(255, 130, 86, 0.42)')
+    gradient.addColorStop(0.28, 'rgba(126, 34, 20, 0.34)')
+    gradient.addColorStop(0.62, 'rgba(36, 13, 10, 0.22)')
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.needsUpdate = true
+  return texture
+}
