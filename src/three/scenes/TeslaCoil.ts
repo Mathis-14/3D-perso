@@ -21,6 +21,7 @@ import { WHITE_SCREEN_FLASH_AT } from '../core/detonationTiming'
 import { createLightningPool, type LightningPool } from './lightning/LightningPool'
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
+import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
 
 const boltCoreIntro = new Color('#fff5e8')
 const boltCoreDistral = new Color('#fff0d8')
@@ -242,6 +243,11 @@ export function createTeslaCoil(): TeslaCoil {
     floorY: FLOOR_Y
   })
   group.add(overloadLightning.group)
+  const explosionVfx: ExplosionVfx = createExplosionVfx({
+    lite: fxTier !== 'full',
+    coreY: COIL_CORE_Y
+  })
+  group.add(explosionVfx.group)
   const screenFlash: ScreenFlash = createScreenFlash()
 
   // detonate / reset callbacks
@@ -265,6 +271,7 @@ export function createTeslaCoil(): TeslaCoil {
 
     const origin = new Vector3(0, COIL_CORE_Y, 0)
     overloadLightning.fire(origin, time)
+    explosionVfx.fire(origin, time)
     // Full white flash is delayed until overload reads (see tick).
 
     for (const cb of detonateListeners) cb(time)
@@ -273,6 +280,7 @@ export function createTeslaCoil(): TeslaCoil {
   const resetCoil = () => {
     state = 'intact'
     overloadLightning.reset()
+    explosionVfx.reset()
     screenFlash.reset()
     screenFlashFired = false
     torusAssembly.position.set(0, 0, 0)
@@ -298,10 +306,11 @@ export function createTeslaCoil(): TeslaCoil {
       resetCoil()
     }
     const exploded = state === 'detonating'
+    const detonationAge = exploded ? time - detonationTime : -1
 
-    const postFlash = exploded && time - detonationTime >= WHITE_SCREEN_FLASH_AT
+    const postFlash = exploded && detonationAge >= WHITE_SCREEN_FLASH_AT
     const sceneDissolved =
-      exploded && time - detonationTime >= WHITE_SCREEN_FLASH_AT + COIL_DISSOLVE_AFTER_FLASH
+      exploded && detonationAge >= WHITE_SCREEN_FLASH_AT + COIL_DISSOLVE_AFTER_FLASH
 
     if (postFlash && !screenFlashFired) {
       screenFlash.fire(time)
@@ -385,6 +394,15 @@ export function createTeslaCoil(): TeslaCoil {
     torusAssembly.visible = coilVisible
 
     overloadLightning.tick(time, dt, sceneDissolved ? 0 : scroll.overload, reducedMotion)
+    explosionVfx.tick(
+      time,
+      dt,
+      detonationAge,
+      scroll.overload,
+      scroll.bright,
+      sceneDissolved,
+      reducedMotion
+    )
     screenFlash.tick(time, dt)
 
     // shake is now applied to the camera (Loop reads shakeAmount() and feeds it to applyCameraShake)
@@ -418,6 +436,7 @@ export function createTeslaCoil(): TeslaCoil {
   const dispose = () => {
     lightning.dispose()
     overloadLightning.dispose()
+    explosionVfx.dispose()
     screenFlash.dispose()
     topPlateGeom.dispose()
     torusGeom.dispose()
