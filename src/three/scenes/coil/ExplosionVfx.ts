@@ -54,6 +54,8 @@ const tmpPos = new Vector3()
 const tmpScale = new Vector3()
 const tmpDir = new Vector3()
 const tmpAxis = new Vector3()
+const VFX_FLASH_FADE_START = 3.35
+const VFX_FLASH_FADE_END = 4.05
 
 export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
   const group = new Group()
@@ -106,7 +108,7 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
       return
     }
 
-    const flashFade = 1 - smoothBand(age, 2.38, 2.96)
+    const flashFade = 1 - smoothBand(age, VFX_FLASH_FADE_START, VFX_FLASH_FADE_END)
     const revealFade = 1 - MathUtils.clamp(bright * 1.28, 0, 1)
     const visibility = MathUtils.clamp(flashFade * revealFade, 0, 1)
     if (visibility <= 0.001) {
@@ -186,8 +188,10 @@ function createSecondaryLightning(lite = false) {
   }
 
   const tick = (time: number, age: number, overload: number, visibility: number, reducedMotion: boolean) => {
-    const burst = Math.max(0, 1 - smoothBand(age, 0.05, 0.56))
-    const plasma = MathUtils.clamp(overload * 0.85 + burst * 0.55, 0, 1)
+    const ignition = Math.max(0, 1 - smoothBand(age, 0.05, 0.56))
+    const rupture = smoothBand(age, 0.72, 1.5) * (1 - smoothBand(age, 2.75, 3.55))
+    const flashSurge = smoothBand(age, 2.6, 3.45) * (1 - smoothBand(age, 3.55, 4.0))
+    const plasma = MathUtils.clamp(overload * 0.55 + ignition * 0.28 + rupture * 0.75 + flashSurge * 0.45, 0, 1)
     const peak = (reducedMotion ? 0.5 : 1.05) * visibility * (0.45 + plasma * 0.75)
     group.visible = peak > 0.01
     if (!group.visible) return
@@ -241,7 +245,7 @@ interface CoilShard {
 function createCoilDisintegration(lite = false) {
   const group = new Group()
   group.visible = false
-  const count = lite ? 92 : 210
+  const count = lite ? 110 : 250
   const geometry = new TetrahedronGeometry(1, 0)
   const shardMaterial = new MeshBasicMaterial({
     color: '#17100d',
@@ -277,7 +281,7 @@ function createCoilDisintegration(lite = false) {
       localOffset,
       velocity: tmpDir.clone().multiplyScalar(MathUtils.lerp(1.3, 5.4, Math.random() ** 0.55)),
       axis: randomBlastDirection(),
-      delay: Math.random() * 0.16,
+      delay: shardDelayForLocalOffset(localOffset),
       scale: MathUtils.lerp(0.014, 0.082, Math.random() ** 1.55),
       spin: MathUtils.lerp(4.0, 15.0, Math.random()),
       heat: Math.random()
@@ -296,22 +300,29 @@ function createCoilDisintegration(lite = false) {
   }
 
   const tick = (age: number, visibility: number) => {
-    const burstIn = smoothBand(age, 0.08, 0.32)
-    const fade = (1 - smoothBand(age, 0.9, 2.05)) * visibility
+    const burstIn = smoothBand(age, 0.72, 1.35)
+    const fade = (1 - smoothBand(age, 3.12, 3.85)) * visibility
     const energy = burstIn * fade
     shardMaterial.opacity = 0.86 * energy
-    hotMaterial.opacity = 0.68 * energy * (1 - smoothBand(age, 0.48, 1.35))
+    hotMaterial.opacity = 0.68 * energy * (1 - smoothBand(age, 2.45, 3.32))
     group.visible = energy > 0.004
     if (!group.visible) return
 
     for (let i = 0; i < shards.length; i += 1) {
       const shard = shards[i]!
-      const localAge = Math.max(0, age - shard.delay)
-      const travel = 1 - Math.exp(-localAge * 2.4)
+      const localAge = age - shard.delay
+      if (localAge < 0) {
+        tmpScale.setScalar(0)
+        tmpMatrix.compose(origin, tmpQuat.identity(), tmpScale)
+        shardMesh.setMatrixAt(i, tmpMatrix)
+        hotMesh.setMatrixAt(i, tmpMatrix)
+        continue
+      }
+      const travel = 1 - Math.exp(-localAge * 1.15)
       tmpPos.copy(origin).add(shard.localOffset).addScaledVector(shard.velocity, travel)
       tmpPos.y += localAge * 0.18 - localAge * localAge * 0.12
       tmpQuat.setFromAxisAngle(shard.axis, localAge * shard.spin)
-      const scale = shard.scale * MathUtils.lerp(0.4, 1.22, Math.min(1, localAge * 5))
+      const scale = shard.scale * MathUtils.lerp(0.2, 1.22, Math.min(1, localAge * 2.8))
       tmpScale.set(scale, scale * MathUtils.lerp(0.55, 1.75, (i % 11) / 10), scale)
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
       shardMesh.setMatrixAt(i, tmpMatrix)
@@ -384,8 +395,8 @@ function createExplosionDebris(lite = false) {
   }
 
   const tick = (age: number, visibility: number) => {
-    const fade = (1 - smoothBand(age, 1.05, 2.45)) * visibility
-    const burst = 1 - smoothBand(age, 0.2, 1.8)
+    const fade = (1 - smoothBand(age, 2.45, 3.85)) * visibility
+    const burst = 1 - smoothBand(age, 0.8, 2.6)
     debrisMaterial.opacity = 0.82 * fade
     glowMaterial.opacity = 0.42 * fade * burst
     group.visible = fade > 0.005
@@ -474,8 +485,8 @@ function createExplosionSmoke(lite = false) {
   }
 
   const tick = (age: number, visibility: number) => {
-    const rise = smoothBand(age, 0.08, 0.46)
-    const fade = (1 - smoothBand(age, 1.72, 2.72)) * visibility
+    const rise = smoothBand(age, 0.75, 1.55)
+    const fade = (1 - smoothBand(age, 2.75, 3.85)) * visibility
     material.opacity = 0.38 * rise * fade
     group.visible = material.opacity > 0.004
     if (!group.visible) return
@@ -553,7 +564,7 @@ function createExplosionSparks(lite = false) {
   }
 
   const tick = (age: number, visibility: number) => {
-    const envelope = (1 - smoothBand(age, 0.85, 2.24)) * visibility
+    const envelope = (1 - smoothBand(age, 2.65, 3.85)) * visibility
     material.opacity = 0.9 * envelope
     group.visible = material.opacity > 0.004
     if (!group.visible) return
@@ -632,15 +643,16 @@ function createWhiteHotCore() {
   }
 
   const tick = (age: number, overload: number, visibility: number) => {
-    const initialBurst = Math.max(0, 1 - smoothBand(age, 0.04, 0.52))
-    const flashFeed = smoothBand(age, 1.72, 2.58) * (1 - smoothBand(age, 2.62, 2.96))
-    const energy = MathUtils.clamp(Math.max(initialBurst * 0.9, flashFeed) + overload * 0.35, 0, 1) * visibility
+    const sphereProgress = smoothBand(age, 2.72, 3.48)
+    const sphereFade = 1 - smoothBand(age, 3.58, 4.05)
+    const heat = MathUtils.clamp(sphereProgress + overload * 0.08 * sphereProgress, 0, 1)
+    const energy = heat * sphereFade * visibility
     coreMaterial.opacity = energy * 0.95
     haloMaterial.opacity = energy * 0.36
     light.intensity = energy * 22
-    const coreScale = 0.8 + energy * 1.25
+    const coreScale = MathUtils.lerp(0.72, 2.35, sphereProgress)
     coreMesh.scale.setScalar(coreScale)
-    haloMesh.scale.setScalar(1.0 + energy * 2.2)
+    haloMesh.scale.setScalar(MathUtils.lerp(0.75, 3.45, sphereProgress))
     group.visible = energy > 0.004
   }
 
@@ -712,6 +724,15 @@ function sampleCoilLocalOffset(index: number) {
   const y = MathUtils.lerp(-0.85, 0.75, Math.random())
   const radius = MathUtils.lerp(0.08, 0.42, Math.random())
   return new Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius)
+}
+
+function shardDelayForLocalOffset(localOffset: Vector3) {
+  const radius = Math.sqrt(localOffset.x * localOffset.x + localOffset.z * localOffset.z)
+  if (localOffset.y > 0.85) return MathUtils.lerp(0.72, 1.18, Math.random())
+  if (radius > 0.52) return MathUtils.lerp(0.92, 1.72, Math.random())
+  if (radius > 0.32) return MathUtils.lerp(1.08, 2.05, Math.random())
+  if (localOffset.y < -0.82) return MathUtils.lerp(1.45, 2.35, Math.random())
+  return MathUtils.lerp(1.35, 2.45, Math.random())
 }
 
 function randomBlastDirection(out = new Vector3()) {
