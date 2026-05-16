@@ -61,6 +61,8 @@ const CAGE_BAR_COUNT = 24
 const CAGE_BAR_LENGTH = 1.95
 const RING_Y_OFFSETS = [-0.85, -0.35, 0.15, 0.55]
 const COIL_DISSOLVE_AFTER_FLASH = 0.34
+const COIL_DESTRUCTION_START = 0.12
+const COIL_DESTRUCTION_END = 0.72
 
 // FX tier — gated on viewport width. Mobile downgrades skip the heaviest effects.
 function detectFxTier(): 'full' | 'lite' {
@@ -78,6 +80,8 @@ export function createTeslaCoil(): TeslaCoil {
     roughness: 0.45,
     clearcoat: 0.3,
     clearcoatRoughness: 0.55,
+    transparent: true,
+    opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
@@ -85,18 +89,24 @@ export function createTeslaCoil(): TeslaCoil {
     color: new Color('#3a3d44'),
     metalness: 0.85,
     roughness: 0.5,
-    clearcoat: 0.3
+    clearcoat: 0.3,
+    transparent: true,
+    opacity: 1
   })
   const coreMat = new MeshPhysicalMaterial({
     color: new Color('#1c1410'),
     metalness: 0.0,
-    roughness: 0.85
+    roughness: 0.85,
+    transparent: true,
+    opacity: 1
   })
   const copperMat = new MeshPhysicalMaterial({
     color: new Color('#b46a3a'),
     metalness: 0.95,
     roughness: 0.32,
     clearcoat: 0.4,
+    transparent: true,
+    opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
@@ -106,6 +116,8 @@ export function createTeslaCoil(): TeslaCoil {
     roughness: 0.35,
     clearcoat: 0.6,
     clearcoatRoughness: 0.3,
+    transparent: true,
+    opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
@@ -263,11 +275,81 @@ export function createTeslaCoil(): TeslaCoil {
   const RESET_LO = 0.005
   let preDetonationShake = 0
   let screenFlashFired = false
+  let coilDestroyed = false
+
+  const setCoilGeometryVisible = (visible: boolean) => {
+    cageGroup.visible = visible
+    basePlate.visible = visible
+    legs.visible = visible
+    coreGroup.visible = visible
+    winding.visible = visible
+    torusAssembly.visible = visible
+  }
+
+  const setCoilVisualIntensity = (value: number) => {
+    const v = clamp01(value)
+    if (v <= 0) {
+      destroyCoilNow()
+      return
+    }
+
+    setCoilGeometryVisible(true)
+    steelMat.opacity = v
+    finialMat.opacity = v
+    coreMat.opacity = v
+    copperMat.opacity = v
+    baseMat.opacity = v
+    hotRimMat.opacity *= v
+
+    const destructionJitter = (1 - v) * (1 - v)
+    torusAssembly.scale.setScalar(1 + destructionJitter * 0.035)
+    cageGroup.scale.setScalar(1 + destructionJitter * 0.022)
+    coreGroup.scale.setScalar(1 + destructionJitter * 0.018)
+    winding.scale.setScalar(1 + destructionJitter * 0.02)
+  }
+
+  const destroyCoilNow = () => {
+    coilDestroyed = true
+    setCoilGeometryVisible(false)
+    steelMat.opacity = 0
+    finialMat.opacity = 0
+    coreMat.opacity = 0
+    copperMat.opacity = 0
+    baseMat.opacity = 0
+    hotRimMat.opacity = 0
+    steelMat.emissive.setRGB(0, 0, 0)
+    copperMat.emissive.setRGB(0, 0, 0)
+    baseMat.emissive.setRGB(0, 0, 0)
+    steelMat.emissiveIntensity = 0
+    copperMat.emissiveIntensity = 0
+    baseMat.emissiveIntensity = 0
+    torusAssembly.scale.setScalar(1)
+    cageGroup.scale.setScalar(1)
+    coreGroup.scale.setScalar(1)
+    winding.scale.setScalar(1)
+    overloadLightning.reset()
+    lightning.tick(0, 0)
+  }
+
+  const restoreCoilNow = () => {
+    coilDestroyed = false
+    steelMat.opacity = 1
+    finialMat.opacity = 1
+    coreMat.opacity = 1
+    copperMat.opacity = 1
+    baseMat.opacity = 1
+    torusAssembly.scale.setScalar(1)
+    cageGroup.scale.setScalar(1)
+    coreGroup.scale.setScalar(1)
+    winding.scale.setScalar(1)
+    setCoilGeometryVisible(true)
+  }
 
   const detonate = (time: number) => {
     state = 'detonating'
     detonationTime = time
     screenFlashFired = false
+    coilDestroyed = false
 
     const origin = new Vector3(0, COIL_CORE_Y, 0)
     overloadLightning.fire(origin, time)
@@ -283,6 +365,7 @@ export function createTeslaCoil(): TeslaCoil {
     explosionVfx.reset()
     screenFlash.reset()
     screenFlashFired = false
+    restoreCoilNow()
     torusAssembly.position.set(0, 0, 0)
     torusAssembly.rotation.set(0, 0, 0)
     cageGroup.position.set(0, 0, 0)
@@ -311,6 +394,9 @@ export function createTeslaCoil(): TeslaCoil {
     const postFlash = exploded && detonationAge >= WHITE_SCREEN_FLASH_AT
     const sceneDissolved =
       exploded && detonationAge >= WHITE_SCREEN_FLASH_AT + COIL_DISSOLVE_AFTER_FLASH
+    const destructionProgress =
+      exploded ? smoothstep01(detonationAge, COIL_DESTRUCTION_START, COIL_DESTRUCTION_END) : 0
+    const destructionComplete = exploded && (destructionProgress >= 1 || sceneDissolved)
 
     if (postFlash && !screenFlashFired) {
       screenFlash.fire(time)
@@ -358,7 +444,7 @@ export function createTeslaCoil(): TeslaCoil {
       winding.position.set(0, 0, 0)
       torusAssembly.position.set(0, 0, 0)
       torusAssembly.rotation.set(0, 0, 0)
-      torusAssembly.visible = intro > 0.02 && !sceneDissolved
+      torusAssembly.visible = intro > 0.02 && !coilDestroyed && !destructionComplete
     }
 
     const idlePulse = 0.5 + 0.5 * Math.sin(time * 1.4)
@@ -370,30 +456,32 @@ export function createTeslaCoil(): TeslaCoil {
 
     const detonationFlash =
       exploded ? Math.max(0, 1 - (time - detonationTime) * 1.2) : 0
-    steelMat.emissive
-      .copy(currentAccent)
-      .multiplyScalar(intensity * 0.06 + detonationFlash * 0.5 + mCharge * 0.14)
-    steelMat.emissiveIntensity = 1
+    if (!coilDestroyed) {
+      steelMat.emissive
+        .copy(currentAccent)
+        .multiplyScalar(intensity * 0.06 + detonationFlash * 0.5 + mCharge * 0.14)
+      steelMat.emissiveIntensity = 1
 
-    copperMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.04 + mCharge * 0.09)
-    copperMat.emissiveIntensity = 1
+      copperMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.04 + mCharge * 0.09)
+      copperMat.emissiveIntensity = 1
 
-    baseMat.emissive.setRGB(
-      intensity * 0.28 + detonationFlash * 0.7 + mCharge * 0.35,
-      intensity * 0.08 + detonationFlash * 0.2 + mCharge * 0.1,
-      intensity * 0.02 + mCharge * 0.04
-    )
-    baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
+      baseMat.emissive.setRGB(
+        intensity * 0.28 + detonationFlash * 0.7 + mCharge * 0.35,
+        intensity * 0.08 + detonationFlash * 0.2 + mCharge * 0.1,
+        intensity * 0.02 + mCharge * 0.04
+      )
+      baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
+    }
 
-    const coilVisible = intro > 0.02 && !sceneDissolved
-    cageGroup.visible = coilVisible
-    basePlate.visible = coilVisible
-    legs.visible = coilVisible
-    coreGroup.visible = coilVisible
-    winding.visible = coilVisible
-    torusAssembly.visible = coilVisible
+    if (destructionComplete) {
+      destroyCoilNow()
+    } else if (exploded) {
+      setCoilVisualIntensity((1 - destructionProgress) * intro)
+    } else {
+      setCoilVisualIntensity(intro)
+    }
 
-    overloadLightning.tick(time, dt, sceneDissolved ? 0 : scroll.overload, reducedMotion)
+    overloadLightning.tick(time, dt, coilDestroyed || sceneDissolved ? 0 : scroll.overload, reducedMotion)
     explosionVfx.tick(
       time,
       dt,
@@ -414,7 +502,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning.setColor(tmpBoltColor)
     const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
     const boltIntensity =
-      intro > 0.05 && !sceneDissolved
+      intro > 0.05 && !coilDestroyed && !sceneDissolved
         ? exploded
           ? clamp01(intensity * boltDrive * 0.42 + scroll.overload * 0.82 + mCharge * 0.12)
           : intensity * boltDrive
