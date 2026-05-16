@@ -60,12 +60,14 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
   group.visible = false
 
   const secondaryLightning = createSecondaryLightning(opts.lite)
+  const coilDisintegration = createCoilDisintegration(opts.lite)
   const debris = createExplosionDebris(opts.lite)
   const smoke = createExplosionSmoke(opts.lite)
   const sparks = createExplosionSparks(opts.lite)
   const core = createWhiteHotCore()
 
   group.add(smoke.group)
+  group.add(coilDisintegration.group)
   group.add(debris.group)
   group.add(sparks.group)
   group.add(secondaryLightning.group)
@@ -79,6 +81,7 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
     group.visible = true
     origin.copy(o)
     secondaryLightning.fire(origin, time)
+    coilDisintegration.fire(origin)
     debris.fire(origin)
     smoke.fire(origin)
     sparks.fire(origin)
@@ -89,6 +92,7 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
     active = false
     group.visible = false
     secondaryLightning.reset()
+    coilDisintegration.reset()
     debris.reset()
     smoke.reset()
     sparks.reset()
@@ -112,6 +116,7 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
 
     group.visible = true
     secondaryLightning.tick(time, age, overload, visibility, reducedMotion)
+    coilDisintegration.tick(age, visibility)
     debris.tick(age, visibility)
     smoke.tick(age, visibility)
     sparks.tick(age, visibility)
@@ -120,6 +125,7 @@ export function createExplosionVfx(opts: ExplosionVfxOptions): ExplosionVfx {
 
   const dispose = () => {
     secondaryLightning.dispose()
+    coilDisintegration.dispose()
     debris.dispose()
     smoke.dispose()
     sparks.dispose()
@@ -220,6 +226,112 @@ interface DebrisParticle {
   delay: number
   scale: number
   spin: number
+}
+
+interface CoilShard {
+  localOffset: Vector3
+  velocity: Vector3
+  axis: Vector3
+  delay: number
+  scale: number
+  spin: number
+  heat: number
+}
+
+function createCoilDisintegration(lite = false) {
+  const group = new Group()
+  group.visible = false
+  const count = lite ? 92 : 210
+  const geometry = new TetrahedronGeometry(1, 0)
+  const shardMaterial = new MeshBasicMaterial({
+    color: '#17100d',
+    transparent: true,
+    opacity: 0,
+    depthWrite: true
+  })
+  const hotMaterial = new MeshBasicMaterial({
+    color: '#ff6b1a',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false
+  })
+  const shardMesh = new InstancedMesh(geometry, shardMaterial, count)
+  const hotMesh = new InstancedMesh(geometry, hotMaterial, count)
+  shardMesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  hotMesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  shardMesh.frustumCulled = false
+  hotMesh.frustumCulled = false
+  group.add(shardMesh, hotMesh)
+
+  const origin = new Vector3()
+  const shards: CoilShard[] = []
+  for (let i = 0; i < count; i += 1) {
+    const localOffset = sampleCoilLocalOffset(i)
+    tmpDir.set(localOffset.x, localOffset.y * 0.2, localOffset.z)
+    if (tmpDir.lengthSq() < 0.001) randomBlastDirection(tmpDir)
+    tmpDir.normalize()
+    tmpDir.y += MathUtils.lerp(0.14, 0.72, Math.random())
+    tmpDir.normalize()
+    shards.push({
+      localOffset,
+      velocity: tmpDir.clone().multiplyScalar(MathUtils.lerp(1.3, 5.4, Math.random() ** 0.55)),
+      axis: randomBlastDirection(),
+      delay: Math.random() * 0.16,
+      scale: MathUtils.lerp(0.014, 0.082, Math.random() ** 1.55),
+      spin: MathUtils.lerp(4.0, 15.0, Math.random()),
+      heat: Math.random()
+    })
+  }
+
+  const fire = (o: Vector3) => {
+    origin.copy(o)
+    group.visible = true
+  }
+
+  const reset = () => {
+    group.visible = false
+    shardMaterial.opacity = 0
+    hotMaterial.opacity = 0
+  }
+
+  const tick = (age: number, visibility: number) => {
+    const burstIn = smoothBand(age, 0.08, 0.32)
+    const fade = (1 - smoothBand(age, 0.9, 2.05)) * visibility
+    const energy = burstIn * fade
+    shardMaterial.opacity = 0.86 * energy
+    hotMaterial.opacity = 0.68 * energy * (1 - smoothBand(age, 0.48, 1.35))
+    group.visible = energy > 0.004
+    if (!group.visible) return
+
+    for (let i = 0; i < shards.length; i += 1) {
+      const shard = shards[i]!
+      const localAge = Math.max(0, age - shard.delay)
+      const travel = 1 - Math.exp(-localAge * 2.4)
+      tmpPos.copy(origin).add(shard.localOffset).addScaledVector(shard.velocity, travel)
+      tmpPos.y += localAge * 0.18 - localAge * localAge * 0.12
+      tmpQuat.setFromAxisAngle(shard.axis, localAge * shard.spin)
+      const scale = shard.scale * MathUtils.lerp(0.4, 1.22, Math.min(1, localAge * 5))
+      tmpScale.set(scale, scale * MathUtils.lerp(0.55, 1.75, (i % 11) / 10), scale)
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
+      shardMesh.setMatrixAt(i, tmpMatrix)
+
+      const hotScale = scale * MathUtils.lerp(0.42, 0.82, shard.heat)
+      tmpScale.set(hotScale, hotScale, hotScale)
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
+      hotMesh.setMatrixAt(i, tmpMatrix)
+    }
+    shardMesh.instanceMatrix.needsUpdate = true
+    hotMesh.instanceMatrix.needsUpdate = true
+  }
+
+  const dispose = () => {
+    geometry.dispose()
+    shardMaterial.dispose()
+    hotMaterial.dispose()
+  }
+
+  return { group, fire, reset, tick, dispose }
 }
 
 function createExplosionDebris(lite = false) {
@@ -576,6 +688,30 @@ function settingsForLightning(strength: number): BoltSettings {
     branchLength: MathUtils.lerp(0.8, 2.9, s),
     branchPasses: Math.round(MathUtils.lerp(3, 5, s))
   }
+}
+
+function sampleCoilLocalOffset(index: number) {
+  const band = index % 5
+  const a = (index * 2.399963 + Math.random() * 0.28) % (Math.PI * 2)
+
+  if (band === 0) {
+    const y = MathUtils.lerp(-0.92, 0.92, Math.random())
+    return new Vector3(Math.cos(a) * 0.58, y, Math.sin(a) * 0.58)
+  }
+  if (band === 1) {
+    const y = MathUtils.lerp(-0.78, 0.78, Math.random())
+    return new Vector3(Math.cos(a) * 0.42, y, Math.sin(a) * 0.42)
+  }
+  if (band === 2) {
+    return new Vector3(Math.cos(a) * MathUtils.lerp(0.58, 0.96, Math.random()), 1.06, Math.sin(a) * MathUtils.lerp(0.58, 0.96, Math.random()))
+  }
+  if (band === 3) {
+    return new Vector3(Math.cos(a) * MathUtils.lerp(0.34, 0.78, Math.random()), -1.0, Math.sin(a) * MathUtils.lerp(0.34, 0.78, Math.random()))
+  }
+
+  const y = MathUtils.lerp(-0.85, 0.75, Math.random())
+  const radius = MathUtils.lerp(0.08, 0.42, Math.random())
+  return new Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius)
 }
 
 function randomBlastDirection(out = new Vector3()) {
