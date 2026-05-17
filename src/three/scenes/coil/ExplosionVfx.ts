@@ -723,11 +723,13 @@ function createExpandingLightningSphere() {
   })
   const overlayMesh = new Mesh(overlayGeometry, overlayMaterial)
   overlayScene.add(overlayMesh)
+  let sphereFullyCovered = false
 
   const fire = (origin: Vector3) => {
     group.visible = true
     group.position.copy(origin)
     light.position.set(0, 0, 0)
+    sphereFullyCovered = false
     overlayUniforms.uProgress.value = 0
     overlayUniforms.uCoverage.value = 0
     overlayUniforms.uOpacity.value = 0
@@ -738,6 +740,7 @@ function createExpandingLightningSphere() {
     coreMaterial.opacity = 0
     haloMaterial.opacity = 0
     light.intensity = 0
+    sphereFullyCovered = false
     overlayUniforms.uProgress.value = 0
     overlayUniforms.uCoverage.value = 0
     overlayUniforms.uOpacity.value = 0
@@ -746,18 +749,29 @@ function createExpandingLightningSphere() {
   const tick = (age: number, overload: number, visibility: number) => {
     const sphereProgress = smoothBand(age, 2.72, 4.12)
     const coverageProgress = smoothBand(age, 3.0, 4.12)
+    if (coverageProgress >= 0.995) sphereFullyCovered = true
+
     const handoffFade = 1 - smoothBand(age, 4.52, 4.95)
     const heat = MathUtils.clamp(sphereProgress + overload * 0.08 * sphereProgress, 0, 1)
     const energy = heat * handoffFade * visibility
-    coreMaterial.opacity = energy * 0.95
-    haloMaterial.opacity = energy * 0.36
-    light.intensity = energy * 22
-    const coreScale = MathUtils.lerp(0.72, 6.8, sphereProgress)
-    coreMesh.scale.setScalar(coreScale)
-    haloMesh.scale.setScalar(MathUtils.lerp(0.75, 10.8, sphereProgress))
-    group.visible = energy > 0.004 && age < 4.52
-    overlayUniforms.uProgress.value = sphereProgress
-    overlayUniforms.uCoverage.value = coverageProgress
+
+    if (sphereFullyCovered) {
+      group.visible = false
+      coreMaterial.opacity = 0
+      haloMaterial.opacity = 0
+      light.intensity = 0
+    } else {
+      coreMaterial.opacity = energy * 0.95
+      haloMaterial.opacity = energy * 0.36
+      light.intensity = energy * 22
+      const coreScale = MathUtils.lerp(0.72, 6.8, sphereProgress)
+      coreMesh.scale.setScalar(coreScale)
+      haloMesh.scale.setScalar(MathUtils.lerp(0.75, 10.8, sphereProgress))
+      group.visible = energy > 0.004 && age < 4.52
+    }
+
+    overlayUniforms.uProgress.value = sphereFullyCovered ? 1 : sphereProgress
+    overlayUniforms.uCoverage.value = sphereFullyCovered ? 1.2 : coverageProgress
     overlayUniforms.uOpacity.value = MathUtils.clamp(
       smoothBand(age, 2.62, 3.0) * handoffFade * visibility,
       0,

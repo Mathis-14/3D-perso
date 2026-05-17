@@ -1,4 +1,4 @@
-import { MathUtils, type WebGLRenderer } from 'three'
+import { Color, MathUtils, type WebGLRenderer } from 'three'
 import type { PerspectiveCamera } from 'three'
 import type { ComposerHandles } from './Composer'
 import { applyCameraShake, updateCamera } from './Camera'
@@ -41,8 +41,27 @@ function smoothBand(v: number, a: number, b: number) {
 }
 
 const FLASH_PEAK_END = 0.16
+// Matches the screen-space sphere's full-coverage point in ExplosionVfx.
+// After this moment, the WebGL scene must become only a white handoff cover.
+const INTRO_LAYER_KILL_AT = 4.12
 
 const BLOOM_BASE_INTENSITY = 1.6
+const flashClearColor = new Color('#fffaf5')
+const prevClearColor = new Color()
+
+function renderWhiteHandoffCover(renderer: WebGLRenderer, stage: Stage) {
+  const prevAutoClear = renderer.autoClear
+  const prevClearAlpha = renderer.getClearAlpha()
+  renderer.getClearColor(prevClearColor)
+
+  renderer.setRenderTarget(null)
+  renderer.setClearColor(flashClearColor, 1)
+  renderer.clear(true, true, true)
+  stage.renderOverlay(renderer)
+
+  renderer.setClearColor(prevClearColor, prevClearAlpha)
+  renderer.autoClear = prevAutoClear
+}
 
 function overloadEnvelope(sinceDetonation: number, reducedMotion: boolean): number {
   if (sinceDetonation < 0) return 0
@@ -94,6 +113,7 @@ export function startLoop(
   let pendingDetonate = false
   let detonationTime = -1
   let handoffDispatched = false
+  let introKilledByFlash = false
   const onHeroCharge = (ev: Event) => {
     const e = ev as CustomEvent<{ charge: number }>
     manualCharge = MathUtils.clamp(Number(e.detail?.charge ?? 0), 0, 1)
@@ -108,6 +128,9 @@ export function startLoop(
   stage.onDetonate((time) => {
     detonationTime = time
     handoffDispatched = false
+    introKilledByFlash = false
+    stage.scene.visible = true
+    renderer.domElement.style.visibility = 'visible'
     window.dispatchEvent(new CustomEvent('hero:detonated', { detail: { time } }))
   })
 
@@ -163,14 +186,30 @@ export function startLoop(
     const offset = baseOffset + pulse * 0.022
     composer.chroma.offset.set(offset, offset)
 
+    // Once the sphere has become a full-screen handoff, hard-hide the 3D intro scene.
+    // The canvas stays as a white cover while it fades, so old grid/lightning pixels cannot reappear.
+    if (
+      !introKilledByFlash &&
+      sinceDetonation >= INTRO_LAYER_KILL_AT
+    ) {
+      introKilledByFlash = true
+      stage.scene.visible = false
+      window.dispatchEvent(new CustomEvent('hero:intro-killed-by-flash', { detail: { time } }))
+    }
+
     // Fade the canvas as the DOM portfolio is already coming up underneath it.
     // This keeps the flash composited over real content instead of an empty wash.
     const canvasFade = MathUtils.clamp(scroll.bright / 0.86, 0, 1)
     const canvasOpacity = Math.max(0, 1 - canvasFade)
     renderer.domElement.style.opacity = canvasOpacity.toFixed(3)
+    renderer.domElement.style.visibility = introKilledByFlash && canvasOpacity <= 0.01 ? 'hidden' : 'visible'
     if (canvasOpacity > 0.01) {
-      composer.composer.render()
-      stage.renderOverlay(renderer)
+      if (introKilledByFlash) {
+        renderWhiteHandoffCover(renderer, stage)
+      } else {
+        composer.composer.render()
+        stage.renderOverlay(renderer)
+      }
     }
 
     frameId = window.requestAnimationFrame(animate)

@@ -10,16 +10,17 @@ import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTim
 type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
 type TransitionState = 'idle' | 'charging' | 'detonating' | 'revealing' | 'complete'
 
-const HANDOFF_FALLBACK_DELAY_MS = 5200
-const REVEAL_LEAD_MS = 180
-const UI_REVEAL_DELAY_MS = Math.max(0, WHITE_SCREEN_FLASH_AT * 1000 - REVEAL_LEAD_MS)
+const REVEAL_AFTER_FLASH_MS = 140
+const UI_REVEAL_DELAY_MS = WHITE_SCREEN_FLASH_AT * 1000 + REVEAL_AFTER_FLASH_MS
 const UI_COMPLETE_DELAY_MS = Math.max(UI_HANDOFF_AT * 1000, UI_REVEAL_DELAY_MS + 920)
+const HANDOFF_FALLBACK_DELAY_MS = UI_COMPLETE_DELAY_MS + 500
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
 
 export function ImmersiveLanding() {
   const [transitionState, setTransitionState] = useState<TransitionState>('idle')
   const [chargeClicks, setChargeClicks] = useState(0)
+  const [introKilledByFlash, setIntroKilledByFlash] = useState(false)
   const transitionComplete = useRef(false)
   const transitionStateRef = useRef<TransitionState>('idle')
   const detonateReqSent = useRef(false)
@@ -107,6 +108,7 @@ export function ImmersiveLanding() {
     const onDetonated = () => {
       clearTimeline()
       transitionComplete.current = false
+      setIntroKilledByFlash(false)
       transitionStateRef.current = 'detonating'
       setTransitionState('detonating')
       revealTimer = window.setTimeout(startReveal, UI_REVEAL_DELAY_MS)
@@ -118,13 +120,24 @@ export function ImmersiveLanding() {
       if (transitionStateRef.current === 'detonating') startReveal()
     }
 
+    const onIntroKilledByFlash = () => {
+      if (revealTimer !== null) {
+        window.clearTimeout(revealTimer)
+        revealTimer = null
+      }
+      setIntroKilledByFlash(true)
+      startReveal()
+    }
+
     window.addEventListener('hero:detonated', onDetonated)
     window.addEventListener('hero:handoff-ready', onHandoffReady)
+    window.addEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
 
     return () => {
       clearTimeline()
       window.removeEventListener('hero:detonated', onDetonated)
       window.removeEventListener('hero:handoff-ready', onHandoffReady)
+      window.removeEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
     }
   }, [])
 
@@ -153,6 +166,7 @@ export function ImmersiveLanding() {
       data-transition-state={transitionState}
       data-ui-revealed={uiRevealed}
       data-ui-interactive={uiInteractive}
+      data-intro-killed-by-flash={introKilledByFlash}
     >
       <HeroCanvas />
 
