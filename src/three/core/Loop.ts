@@ -1,9 +1,20 @@
-import { DepthTexture, MathUtils, UnsignedShortType, Vector2, type WebGLRenderer } from 'three'
+import { Color, MathUtils, type WebGLRenderer } from 'three'
 import type { PerspectiveCamera } from 'three'
 import type { ComposerHandles } from './Composer'
 import { applyCameraShake, updateCamera } from './Camera'
 import type { PointerState } from '../interactions'
 import type { Stage } from '../scenes/Stage'
+import {
+  BRIGHT_RAMP_END,
+  BRIGHT_RAMP_START,
+  OVERLOAD_HOLD_END,
+  REDUCED_BRIGHT_END,
+  REDUCED_BRIGHT_START,
+  REDUCED_OVERLOAD_END,
+  REDUCED_UI_HANDOFF_AT,
+  UI_HANDOFF_AT,
+  WHITE_SCREEN_FLASH_AT
+} from './detonationTiming'
 
 export interface AnimationLoop {
   stop: () => void
@@ -19,10 +30,72 @@ export interface ScrollState {
   manualCharge: number
   /** One-shot: set by `hero:detonate-requested` so the coil explodes without scroll-only detonation. */
   detonateNow: boolean
+  /** Seconds since the 3D detonation. -1 before the burst starts. */
+  sinceDetonation: number
+  /** 0–1 red-orange electrical overload envelope (dense arcs, bloom) before white handoff. */
+  overload: number
 }
 
 function smoothBand(v: number, a: number, b: number) {
   return MathUtils.smoothstep(MathUtils.clamp((v - a) / (b - a), 0, 1), 0, 1)
+}
+
+const FLASH_PEAK_END = 0.16
+// Matches the screen-space sphere's full-coverage point in ExplosionVfx.
+// After this moment, the WebGL scene must become only a white handoff cover.
+const INTRO_LAYER_KILL_AT = 4.12
+
+const BLOOM_BASE_INTENSITY = 1.6
+const flashClearColor = new Color('#fffaf5')
+const prevClearColor = new Color()
+
+function renderWhiteHandoffCover(renderer: WebGLRenderer, stage: Stage) {
+  const prevAutoClear = renderer.autoClear
+  const prevClearAlpha = renderer.getClearAlpha()
+  renderer.getClearColor(prevClearColor)
+
+  renderer.setRenderTarget(null)
+  renderer.setClearColor(flashClearColor, 1)
+  renderer.clear(true, true, true)
+  stage.renderOverlay(renderer)
+
+  renderer.setClearColor(prevClearColor, prevClearAlpha)
+  renderer.autoClear = prevAutoClear
+}
+
+function overloadEnvelope(sinceDetonation: number, reducedMotion: boolean): number {
+  if (sinceDetonation < 0) return 0
+  if (reducedMotion) {
+    const rise = Math.min(1, sinceDetonation / 0.42)
+    const tail = 1 - smoothBand(sinceDetonation, REDUCED_OVERLOAD_END * 0.88, REDUCED_OVERLOAD_END + 0.38)
+    return MathUtils.clamp(rise * tail, 0, 1)
+  }
+  const rise = Math.min(1, sinceDetonation / 0.1)
+  const tail = 1 - smoothBand(sinceDetonation, OVERLOAD_HOLD_END, OVERLOAD_HOLD_END + 0.48)
+  return MathUtils.clamp(rise * tail, 0, 1)
+}
+
+function detonationProgress(
+  sinceDetonation: number,
+  reducedMotion: boolean
+): { bright: number; overload: number; handoffReady: boolean } {
+  if (sinceDetonation < 0) {
+    return { bright: 0, overload: 0, handoffReady: false }
+  }
+
+  if (reducedMotion) {
+    return {
+      bright: smoothBand(sinceDetonation, REDUCED_BRIGHT_START, REDUCED_BRIGHT_END),
+      overload: overloadEnvelope(sinceDetonation, true),
+      handoffReady: sinceDetonation >= REDUCED_UI_HANDOFF_AT
+    }
+  }
+
+  return {
+    bright: smoothBand(sinceDetonation, BRIGHT_RAMP_START, BRIGHT_RAMP_END),
+    overload: overloadEnvelope(sinceDetonation, false),
+    handoffReady: sinceDetonation >= UI_HANDOFF_AT
+  }
 }
 
 export function startLoop(
@@ -39,6 +112,8 @@ export function startLoop(
   let manualCharge = 0
   let pendingDetonate = false
   let detonationTime = -1
+  let handoffDispatched = false
+  let introKilledByFlash = false
   const onHeroCharge = (ev: Event) => {
     const e = ev as CustomEvent<{ charge: number }>
     manualCharge = MathUtils.clamp(Number(e.detail?.charge ?? 0), 0, 1)
@@ -49,43 +124,13 @@ export function startLoop(
   window.addEventListener('hero:charge', onHeroCharge)
   window.addEventListener('hero:detonate-requested', onHeroDetonateRequested)
 
-  // ── Depth target for soft particles (T2.H).
-  // We render the scene to a side render target with a DepthTexture attached, then feed
-  // that depth to the spark shader before composer.render. One extra render pass.
-  const viewport = new Vector2(renderer.domElement.width, renderer.domElement.height)
-  let depthTexture: DepthTexture | null = null
-  const enableSoftParticles = !reducedMotion && window.innerWidth >= 800
-  if (enableSoftParticles) {
-    depthTexture = new DepthTexture(viewport.x, viewport.y)
-    depthTexture.type = UnsignedShortType
-    // Attach to composer's input buffer so the RenderPass writes depth into it.
-    // postprocessing's EffectComposer exposes inputBuffer on the instance.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const inputBuffer = (composer.composer as any).inputBuffer
-    if (inputBuffer) inputBuffer.depthTexture = depthTexture
-  }
-  stage.setDepth(depthTexture, viewport, camera.near, camera.far)
-
-  const onResize = () => {
-    const w = renderer.domElement.width
-    const h = renderer.domElement.height
-    viewport.set(w, h)
-    if (depthTexture) {
-      depthTexture.image.width = w
-      depthTexture.image.height = h
-      depthTexture.needsUpdate = true
-    }
-    stage.setDepth(depthTexture, viewport, camera.near, camera.far)
-  }
-  window.addEventListener('resize', onResize)
-
-  // ── Chroma snap one-shot (T1.D).
-  // Stage notifies us when detonation fires; we run a 250ms squared-falloff envelope
-  // on top of the existing smooth chroma ramp. Gated on reduced motion.
-  let chromaPulseT0 = -10
+  // ── Chroma snap one-shot (T1.D): delayed pulse aligned with white flash window.
   stage.onDetonate((time) => {
-    chromaPulseT0 = time
     detonationTime = time
+    handoffDispatched = false
+    introKilledByFlash = false
+    stage.scene.visible = true
+    renderer.domElement.style.visibility = 'visible'
     window.dispatchEvent(new CustomEvent('hero:detonated', { detail: { time } }))
   })
 
@@ -94,7 +139,8 @@ export function startLoop(
     const detonateNow = pendingDetonate
     if (pendingDetonate) pendingDetonate = false
     const sinceDetonation = detonationTime < 0 ? -1 : time - detonationTime
-    const bright = sinceDetonation < 0 ? 0 : smoothBand(sinceDetonation, 1.6, 2.8)
+    const detonation = detonationProgress(sinceDetonation, reducedMotion)
+    const bright = detonation.bright
     const cta = bright > 0.98 ? smoothBand(window.scrollY, 120, 520) : 0
     const signal = smoothBand(manualCharge, 0.02, 0.48)
     const explosion = smoothBand(manualCharge, 0.62, 1)
@@ -105,7 +151,14 @@ export function startLoop(
       bright,
       cta,
       manualCharge,
-      detonateNow
+      detonateNow,
+      sinceDetonation,
+      overload: detonation.overload
+    }
+
+    if (detonation.handoffReady && !handoffDispatched) {
+      handoffDispatched = true
+      window.dispatchEvent(new CustomEvent('hero:handoff-ready', { detail: { time } }))
     }
 
     pointer.current.lerp(pointer.target, 0.06)
@@ -114,25 +167,49 @@ export function startLoop(
     updateCamera(camera, pointer, scroll)
     applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion)
 
-    // chroma: smooth ramp during the breach band + one-shot snap pulse on detonation
+    const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
+    composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 2.5
+
+    // chroma: smooth ramp during the breach band + delayed snap pulse (aligned with white flash)
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const baseOffset = explosionVisual * 0.0035
-    const since = time - chromaPulseT0
-    const pulse =
-      !reducedMotion && scroll.bright <= 0.02 && since >= 0 && since < 0.25
-        ? (1 - since / 0.25) ** 2
+    const sinceDet = sinceDetonation
+    const flashPulse =
+      !reducedMotion && sinceDet >= WHITE_SCREEN_FLASH_AT && sinceDet < WHITE_SCREEN_FLASH_AT + FLASH_PEAK_END
+        ? (1 - (sinceDet - WHITE_SCREEN_FLASH_AT) / FLASH_PEAK_END) ** 2
         : 0
+    const overloadPulse =
+      !reducedMotion && scroll.overload > 0.05 && scroll.overload < 0.98
+        ? Math.sin(scroll.overload * Math.PI) * 0.012
+        : 0
+    const pulse = flashPulse + overloadPulse
     const offset = baseOffset + pulse * 0.022
     composer.chroma.offset.set(offset, offset)
 
-    // Fade the canvas as the bright phase takes over so the white wash + cards
-    // are unobstructed. Skip rendering entirely once it is essentially invisible.
-    const canvasFade = MathUtils.clamp((scroll.bright - 0.15) / 0.85, 0, 1)
-    const canvasOpacity = Math.max(0, 1 - canvasFade * 1.05)
+    // Once the sphere has become a full-screen handoff, hard-hide the 3D intro scene.
+    // The canvas stays as a white cover while it fades, so old grid/lightning pixels cannot reappear.
+    if (
+      !introKilledByFlash &&
+      sinceDetonation >= INTRO_LAYER_KILL_AT
+    ) {
+      introKilledByFlash = true
+      stage.scene.visible = false
+      window.dispatchEvent(new CustomEvent('hero:intro-killed-by-flash', { detail: { time } }))
+    }
+
+    // Fade the canvas as the DOM portfolio is already coming up underneath it.
+    // This keeps the flash composited over real content instead of an empty wash.
+    const canvasFade = MathUtils.clamp(scroll.bright / 0.86, 0, 1)
+    const canvasOpacity = Math.max(0, 1 - canvasFade)
     renderer.domElement.style.opacity = canvasOpacity.toFixed(3)
+    renderer.domElement.style.visibility = introKilledByFlash && canvasOpacity <= 0.01 ? 'hidden' : 'visible'
     if (canvasOpacity > 0.01) {
-      composer.composer.render()
-      stage.renderOverlay(renderer)
+      if (introKilledByFlash) {
+        renderWhiteHandoffCover(renderer, stage)
+      } else {
+        composer.composer.render()
+        stage.renderOverlay(renderer)
+      }
     }
 
     frameId = window.requestAnimationFrame(animate)
@@ -143,7 +220,6 @@ export function startLoop(
   return {
     stop: () => {
       window.cancelAnimationFrame(frameId)
-      window.removeEventListener('resize', onResize)
       window.removeEventListener('hero:charge', onHeroCharge)
       window.removeEventListener('hero:detonate-requested', onHeroDetonateRequested)
     }

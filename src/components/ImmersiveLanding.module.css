@@ -6,20 +6,24 @@
 }
 
 .page {
+  position: relative;
   min-height: 100vh;
   overflow-x: clip;
   background: var(--ink-0);
   color: var(--text-hi);
 }
 
-.page[data-ui-unlocked='false'] {
+.page[data-intro-killed-by-flash='true'] {
+  background: #fafaf9;
+}
+
+.page:not([data-transition-state='complete']) {
   height: 100svh;
   overflow: hidden;
 }
 
 .scrollRail {
   position: relative;
-  z-index: 3;
   min-height: 100svh;
 }
 
@@ -29,14 +33,13 @@
   min-height: 100svh;
   padding: 28px clamp(20px, 4vw, 64px);
   overflow: hidden;
-  isolation: isolate;
 }
 
 /* quiet vignette only on the dark phases */
 .viewport::before {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   content: '';
   background:
@@ -45,9 +48,13 @@
   transition: opacity 600ms ease;
 }
 
-.page[data-phase='bright'] .viewport::before,
-.page[data-phase='cta'] .viewport::before {
+.page[data-ui-revealed='true'] .viewport::before {
   opacity: 0;
+}
+
+.page[data-intro-killed-by-flash='true'] .viewport::before {
+  opacity: 0;
+  transition: none;
 }
 
 /* top bar: hidden once the bright section takes over */
@@ -68,10 +75,15 @@
   transition: opacity 400ms ease;
 }
 
-.page[data-phase='bright'] .nav,
-.page[data-phase='cta'] .nav {
+.page[data-ui-revealed='true'] .nav {
   opacity: 0;
   pointer-events: none;
+}
+
+.page[data-intro-killed-by-flash='true'] .nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
 }
 
 .brand {
@@ -162,8 +174,7 @@
 }
 
 /* ============ phase transitions for the dark hero copy ============ */
-.page[data-phase='bright'] .heroCopy,
-.page[data-phase='cta'] .heroCopy {
+.page[data-ui-revealed='true'] .heroCopy {
   opacity: 0;
   transform: translate(-50%, calc(-50% - 24px));
   filter: blur(8px);
@@ -186,6 +197,22 @@
 .page[data-phase='bright'] .scrollHint,
 .page[data-phase='cta'] .scrollHint {
   opacity: 0;
+}
+
+.page[data-transition-state='detonating'] .heroCopy,
+.page[data-transition-state='revealing'] .heroCopy,
+.page[data-transition-state='complete'] .heroCopy {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% - 24px));
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.page[data-transition-state='detonating'] .scrollHint,
+.page[data-transition-state='revealing'] .scrollHint,
+.page[data-transition-state='complete'] .scrollHint {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ============ CLICK-TO-CHARGE (full hero until handoff) ============ */
@@ -306,18 +333,39 @@
 .brightOverlay {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   background:
     radial-gradient(120% 80% at 50% 0%, #fff8ef 0%, transparent 60%),
     linear-gradient(180deg, #fdfcfa 0%, #fafaf9 60%, #f6f6f5 100%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.page[data-phase='bright'] .brightOverlay,
-.page[data-phase='cta'] .brightOverlay {
+.page[data-ui-revealed='true'] .brightOverlay {
   opacity: 1;
+}
+
+.page[data-intro-killed-by-flash='true'] .brightOverlay {
+  opacity: 1;
+  transition: none;
+}
+
+.portalFlash {
+  position: fixed;
+  inset: -18vmax;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.92) 0 10%, rgba(255, 226, 190, 0.72) 18%, rgba(255, 107, 26, 0.24) 34%, transparent 58%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.36), transparent 62%);
+  filter: blur(6px) brightness(1.12);
+  transform: scale(0.62);
+}
+
+.page[data-ui-revealed='true'] .portalFlash {
+  animation: portal-flash 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ============ BRIGHT STAGE (the project showcase wrapper) ============
@@ -326,7 +374,7 @@
 .brightStage {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -336,16 +384,42 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform: translateY(12px);
+    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 820ms ease;
+  transform: translateY(18px) scale(0.992);
+  filter: blur(12px);
 }
 
-.page[data-phase='bright'] .brightStage,
-.page[data-phase='cta'] .brightStage {
+.page[data-ui-revealed='true'] .brightStage {
   opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+.page[data-intro-killed-by-flash='true'] .brightStage {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition: none;
+}
+
+.page[data-ui-interactive='true'] .brightStage {
   pointer-events: auto;
-  transform: translateY(0);
+}
+
+@keyframes portal-flash {
+  0% {
+    opacity: 0.42;
+    transform: scale(1.08);
+    filter: blur(10px) brightness(1.08);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+    filter: blur(18px) brightness(1);
+  }
 }
 
 @media (max-width: 860px) {
@@ -362,8 +436,15 @@
   .heroCopy,
   .scrollHint,
   .brightOverlay,
+  .brightStage,
+  .portalFlash,
   .chargeOrb,
   .chargeMeterFill {
     transition: none;
+  }
+
+  .page[data-ui-revealed='true'] .portalFlash {
+    animation: none;
+    opacity: 0;
   }
 }

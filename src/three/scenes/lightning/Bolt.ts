@@ -5,6 +5,7 @@ import {
   Color,
   LineBasicMaterial,
   LineSegments,
+  MathUtils,
   Vector3
 } from 'three'
 
@@ -25,8 +26,12 @@ const tempPerp = new Vector3()
 export class Bolt {
   readonly mesh: LineSegments
   readonly material: LineBasicMaterial
+  private readonly glowMesh: LineSegments
+  private readonly glowMaterial: LineBasicMaterial
   private readonly geometry: BufferGeometry
+  private readonly glowGeometry: BufferGeometry
   private readonly positions: Float32Array
+  private readonly glowPositions: Float32Array
 
   birth = 0
   life = 0.7
@@ -39,13 +44,27 @@ export class Bolt {
       depthWrite: false,
       opacity: 0
     })
+    this.glowMaterial = new LineBasicMaterial({
+      color: color.clone(),
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      opacity: 0
+    })
 
     this.positions = new Float32Array(MAX_VERTICES * 3)
+    this.glowPositions = new Float32Array(MAX_VERTICES * 3)
     this.geometry = new BufferGeometry()
+    this.glowGeometry = new BufferGeometry()
     this.geometry.setAttribute('position', new BufferAttribute(this.positions, 3))
+    this.glowGeometry.setAttribute('position', new BufferAttribute(this.glowPositions, 3))
     this.geometry.setDrawRange(0, 0)
+    this.glowGeometry.setDrawRange(0, 0)
     this.mesh = new LineSegments(this.geometry, this.material)
+    this.glowMesh = new LineSegments(this.glowGeometry, this.glowMaterial)
+    this.mesh.add(this.glowMesh)
     this.mesh.frustumCulled = false
+    this.glowMesh.frustumCulled = false
   }
 
   regenerate(source: Vector3, dest: Vector3, settings: BoltSettings) {
@@ -60,21 +79,22 @@ export class Bolt {
       const picks = Math.min(settings.branchCount, interior.length)
 
       for (let b = 0; b < picks; b += 1) {
+        const branchEnergy = 1 - b / Math.max(1, picks)
         const startIdx = interior[b]!
         const start = trunk[startIdx]!
         const dir = tempA.copy(trunk[startIdx + 1]!).sub(trunk[startIdx - 1]!).normalize()
-        // isotropic branch jitter — bolts radiate outward in any direction
+        // Branches lose energy as they fork: shorter, less displaced twigs read more natural.
         const off = tempB
           .set(
-            dir.x + (Math.random() - 0.5) * 1.6,
-            dir.y + (Math.random() - 0.5) * 0.8,
-            dir.z + (Math.random() - 0.5) * 1.6
+            dir.x + (Math.random() - 0.5) * MathUtils.lerp(0.7, 1.6, branchEnergy),
+            dir.y + (Math.random() - 0.5) * MathUtils.lerp(0.35, 0.8, branchEnergy),
+            dir.z + (Math.random() - 0.5) * MathUtils.lerp(0.7, 1.6, branchEnergy)
           )
           .normalize()
         const end = start
           .clone()
-          .add(off.multiplyScalar(settings.branchLength * (0.55 + Math.random() * 0.6)))
-        const branch = buildPath(start, end, settings.branchPasses, settings.trunkDisplacement * 0.55)
+          .add(off.multiplyScalar(settings.branchLength * branchEnergy * (0.45 + Math.random() * 0.55)))
+        const branch = buildPath(start, end, settings.branchPasses, settings.trunkDisplacement * 0.5 * branchEnergy)
         pushSegments(positionsScratch, branch)
       }
     }
@@ -85,25 +105,37 @@ export class Bolt {
       this.positions[write * 3] = v.x
       this.positions[write * 3 + 1] = v.y
       this.positions[write * 3 + 2] = v.z
+      // A slightly offset duplicate gives the lightning a hot trunk/glow read even
+      // where WebGL line width is effectively fixed at one device pixel.
+      const glowOffset = (write % 4) * 0.012
+      this.glowPositions[write * 3] = v.x + glowOffset
+      this.glowPositions[write * 3 + 1] = v.y - glowOffset * 0.5
+      this.glowPositions[write * 3 + 2] = v.z
       write += 1
     }
     this.geometry.setDrawRange(0, write)
+    this.glowGeometry.setDrawRange(0, write)
     this.geometry.attributes.position!.needsUpdate = true
+    this.glowGeometry.attributes.position!.needsUpdate = true
   }
 
   setEnvelope(t: number, peakOpacity: number) {
     // bell envelope — bolt fades in and out across its life
     const env = Math.max(0, 4 * t * (1 - t))
     this.material.opacity = env * peakOpacity
+    this.glowMaterial.opacity = env * peakOpacity * 0.42
   }
 
   setColor(color: Color) {
     this.material.color.copy(color)
+    this.glowMaterial.color.copy(color)
   }
 
   dispose() {
     this.geometry.dispose()
     this.material.dispose()
+    this.glowGeometry.dispose()
+    this.glowMaterial.dispose()
   }
 }
 
