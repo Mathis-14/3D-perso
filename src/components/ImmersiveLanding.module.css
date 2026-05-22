@@ -17,6 +17,10 @@
   background: #fafaf9;
 }
 
+.page[data-ui-covering-intro='true'] {
+  background: #fafaf9;
+}
+
 .page:not([data-transition-state='complete']) {
   height: 100svh;
   overflow: hidden;
@@ -57,6 +61,11 @@
   transition: none;
 }
 
+.page[data-ui-covering-intro='true'] .viewport::before {
+  opacity: 0;
+  transition: none;
+}
+
 /* top bar: hidden once the bright section takes over */
 .nav {
   position: relative;
@@ -81,6 +90,12 @@
 }
 
 .page[data-intro-killed-by-flash='true'] .nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.page[data-ui-covering-intro='true'] .nav {
   opacity: 0;
   pointer-events: none;
   transition: none;
@@ -343,10 +358,19 @@
 }
 
 .page[data-ui-revealed='true'] .brightOverlay {
+  z-index: 3;
   opacity: 1;
+  transition: none;
 }
 
 .page[data-intro-killed-by-flash='true'] .brightOverlay {
+  z-index: 3;
+  opacity: 1;
+  transition: none;
+}
+
+.page[data-ui-covering-intro='true'] .brightOverlay {
+  z-index: 3;
   opacity: 1;
   transition: none;
 }
@@ -366,6 +390,25 @@
 
 .page[data-ui-revealed='true'] .portalFlash {
   animation: portal-flash 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.handoffCover {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #fffaf5;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.handoffCover[data-handoff-cover='holding'] {
+  opacity: 1;
+  transition: none;
+}
+
+.handoffCover[data-handoff-cover='fading'] {
+  opacity: 0;
+  transition: opacity 920ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ============ BRIGHT STAGE (the project showcase wrapper) ============
@@ -392,12 +435,23 @@
 }
 
 .page[data-ui-revealed='true'] .brightStage {
+  z-index: 4;
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
+  transition: none;
 }
 
 .page[data-intro-killed-by-flash='true'] .brightStage {
+  z-index: 4;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition: none;
+}
+
+.page[data-ui-covering-intro='true'] .brightStage {
+  z-index: 4;
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
@@ -436,6 +490,7 @@
   .heroCopy,
   .scrollHint,
   .brightOverlay,
+  .handoffCover,
   .brightStage,
   .portalFlash,
   .chargeOrb,
@@ -446,5 +501,10 @@
   .page[data-ui-revealed='true'] .portalFlash {
     animation: none;
     opacity: 0;
+  }
+
+  .handoffCover[data-handoff-cover='holding'],
+  .handoffCover[data-handoff-cover='fading'] {
+    transition: none;
   }
 }

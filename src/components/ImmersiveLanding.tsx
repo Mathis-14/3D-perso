@@ -9,11 +9,13 @@ import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTim
 
 type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
 type TransitionState = 'idle' | 'charging' | 'detonating' | 'revealing' | 'complete'
+type HandoffCoverPhase = 'idle' | 'holding' | 'fading'
 
 const REVEAL_AFTER_FLASH_MS = 140
 const UI_REVEAL_DELAY_MS = WHITE_SCREEN_FLASH_AT * 1000 + REVEAL_AFTER_FLASH_MS
 const UI_COMPLETE_DELAY_MS = Math.max(UI_HANDOFF_AT * 1000, UI_REVEAL_DELAY_MS + 920)
 const HANDOFF_FALLBACK_DELAY_MS = UI_COMPLETE_DELAY_MS + 500
+const HANDOFF_COVER_FADE_MS = 920
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
 
@@ -21,6 +23,8 @@ export function ImmersiveLanding() {
   const [transitionState, setTransitionState] = useState<TransitionState>('idle')
   const [chargeClicks, setChargeClicks] = useState(0)
   const [introKilledByFlash, setIntroKilledByFlash] = useState(false)
+  const [uiCoveringIntro, setUiCoveringIntro] = useState(false)
+  const [handoffCoverPhase, setHandoffCoverPhase] = useState<HandoffCoverPhase>('idle')
   const transitionComplete = useRef(false)
   const transitionStateRef = useRef<TransitionState>('idle')
   const detonateReqSent = useRef(false)
@@ -80,11 +84,23 @@ export function ImmersiveLanding() {
     let revealTimer: number | null = null
     let completeTimer: number | null = null
     let fallbackTimer: number | null = null
+    let coverFadeTimer: number | null = null
+    let coverRafOne: number | null = null
+    let coverRafTwo: number | null = null
 
     const clearTimeline = () => {
       if (revealTimer !== null) window.clearTimeout(revealTimer)
       if (completeTimer !== null) window.clearTimeout(completeTimer)
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
+      if (coverFadeTimer !== null) window.clearTimeout(coverFadeTimer)
+      if (coverRafOne !== null) window.cancelAnimationFrame(coverRafOne)
+      if (coverRafTwo !== null) window.cancelAnimationFrame(coverRafTwo)
+      revealTimer = null
+      completeTimer = null
+      fallbackTimer = null
+      coverFadeTimer = null
+      coverRafOne = null
+      coverRafTwo = null
     }
 
     const completeTransition = () => {
@@ -96,6 +112,7 @@ export function ImmersiveLanding() {
 
     const startReveal = () => {
       if (transitionComplete.current) return
+      setUiCoveringIntro(true)
       if (transitionStateRef.current !== 'revealing') {
         transitionStateRef.current = 'revealing'
         setTransitionState('revealing')
@@ -105,10 +122,53 @@ export function ImmersiveLanding() {
       completeTimer = window.setTimeout(completeTransition, UI_COMPLETE_DELAY_MS - UI_REVEAL_DELAY_MS)
     }
 
+    const holdThenSignalUiCoverReady = () => {
+      if (coverFadeTimer !== null) window.clearTimeout(coverFadeTimer)
+      if (coverRafOne !== null) window.cancelAnimationFrame(coverRafOne)
+      if (coverRafTwo !== null) window.cancelAnimationFrame(coverRafTwo)
+
+      coverFadeTimer = null
+      coverRafOne = null
+      coverRafTwo = null
+      setUiCoveringIntro(true)
+      setHandoffCoverPhase('holding')
+      coverRafOne = window.requestAnimationFrame(() => {
+        coverRafOne = null
+        coverRafTwo = window.requestAnimationFrame(() => {
+          coverRafTwo = null
+          window.dispatchEvent(new CustomEvent('hero:ui-cover-ready'))
+        })
+      })
+    }
+
+    const fadeHandoffCover = () => {
+      if (coverFadeTimer !== null) window.clearTimeout(coverFadeTimer)
+      if (coverRafOne !== null) window.cancelAnimationFrame(coverRafOne)
+      if (coverRafTwo !== null) window.cancelAnimationFrame(coverRafTwo)
+
+      coverFadeTimer = null
+      coverRafOne = null
+      coverRafTwo = null
+      setHandoffCoverPhase('holding')
+      coverRafOne = window.requestAnimationFrame(() => {
+        coverRafOne = null
+        coverRafTwo = window.requestAnimationFrame(() => {
+          coverRafTwo = null
+          setHandoffCoverPhase('fading')
+          coverFadeTimer = window.setTimeout(() => {
+            coverFadeTimer = null
+            setHandoffCoverPhase('idle')
+          }, HANDOFF_COVER_FADE_MS)
+        })
+      })
+    }
+
     const onDetonated = () => {
       clearTimeline()
       transitionComplete.current = false
       setIntroKilledByFlash(false)
+      setUiCoveringIntro(false)
+      setHandoffCoverPhase('idle')
       transitionStateRef.current = 'detonating'
       setTransitionState('detonating')
       revealTimer = window.setTimeout(startReveal, UI_REVEAL_DELAY_MS)
@@ -120,23 +180,36 @@ export function ImmersiveLanding() {
       if (transitionStateRef.current === 'detonating') startReveal()
     }
 
+    const onFlashCovering = () => {
+      if (revealTimer !== null) {
+        window.clearTimeout(revealTimer)
+        revealTimer = null
+      }
+      holdThenSignalUiCoverReady()
+      startReveal()
+    }
+
     const onIntroKilledByFlash = () => {
       if (revealTimer !== null) {
         window.clearTimeout(revealTimer)
         revealTimer = null
       }
       setIntroKilledByFlash(true)
+      setUiCoveringIntro(true)
+      fadeHandoffCover()
       startReveal()
     }
 
     window.addEventListener('hero:detonated', onDetonated)
     window.addEventListener('hero:handoff-ready', onHandoffReady)
+    window.addEventListener('hero:flash-covering', onFlashCovering)
     window.addEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
 
     return () => {
       clearTimeline()
       window.removeEventListener('hero:detonated', onDetonated)
       window.removeEventListener('hero:handoff-ready', onHandoffReady)
+      window.removeEventListener('hero:flash-covering', onFlashCovering)
       window.removeEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
     }
   }, [])
@@ -166,11 +239,17 @@ export function ImmersiveLanding() {
       data-transition-state={transitionState}
       data-ui-revealed={uiRevealed}
       data-ui-interactive={uiInteractive}
+      data-ui-covering-intro={uiCoveringIntro}
       data-intro-killed-by-flash={introKilledByFlash}
     >
-      <HeroCanvas />
+      <HeroCanvas hiddenByFlash={introKilledByFlash} />
 
       <div className={styles.portalFlash} aria-hidden />
+      <div
+        className={styles.handoffCover}
+        data-handoff-cover={handoffCoverPhase}
+        aria-hidden
+      />
       <div className={styles.brightOverlay} aria-hidden />
 
       <div className={styles.scrollRail}>
