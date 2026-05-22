@@ -7,6 +7,8 @@ export const WHITE_SCREEN_FLASH_AT = 4.35
 /** Canvas / scene bright ramp toward DOM handoff. */
 export const BRIGHT_RAMP_START = 4.1
 export const BRIGHT_RAMP_END = 5.05
+/** Effective full-screen sphere coverage; the hard DOM handoff begins here. */
+export const SPHERE_EFFECTIVE_COVERAGE_AT = 4.07
 export const UI_HANDOFF_AT = 4.9
 
 export const REDUCED_OVERLOAD_END = 0.72
