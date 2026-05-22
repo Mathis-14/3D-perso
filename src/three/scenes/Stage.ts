@@ -29,6 +29,7 @@ export interface Stage {
     reducedMotion: boolean
   ) => void
   renderOverlay: (renderer: WebGLRenderer) => void
+  killIntroForFlashHandoff: () => void
   onDetonate: (cb: (time: number) => void) => void
   shakeAmount: () => number
   dispose: () => void
@@ -71,8 +72,11 @@ export function createStage(): Stage {
 
   const teslaCoil: TeslaCoil = createTeslaCoil()
   scene.add(teslaCoil.group)
+  let introKilledForFlashHandoff = false
 
   const tick: Stage['tick'] = (time, scroll, pointer, reducedMotion) => {
+    if (introKilledForFlashHandoff) return
+
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const manualCharge = scroll.manualCharge
@@ -135,6 +139,16 @@ export function createStage(): Stage {
     }
   }
 
+  const killIntroForFlashHandoff: Stage['killIntroForFlashHandoff'] = () => {
+    introKilledForFlashHandoff = true
+    scene.visible = false
+    grid.mesh.visible = false
+    backdropArc.mesh.visible = false
+    groundRing.mesh.visible = false
+    breathe.intensity = 0
+    teslaCoil.killIntroForFlashHandoff()
+  }
+
   const dispose = () => {
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
@@ -149,6 +163,7 @@ export function createStage(): Stage {
     scene,
     tick,
     renderOverlay: teslaCoil.renderOverlay,
+    killIntroForFlashHandoff,
     onDetonate: teslaCoil.onDetonate,
     shakeAmount: teslaCoil.shakeAmount,
     dispose

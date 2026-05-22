@@ -8,3 +8,8 @@
   pointer-events: none;
   touch-action: none;
 }
+
+.canvas[data-hidden-by-flash='true'] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
