@@ -39,6 +39,7 @@ export interface TeslaCoil {
     reducedMotion: boolean
   ) => void
   renderOverlay: (renderer: WebGLRenderer) => void
+  killIntroForFlashHandoff: () => void
   onDetonate: (cb: (time: number) => void) => void
   shakeAmount: () => number
   dispose: () => void
@@ -454,6 +455,7 @@ export function createTeslaCoil(): TeslaCoil {
 
   const resetCoil = () => {
     state = 'intact'
+    group.visible = true
     overloadLightning.reset()
     explosionVfx.reset()
     screenFlash.reset()
@@ -464,6 +466,15 @@ export function createTeslaCoil(): TeslaCoil {
     cageGroup.position.set(0, 0, 0)
     coreGroup.position.set(0, 0, 0)
     winding.position.set(0, 0, 0)
+  }
+
+  const killIntroForFlashHandoff: TeslaCoil['killIntroForFlashHandoff'] = () => {
+    preDetonationShake = 0
+    screenFlashFired = true
+    destroyCoilNow()
+    explosionVfx.reset()
+    screenFlash.reset()
+    group.visible = false
   }
 
   const tick: TeslaCoil['tick'] = (time, scroll, pointer, reducedMotion) => {
@@ -644,7 +655,7 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat.dispose()
   }
 
-  return { group, tick, renderOverlay, onDetonate, shakeAmount, dispose }
+  return { group, tick, renderOverlay, killIntroForFlashHandoff, onDetonate, shakeAmount, dispose }
 }
 
 function buildHelicalWinding(opts: {
