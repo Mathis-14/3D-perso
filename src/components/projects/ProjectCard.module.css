@@ -1,37 +1,120 @@
-.coverLayer {
+/* Distral dark poster card — starfield + centered logo + CSS stripes */
+
+.coverPoster {
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
+  background: #0a0a0c;
 }
 
-.coverImage {
-  object-fit: cover;
-  object-position: center 32%;
-}
-
-/* Top/bottom scrim with a clear band for the pixel-art logo (~28–46%). */
-.coverScrim {
+.coverSky {
   position: absolute;
   inset: 0;
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 78% 12%, rgba(255, 255, 255, 0.25), transparent),
+    radial-gradient(1px 1px at 45% 8%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(1px 1px at 88% 28%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(1px 1px at 22% 32%, rgba(255, 255, 255, 0.15), transparent),
+    #0a0a0c;
+}
+
+.coverLogoZone {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 33%;
+  z-index: 1;
+  height: 30%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coverLogoImage {
+  width: 100% !important;
+  height: auto !important;
+  max-height: 100%;
+  object-fit: contain;
+  position: relative !important;
+  /* Crop off the yellow band baked into the bottom of the source PNG */
+  clip-path: inset(0 0 18% 0);
+}
+
+.coverStripes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 34%;
   background: linear-gradient(
     to bottom,
-    rgba(253, 252, 250, 0.62) 0%,
-    rgba(253, 252, 250, 0.44) 9%,
-    rgba(253, 252, 250, 0.2) 16%,
-    rgba(253, 252, 250, 0.07) 22%,
-    rgba(253, 252, 250, 0) 30%,
-    rgba(253, 252, 250, 0) 46%,
-    rgba(253, 252, 250, 0.08) 54%,
-    rgba(253, 252, 250, 0.38) 64%,
-    rgba(253, 252, 250, 0.74) 76%,
-    rgba(253, 252, 250, 0.92) 88%,
-    rgba(253, 252, 250, 0.98) 100%
+    #f5a623 0%,
+    #f5a623 25%,
+    #e86b1a 25%,
+    #e86b1a 50%,
+    #d43820 50%,
+    #d43820 75%,
+    #e82010 75%,
+    #e82010 100%
   );
 }
 
-.coverText {
-  text-shadow:
-    0 1px 0 rgba(253, 252, 250, 0.5),
-    0 6px 20px rgba(253, 252, 250, 0.55);
+.coverTextScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 10, 12, 0.92) 0%,
+    rgba(10, 10, 12, 0.78) 18%,
+    rgba(10, 10, 12, 0.25) 36%,
+    rgba(10, 10, 12, 0) 44%,
+    rgba(10, 10, 12, 0) 56%,
+    rgba(10, 10, 12, 0.35) 70%,
+    rgba(10, 10, 12, 0.72) 84%,
+    rgba(10, 10, 12, 0.88) 100%
+  );
+}
+
+.coverCard {
+  background: #0a0a0c !important;
+  border-color: rgba(244, 244, 245, 0.12) !important;
+}
+
+.coverContent {
+  position: relative;
+  z-index: 10;
+}
+
+.coverEyebrow {
+  color: rgba(244, 244, 245, 0.55);
+}
+
+.coverTitle {
+  color: #f4f4f5;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.65);
+}
+
+.coverSummary {
+  color: rgba(244, 244, 245, 0.72);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+.coverMeta {
+  color: rgba(244, 244, 245, 0.58);
+  border-color: rgba(244, 244, 245, 0.14) !important;
+}
+
+.coverIndex {
+  color: rgba(244, 244, 245, 0.1);
+}
+
+.coverGlare {
+  z-index: 4;
 }
