@@ -161,7 +161,7 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
               <CardContent className="flex min-h-0 flex-1 flex-col gap-0 px-5 py-0">
                 <h3
                   className={cn(
-                    'font-display text-[clamp(1.35rem,2.6vw,1.7rem)] leading-[1.06] font-medium tracking-[-0.035em] text-balance text-foreground',
+                    'min-w-0 font-display text-[1.35rem] leading-[1.12] font-medium tracking-[-0.035em] break-words text-foreground',
                     !isCenter && 'line-clamp-5',
                     isCenter && 'line-clamp-6'
                   )}

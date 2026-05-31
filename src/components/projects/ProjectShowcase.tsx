@@ -19,12 +19,8 @@ export function ProjectShowcase() {
           Selected work
         </span>
         <h2 className="font-display mt-6 max-w-[18ch] text-[clamp(2.4rem,5vw,4rem)] leading-[1.02] font-medium tracking-[-0.04em] text-foreground text-balance">
-          Things I have shipped, and things in flight.
+          Projects
         </h2>
-        <p className="text-muted-foreground mt-5 max-w-[56ch] text-base leading-[1.6]">
-          Each card opens a small interactive scene. The first one is real, the
-          rest are placeholders for projects I am building this year.
-        </p>
       </header>
 
       <div className={fanStyles.fanStage}>
