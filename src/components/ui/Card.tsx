@@ -1,12 +1,20 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export function Card({ className, ...props }: React.ComponentProps<'div'>) {
+export function Card({
+  className,
+  variant = 'default',
+  ...props
+}: React.ComponentProps<'div'> & { variant?: 'default' | 'portrait' }) {
   return (
     <div
       data-slot="card"
+      data-variant={variant}
       className={cn(
-        'bg-card text-card-foreground border-border flex flex-col rounded-[var(--radius)] border shadow-[0_1px_2px_0_rgba(20,17,15,0.04)]',
+        'bg-card text-card-foreground border-border flex flex-col border shadow-[0_1px_2px_0_rgba(20,17,15,0.04)]',
+        variant === 'default' && 'rounded-[var(--radius)]',
+        variant === 'portrait' &&
+          'h-full min-h-0 rounded-[2rem] shadow-[0_1px_2px_0_rgba(20,17,15,0.04),0_12px_40px_-12px_rgba(20,17,15,0.08)]',
         className
       )}
       {...props}

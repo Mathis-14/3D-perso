@@ -1,39 +1,25 @@
 'use client'
 
 import { useRef } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import {
-  ArrowRight,
-  Bot,
-  ExternalLink,
-  GitBranch,
-  Lightbulb,
-  LineChart,
-  Telescope,
-  type LucideIcon
-} from 'lucide-react'
-import type { Project, ProjectIcon } from './projectsData'
-
-const ICONS: Record<ProjectIcon, LucideIcon> = {
-  bot: Bot,
-  'line-chart': LineChart,
-  lightbulb: Lightbulb,
-  telescope: Telescope
-}
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card'
+import type { Project } from './projectsData'
+import { Card, CardContent, CardHeader } from '@/components/ui/Card'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
+import styles from './ProjectCard.module.css'
 
 interface ProjectCardProps {
   project: Project
   index: number
+  isCenter?: boolean
 }
 
-export function ProjectCard({ project, index }: ProjectCardProps) {
+export function ProjectCard({ project, index, isCenter = false }: ProjectCardProps) {
   const router = useRouter()
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLButtonElement>(null)
-  const Icon = ICONS[project.icon]
+  const hasCover = Boolean(project.coverImage)
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return
@@ -66,98 +52,162 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
       onClick={handleClick}
       aria-label={`Open ${project.title}`}
       className={cn(
-        'group relative block w-full text-left transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-        !reduced && 'hover:-translate-y-0.5'
+        'group relative block w-full cursor-pointer text-left outline-none',
+        'aspect-[9/14] md:aspect-[9/14] md:h-auto',
+        'transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        !reduced && 'max-md:hover:-translate-y-0.5'
       )}
       style={{ ['--mx' as string]: '0.5', ['--my' as string]: '0.5' }}
     >
       <Card
+        variant="portrait"
         className={cn(
-          'relative isolate overflow-hidden transition-shadow duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-          'group-hover:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.10),0_8px_20px_-8px_rgba(20,17,15,0.06)]'
+          'relative isolate h-full min-h-0 overflow-hidden pb-6 transition-shadow duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          hasCover && styles.coverCard,
+          hasCover &&
+            'group-hover:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35),0_8px_24px_-8px_rgba(250,80,15,0.15)]',
+          hasCover &&
+            'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35),0_8px_24px_-8px_rgba(250,80,15,0.15)]',
+          !hasCover &&
+            'group-hover:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]',
+          !hasCover &&
+            'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]'
         )}
       >
-        {/* glare layer — follows cursor via --mx / --my custom props */}
+        {hasCover && project.coverImage && (
+          <div className={styles.coverPoster} aria-hidden>
+            <span className={styles.coverSky} />
+            <div className={styles.coverLogoZone}>
+              <Image
+                src={project.coverImage}
+                alt=""
+                width={2200}
+                height={760}
+                className={styles.coverLogoImage}
+                priority={isCenter}
+                sizes="(max-width: 768px) 320px, (max-width: 1024px) 260px, 300px"
+              />
+            </div>
+            <span className={styles.coverStripes} />
+            <span className={styles.coverTextScrim} />
+          </div>
+        )}
+
         {!reduced && (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            className={cn(
+              'pointer-events-none absolute inset-0 transition-opacity duration-300',
+              hasCover ? styles.coverGlare : 'z-[1]',
+              hasCover
+                ? cn(
+                    isCenter ? 'opacity-[0.08]' : 'opacity-0',
+                    'group-hover:opacity-[0.14] group-focus-visible:opacity-[0.14]'
+                  )
+                : cn(
+                    isCenter ? 'opacity-[0.2]' : 'opacity-0',
+                    'group-hover:opacity-100 group-focus-visible:opacity-100'
+                  )
+            )}
             style={{
-              background:
-                'radial-gradient(420px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.10), transparent 55%)'
+              background: hasCover
+                ? 'radial-gradient(320px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.12), transparent 55%)'
+                : 'radial-gradient(320px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.12), transparent 55%)'
             }}
           />
         )}
 
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground font-mono text-[0.72rem] tracking-[0.18em] uppercase">
-              {project.eyebrow}
-            </span>
-            <span
-              className="flex size-10 items-center justify-center rounded-lg border border-border"
-              style={{ color: project.accent, backgroundColor: `${project.accent}14` }}
-            >
-              <Icon className="size-5" />
-            </span>
-          </div>
-        </CardHeader>
-
-        <CardContent className="pt-2">
-          <h3 className="font-display text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.04] font-medium tracking-[-0.035em] text-foreground text-balance">
-            {project.title}
-          </h3>
-          <p className="text-muted-foreground mt-4 max-w-[58ch] text-base leading-[1.6]">
-            {project.summary}
-          </p>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground font-mono text-[0.7rem] tracking-[0.1em] uppercase">
-            {project.meta.map((m) => (
-              <li key={m} className="inline-flex items-center gap-2">
+        <div
+          className={cn(
+            'relative flex min-h-0 flex-1 flex-col',
+            hasCover ? styles.coverContent : 'z-10'
+          )}
+        >
+          {hasCover ? (
+            <>
+              <CardHeader className="px-5 pt-6 pb-0 text-center">
                 <span
-                  aria-hidden
-                  className="size-1 rounded-full"
-                  style={{ backgroundColor: project.accent }}
-                />
-                {m}
-              </li>
-            ))}
-          </ul>
-        </CardContent>
+                  className={cn(
+                    'block font-mono text-[0.65rem] leading-snug tracking-[0.18em] uppercase',
+                    styles.coverEyebrow
+                  )}
+                >
+                  {project.eyebrow}
+                </span>
+              </CardHeader>
 
-        <CardFooter className="pt-4">
-          <div className="flex items-center gap-4">
-            {project.live && (
-              <span className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-[0.7rem] tracking-[0.14em] uppercase">
-                <ExternalLink className="size-3" /> Live
-              </span>
-            )}
-            {project.source && (
-              <span className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-[0.7rem] tracking-[0.14em] uppercase">
-                <GitBranch className="size-3" /> Source
-              </span>
-            )}
-          </div>
-          <span
-            className="inline-flex items-center gap-2 font-medium transition-transform duration-300 group-hover:translate-x-1"
-            style={{ color: project.accent }}
-          >
-            Open
-            <ArrowRight className="size-4" />
-          </span>
-        </CardFooter>
+              <CardContent className="flex min-h-0 flex-1 flex-col px-5 py-0">
+                <ul
+                  className={cn(
+                    'mt-auto flex flex-col gap-2 pb-1 text-center font-mono text-[0.62rem] tracking-[0.1em] uppercase',
+                    styles.coverMeta
+                  )}
+                >
+                  {project.meta.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </>
+          ) : (
+            <>
+              <CardHeader className="px-5 pt-6 pb-0">
+                <span className="block font-mono text-[0.65rem] leading-snug tracking-[0.18em] uppercase text-muted-foreground">
+                  {project.eyebrow}
+                </span>
+              </CardHeader>
+
+              <CardContent className="flex min-h-0 flex-1 flex-col gap-0 px-5 py-0">
+                <h3
+                  className={cn(
+                    'min-w-0 font-display text-[1.35rem] leading-[1.12] font-medium tracking-[-0.035em] break-words text-foreground',
+                    !isCenter && 'line-clamp-5',
+                    isCenter && 'line-clamp-6'
+                  )}
+                >
+                  {project.title}
+                </h3>
+                <p
+                  className={cn(
+                    'mt-3.5 text-[0.9375rem] leading-[1.6] text-muted-foreground',
+                    isCenter ? 'line-clamp-6' : 'line-clamp-5'
+                  )}
+                >
+                  {project.summary}
+                </p>
+                <ul className="mt-auto flex flex-col gap-2 border-t border-border/60 pt-5 font-mono text-[0.62rem] tracking-[0.1em] uppercase text-muted-foreground">
+                  {project.meta.map((m) => (
+                    <li key={m} className="inline-flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="size-1 shrink-0 rounded-full"
+                        style={{ backgroundColor: project.accent }}
+                      />
+                      <span className={cn(!isCenter && 'line-clamp-1')}>{m}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </>
+          )}
+        </div>
+
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-px"
+          className="absolute inset-x-0 bottom-0 z-10 h-px"
           style={{
             background: `linear-gradient(90deg, transparent, ${project.accent}55, transparent)`
           }}
         />
-        <span
-          aria-hidden
-          className="text-muted-foreground/30 absolute right-6 top-6 font-mono text-[0.65rem] tracking-[0.18em]"
-        >
-          {String(index + 1).padStart(2, '0')}
-        </span>
+        {!hasCover && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-5 top-5 z-10 font-mono text-[2.75rem] leading-none font-medium tracking-[-0.04em] text-foreground/[0.06] select-none"
+          >
+            {String(index + 1).padStart(2, '0')}
+          </span>
+        )}
       </Card>
     </button>
   )

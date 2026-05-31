@@ -1,0 +1,131 @@
+/* Portrait fan — Lando-style arc on md+, vertical stack on mobile */
+
+.fanStage {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  padding-bottom: 1.5rem;
+}
+
+.fanList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.fanItem {
+  position: relative;
+  width: min(100%, 320px);
+  flex-shrink: 0;
+}
+
+/* Tablet fan */
+@media (min-width: 768px) {
+  .fanStage {
+    min-height: clamp(460px, 52vh, 580px);
+    padding-bottom: 2.5rem;
+  }
+
+  .fanList {
+    display: block;
+    position: relative;
+    min-height: inherit;
+    perspective: 1100px;
+    perspective-origin: 50% 82%;
+  }
+
+  .fanItem {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    width: 260px;
+    margin-left: -130px;
+    transform-origin: 50% 100%;
+    transform: translateX(var(--fan-tx)) translateY(var(--fan-ty)) rotate(var(--fan-rotate))
+      scale(var(--fan-scale));
+    z-index: var(--fan-z);
+    transition:
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 450ms ease;
+  }
+
+  .fanItem:hover,
+  .fanItem:focus-within {
+    z-index: 50;
+    filter: brightness(1.02);
+    transform: translateX(var(--fan-tx)) translateY(calc(var(--fan-ty) - 6px))
+      rotate(var(--fan-rotate)) scale(calc(var(--fan-scale) + 0.02));
+  }
+}
+
+/* Desktop fan — wider cards */
+@media (min-width: 1024px) {
+  .fanStage {
+    min-height: clamp(520px, 58vh, 640px);
+    perspective: 1200px;
+    perspective-origin: 50% 80%;
+  }
+
+  .fanItem {
+    width: 300px;
+    margin-left: -150px;
+    bottom: 10%;
+    transform: translateX(var(--fan-tx-lg)) translateY(var(--fan-ty-lg)) rotate(var(--fan-rotate-lg))
+      scale(var(--fan-scale-lg));
+    z-index: var(--fan-z-lg);
+  }
+
+  .fanItem:hover,
+  .fanItem:focus-within {
+    transform: translateX(var(--fan-tx-lg)) translateY(calc(var(--fan-ty-lg) - 6px))
+      rotate(var(--fan-rotate-lg)) scale(calc(var(--fan-scale-lg) + 0.02));
+  }
+}
+
+/* Center card shine rim — Distral dark poster */
+.fanItemCenter :global([data-slot='card']) {
+  box-shadow:
+    0 1px 2px 0 rgba(0, 0, 0, 0.4),
+    0 12px 40px -12px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(250, 80, 15, 0.28);
+}
+
+.fanItemCenter:hover :global([data-slot='card']),
+.fanItemCenter:focus-within :global([data-slot='card']) {
+  box-shadow:
+    0 30px 60px -15px rgba(0, 0, 0, 0.4),
+    0 8px 24px -8px rgba(250, 80, 15, 0.2),
+    0 0 0 1px rgba(250, 80, 15, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fanItem {
+    transition: none;
+  }
+
+  .fanStage {
+    perspective: none;
+    min-height: auto;
+  }
+
+  .fanList {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: auto;
+  }
+
+  .fanItem {
+    position: static;
+    width: min(100%, 320px);
+    margin-left: 0;
+    transform: none !important;
+    z-index: auto !important;
+    filter: none;
+  }
+}

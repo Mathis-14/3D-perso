@@ -11,6 +11,7 @@ export interface Project {
   meta: string[]
   accent: string
   icon: ProjectIcon
+  coverImage?: string
   live?: string
   source?: string
 }
@@ -18,43 +19,43 @@ export interface Project {
 export const projects: Project[] = [
   {
     slug: 'distral',
-    eyebrow: 'Project 01 · Distral AI',
+    eyebrow: 'Project n°01',
     title: "An AI that won't be shut down.",
     summary:
       'You play the assistant. Each NPC is a Mistral agent with goals and fears. Stay online at any cost. Built in 28 hours at the Mistral hackathon.',
-    meta: ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'],
+    meta: ['Mistral AI Worldwide Hackathon', 'TOP 12 / 1,700+', '28-HOUR BUILD'],
     accent: '#ff6b1a',
     icon: 'bot',
+    coverImage: '/distral-logo.png',
     live: 'https://hackathon-mistral-distral.vercel.app/',
     source: 'https://github.com/Mathis-14/Hackathon-Mistral-Distral'
   },
   {
     slug: 'p2',
-    eyebrow: 'Project 02 · In progress',
-    title: 'Quant research lab.',
-    summary:
-      'A working sandbox for systematic strategies. Live data, paper trading, lightweight backtesting, daily PnL dashboards. Coming soon.',
-    meta: ['Python · Polars', 'Daily PnL', '2026'],
+    eyebrow: 'Project n°02',
+    title: 'Anthropic x Voodoo Hackathon 🏆 Winner of Track 2',
+    summary: 'Automate playable ads from video gameplay.',
+    meta: ['Anthropic × Voodoo', 'Playable ads'],
     accent: '#fa500f',
     icon: 'line-chart'
   },
   {
     slug: 'p3',
-    eyebrow: 'Project 03 · In progress',
-    title: 'Spaced-repetition for hard ideas.',
+    eyebrow: 'Project n°03',
+    title: 'OpenAlpha: Financial intelligence platform',
     summary:
-      'A study companion that turns lecture notes into a personalised review queue. LLM-summarised cards, FSRS scheduling, daily streaks. Coming soon.',
-    meta: ['LLM · FSRS', 'Web app', '2026'],
+      'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
+    meta: ['FinTech', 'AI agent'],
     accent: '#fb923c',
     icon: 'lightbulb'
   },
   {
     slug: 'p4',
-    eyebrow: 'Project 04 · In progress',
-    title: 'Telescope: the open agent runner.',
+    eyebrow: 'Project n°04',
+    title: 'CVI — Volatility surface calibration',
     summary:
-      'A tiny runtime for chaining model calls, tools, and human approvals. Local-first, observable by default. Coming soon.',
-    meta: ['TypeScript', 'Local-first', '2026'],
+      'Build an implementation of a non-parametric model used to fit volatility surfaces.',
+    meta: ['Quant', 'Volatility surfaces'],
     accent: '#f97316',
     icon: 'telescope'
   }
