@@ -19,14 +19,14 @@ export interface Project {
 export const projects: Project[] = [
   {
     slug: 'distral',
-    eyebrow: 'Project 01 · Distral AI',
+    eyebrow: 'Project 01',
     title: "An AI that won't be shut down.",
     summary:
       'You play the assistant. Each NPC is a Mistral agent with goals and fears. Stay online at any cost. Built in 28 hours at the Mistral hackathon.',
-    meta: ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'],
+    meta: ['Mistral AI Worldwide Hackathon', 'TOP 12 / 1,700+', '28-HOUR BUILD'],
     accent: '#ff6b1a',
     icon: 'bot',
-    coverImage: '/Distral_front_page.png',
+    coverImage: '/distral-logo.png',
     live: 'https://hackathon-mistral-distral.vercel.app/',
     source: 'https://github.com/Mathis-14/Hackathon-Mistral-Distral'
   },
