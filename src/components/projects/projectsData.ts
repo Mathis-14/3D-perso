@@ -11,6 +11,7 @@ export interface Project {
   meta: string[]
   accent: string
   icon: ProjectIcon
+  coverImage?: string
   live?: string
   source?: string
 }
@@ -25,6 +26,7 @@ export const projects: Project[] = [
     meta: ['Mistral AI Worldwide', 'Top 12 / 1,700+', '28-hour build'],
     accent: '#ff6b1a',
     icon: 'bot',
+    coverImage: '/Distral_front_page.png',
     live: 'https://hackathon-mistral-distral.vercel.app/',
     source: 'https://github.com/Mathis-14/Hackathon-Mistral-Distral'
   },

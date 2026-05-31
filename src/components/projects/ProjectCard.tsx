@@ -1,11 +1,13 @@
 'use client'
 
 import { useRef } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import type { Project } from './projectsData'
 import { Card, CardContent, CardHeader } from '@/components/ui/Card'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
+import styles from './ProjectCard.module.css'
 
 interface ProjectCardProps {
   project: Project
@@ -17,6 +19,7 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
   const router = useRouter()
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLButtonElement>(null)
+  const hasCover = Boolean(project.coverImage)
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return
@@ -61,78 +64,108 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
         variant="portrait"
         className={cn(
           'relative isolate h-full min-h-0 overflow-hidden pb-6 transition-shadow duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          hasCover ? '!bg-transparent' : undefined,
           'group-hover:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]',
           'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]'
         )}
       >
+        {hasCover && project.coverImage && (
+          <div className={styles.coverLayer} aria-hidden>
+            <Image
+              src={project.coverImage}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 320px, (max-width: 1024px) 260px, 300px"
+              className={styles.coverImage}
+              priority={isCenter}
+            />
+            <span className={styles.coverScrim} />
+          </div>
+        )}
+
         {!reduced && (
           <span
             aria-hidden
             className={cn(
-              'pointer-events-none absolute inset-0 transition-opacity duration-300',
-              isCenter ? 'opacity-[0.2]' : 'opacity-0',
-              'group-hover:opacity-100 group-focus-visible:opacity-100'
+              'pointer-events-none absolute inset-0 z-[1] transition-opacity duration-300',
+              hasCover
+                ? cn(
+                    isCenter ? 'opacity-[0.06]' : 'opacity-0',
+                    'group-hover:opacity-[0.1] group-focus-visible:opacity-[0.1]'
+                  )
+                : cn(
+                    isCenter ? 'opacity-[0.2]' : 'opacity-0',
+                    'group-hover:opacity-100 group-focus-visible:opacity-100'
+                  )
             )}
             style={{
-              background:
-                'radial-gradient(320px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.12), transparent 55%)'
+              background: hasCover
+                ? 'radial-gradient(320px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.08), transparent 55%)'
+                : 'radial-gradient(320px circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(250,80,15,0.12), transparent 55%)'
             }}
           />
         )}
 
-        <CardHeader className="px-5 pt-6 pb-0">
-          <span className="text-muted-foreground block font-mono text-[0.65rem] leading-snug tracking-[0.18em] uppercase">
-            {project.eyebrow}
-          </span>
-        </CardHeader>
+        <div
+          className={cn(
+            'relative z-10 flex min-h-0 flex-1 flex-col',
+            hasCover && styles.coverText
+          )}
+        >
+          <CardHeader className="px-5 pt-6 pb-0">
+            <span className="text-muted-foreground block font-mono text-[0.65rem] leading-snug tracking-[0.18em] uppercase">
+              {project.eyebrow}
+            </span>
+          </CardHeader>
 
-        <CardContent className="flex min-h-0 flex-1 flex-col gap-0 px-5 py-0">
-          <h3
-            className={cn(
-              'font-display text-[clamp(1.35rem,2.6vw,1.7rem)] leading-[1.06] font-medium tracking-[-0.035em] text-foreground text-balance',
-              !isCenter && 'line-clamp-5',
-              isCenter && 'line-clamp-6'
-            )}
-          >
-            {project.title}
-          </h3>
-          <p
-            className={cn(
-              'text-muted-foreground mt-3.5 text-[0.9375rem] leading-[1.6]',
-              isCenter ? 'line-clamp-6' : 'line-clamp-5'
-            )}
-          >
-            {project.summary}
-          </p>
-          <ul
-            className={cn(
-              'mt-auto flex flex-col gap-2 border-t border-border/60 pt-5',
-              'text-muted-foreground font-mono text-[0.62rem] tracking-[0.1em] uppercase'
-            )}
-          >
-            {project.meta.map((m) => (
-              <li key={m} className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden
-                  className="size-1 shrink-0 rounded-full"
-                  style={{ backgroundColor: project.accent }}
-                />
-                <span className={cn(!isCenter && 'line-clamp-1')}>{m}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-0 px-5 py-0">
+            <h3
+              className={cn(
+                'font-display text-[clamp(1.35rem,2.6vw,1.7rem)] leading-[1.06] font-medium tracking-[-0.035em] text-foreground text-balance',
+                !isCenter && 'line-clamp-5',
+                isCenter && 'line-clamp-6'
+              )}
+            >
+              {project.title}
+            </h3>
+            <p
+              className={cn(
+                'text-muted-foreground mt-3.5 text-[0.9375rem] leading-[1.6]',
+                isCenter ? 'line-clamp-6' : 'line-clamp-5'
+              )}
+            >
+              {project.summary}
+            </p>
+            <ul
+              className={cn(
+                'mt-auto flex flex-col gap-2 border-t border-border/60 pt-5',
+                'text-muted-foreground font-mono text-[0.62rem] tracking-[0.1em] uppercase'
+              )}
+            >
+              {project.meta.map((m) => (
+                <li key={m} className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className="size-1 shrink-0 rounded-full"
+                    style={{ backgroundColor: project.accent }}
+                  />
+                  <span className={cn(!isCenter && 'line-clamp-1')}>{m}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </div>
 
         <span
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-px"
+          className="absolute inset-x-0 bottom-0 z-10 h-px"
           style={{
             background: `linear-gradient(90deg, transparent, ${project.accent}55, transparent)`
           }}
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute right-5 top-5 font-mono text-[2.75rem] leading-none font-medium tracking-[-0.04em] text-foreground/[0.06] select-none"
+          className="pointer-events-none absolute right-5 top-5 z-10 font-mono text-[2.75rem] leading-none font-medium tracking-[-0.04em] text-foreground/[0.06] select-none"
         >
           {String(index + 1).padStart(2, '0')}
         </span>
