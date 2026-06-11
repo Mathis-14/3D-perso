@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
-import { HeroCanvas } from './HeroCanvas'
+import { HeroCanvas, type HeroExperienceFailureReason } from './HeroCanvas'
 import { ProjectShowcase } from './projects/ProjectShowcase'
 import styles from './ImmersiveLanding.module.css'
 import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTiming'
@@ -10,12 +10,14 @@ import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTim
 type LandingPhase = 'intro' | 'signal' | 'reveal' | 'explosion' | 'bright' | 'cta'
 type TransitionState = 'idle' | 'charging' | 'detonating' | 'revealing' | 'complete'
 type HandoffCoverPhase = 'idle' | 'holding' | 'fading'
+type HeroFallbackReason = HeroExperienceFailureReason | 'detonation_timeout'
 
 const REVEAL_AFTER_FLASH_MS = 140
 const UI_REVEAL_DELAY_MS = WHITE_SCREEN_FLASH_AT * 1000 + REVEAL_AFTER_FLASH_MS
 const UI_COMPLETE_DELAY_MS = Math.max(UI_HANDOFF_AT * 1000, UI_REVEAL_DELAY_MS + 920)
 const HANDOFF_FALLBACK_DELAY_MS = UI_COMPLETE_DELAY_MS + 500
 const HANDOFF_COVER_FADE_MS = 920
+const DETONATION_EVENT_TIMEOUT_MS = 1200
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
 
@@ -28,6 +30,7 @@ export function ImmersiveLanding() {
   const transitionComplete = useRef(false)
   const transitionStateRef = useRef<TransitionState>('idle')
   const detonateReqSent = useRef(false)
+  const detonationTimeoutRef = useRef<number | null>(null)
   const brightStageRef = useRef<HTMLDivElement | null>(null)
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
@@ -49,6 +52,33 @@ export function ImmersiveLanding() {
     transitionStateRef.current = transitionState
   }, [transitionState])
 
+  const clearDetonationTimeout = useCallback(() => {
+    if (detonationTimeoutRef.current === null) return
+    window.clearTimeout(detonationTimeoutRef.current)
+    detonationTimeoutRef.current = null
+  }, [])
+
+  const failOpenToProjects = useCallback((reason: HeroFallbackReason) => {
+    if (transitionComplete.current) return
+    const startedAt = window.performance.now()
+
+    console.debug('hero_fallback_start', { reason })
+    clearDetonationTimeout()
+    transitionComplete.current = true
+    detonateReqSent.current = true
+    transitionStateRef.current = 'complete'
+    setChargeClicks(CHARGE_CLICKS_MAX)
+    setIntroKilledByFlash(true)
+    setUiCoveringIntro(true)
+    setHandoffCoverPhase('idle')
+    setTransitionState('complete')
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    console.info('hero_fallback_complete', {
+      reason,
+      duration_ms: Math.round(window.performance.now() - startedAt)
+    })
+  }, [clearDetonationTimeout])
+
   const applyCharge = useCallback(() => {
     if (detonationActive || detonateReqSent.current) return
     setChargeClicks((prev) => {
@@ -67,8 +97,15 @@ export function ImmersiveLanding() {
   useEffect(() => {
     if (chargeClicks < CHARGE_CLICKS_MAX || detonateReqSent.current || detonationActive) return
     detonateReqSent.current = true
+    transitionStateRef.current = 'detonating'
+    setTransitionState('detonating')
+    clearDetonationTimeout()
     window.dispatchEvent(new CustomEvent('hero:detonate-requested'))
-  }, [chargeClicks, detonationActive])
+    detonationTimeoutRef.current = window.setTimeout(() => {
+      detonationTimeoutRef.current = null
+      failOpenToProjects('detonation_timeout')
+    }, DETONATION_EVENT_TIMEOUT_MS)
+  }, [chargeClicks, clearDetonationTimeout, detonationActive, failOpenToProjects])
 
   const clickLabel = chargeClicks === 0 ? 'Click to start' : 'Click to charge'
   const chargePrompt =
@@ -164,6 +201,8 @@ export function ImmersiveLanding() {
     }
 
     const onDetonated = () => {
+      if (transitionComplete.current) return
+      clearDetonationTimeout()
       clearTimeline()
       transitionComplete.current = false
       setIntroKilledByFlash(false)
@@ -207,12 +246,13 @@ export function ImmersiveLanding() {
 
     return () => {
       clearTimeline()
+      clearDetonationTimeout()
       window.removeEventListener('hero:detonated', onDetonated)
       window.removeEventListener('hero:handoff-ready', onHandoffReady)
       window.removeEventListener('hero:flash-covering', onFlashCovering)
       window.removeEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
     }
-  }, [])
+  }, [clearDetonationTimeout])
 
   useEffect(() => {
     if (!uiInteractive) return
@@ -242,7 +282,10 @@ export function ImmersiveLanding() {
       data-ui-covering-intro={uiCoveringIntro}
       data-intro-killed-by-flash={introKilledByFlash}
     >
-      <HeroCanvas hiddenByFlash={introKilledByFlash} />
+      <HeroCanvas
+        hiddenByFlash={introKilledByFlash}
+        onExperienceError={failOpenToProjects}
+      />
 
       <div className={styles.portalFlash} aria-hidden />
       <div
