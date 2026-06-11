@@ -3,11 +3,14 @@
 import { useEffect, useRef } from 'react'
 import styles from './HeroCanvas.module.css'
 
+export type HeroExperienceFailureReason = 'import_failed' | 'init_failed'
+
 interface HeroCanvasProps {
   hiddenByFlash?: boolean
+  onExperienceError?: (reason: HeroExperienceFailureReason) => void
 }
 
-export function HeroCanvas({ hiddenByFlash = false }: HeroCanvasProps) {
+export function HeroCanvas({ hiddenByFlash = false, onExperienceError }: HeroCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -19,19 +22,31 @@ export function HeroCanvas({ hiddenByFlash = false }: HeroCanvasProps) {
     let cleanup: (() => void) | undefined
     let isMounted = true
 
-    void import('@/three/createHeroExperience').then(({ createHeroExperience }) => {
-      if (!isMounted) {
-        return
-      }
+    void import('@/three/createHeroExperience')
+      .then(({ createHeroExperience }) => {
+        if (!isMounted) {
+          return
+        }
 
-      cleanup = createHeroExperience(canvas)
-    })
+        try {
+          cleanup = createHeroExperience(canvas)
+        } catch {
+          onExperienceError?.('init_failed')
+        }
+      })
+      .catch(() => {
+        if (!isMounted) {
+          return
+        }
+
+        onExperienceError?.('import_failed')
+      })
 
     return () => {
       isMounted = false
       cleanup?.()
     }
-  }, [])
+  }, [onExperienceError])
 
   return (
     <canvas

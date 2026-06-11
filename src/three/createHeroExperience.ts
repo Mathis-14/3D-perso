@@ -7,20 +7,35 @@ import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
 
 export function createHeroExperience(canvas: HTMLCanvasElement) {
-  const renderer = createRenderer(canvas)
-  const camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
-  const stage = createStage(renderer)
-  const composer = createComposer(renderer, stage.scene, camera)
-  const pointer = createPointerState(canvas)
-  const stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
-  const loop = startLoop(renderer, camera, composer, stage, pointer)
+  let renderer: ReturnType<typeof createRenderer> | undefined
+  let camera: ReturnType<typeof createCamera> | undefined
+  let stage: ReturnType<typeof createStage> | undefined
+  let composer: ReturnType<typeof createComposer> | undefined
+  let pointer: ReturnType<typeof createPointerState> | undefined
+  let stopResize: (() => void) | undefined
+  let loop: ReturnType<typeof startLoop> | undefined
 
-  return () => {
-    loop.stop()
-    stopResize()
-    pointer.dispose()
-    stage.dispose()
-    composer.composer.dispose()
-    renderer.dispose()
+  const dispose = () => {
+    loop?.stop()
+    stopResize?.()
+    pointer?.dispose()
+    stage?.dispose()
+    composer?.composer.dispose()
+    renderer?.dispose()
   }
+
+  try {
+    renderer = createRenderer(canvas)
+    camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
+    stage = createStage(renderer)
+    composer = createComposer(renderer, stage.scene, camera)
+    pointer = createPointerState(canvas)
+    stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
+    loop = startLoop(renderer, camera, composer, stage, pointer)
+  } catch (error) {
+    dispose()
+    throw error
+  }
+
+  return dispose
 }
