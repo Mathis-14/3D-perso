@@ -1,11 +1,38 @@
 # AGENTS.md — src/three
 
+## Normative + Living
+
+This file is normative. The current implementation may not satisfy every rule
+yet; new work must move this layer toward these practices, never imitate
+existing code that violates them.
+
+This is a living document. When an agent learns a durable Three.js lifecycle,
+performance, shader, browser-driver, or VFX constraint, it updates this file.
+
+Root `AGENTS.md` still applies here, including skills routing, testing,
+logging, and git rules.
+
 Vanilla Three.js layer. No react-three-fiber or other wrappers — preserve this
 architecture unless a plan explicitly justifies another stack.
 
+## Layer Discipline
+
+`React hero events -> createHeroExperience/core loop -> Stage/TeslaCoil/VFX -> WebGL resources`
+
+- Stop rule: if you feel the need to import React state/hooks, route metadata,
+  or portfolio copy into `src/three`, stop and rethink the boundary before
+  writing code.
+- Split modules past roughly 400 lines, or when one function owns unrelated
+  concerns such as geometry construction, event handling, shader code,
+  postprocessing, and cleanup.
+- No network calls inside RAF/tick paths. Future async asset or API work must
+  be time-boxed, cancellable, and must not hold mutable render state open
+  across the external call.
+
 ## Lifecycle Rules
 
-- Keep the renderer/composer/stage/loop lifecycle explicit.
+- Why: React Strict Mode and route remounts make leaks show up quickly in this
+  hero. Keep the renderer/composer/stage/loop lifecycle explicit.
   `createHeroExperience.ts` returns a cleanup function — every new resource
   must be covered by it.
 - Always clean up: RAF loops, event listeners, geometry, materials, textures,
@@ -18,11 +45,16 @@ architecture unless a plan explicitly justifies another stack.
 
 ## React ↔ Three Contract
 
-`src/three/core/Loop.ts` and `ImmersiveLanding.tsx` communicate through
-`hero:*` browser events (currently: `hero:charge`, `hero:detonate-requested`,
-`hero:detonated`, `hero:flash-covering`, `hero:handoff-ready`,
-`hero:intro-killed-by-flash`, `hero:ui-cover-ready`). Preserve these contracts
-unless a plan updates both the React and Three sides together.
+Why: the React and Three layers are intentionally decoupled. `src/three/core/Loop.ts`
+and `ImmersiveLanding.tsx` communicate through `hero:*` browser events
+(currently: `hero:charge`, `hero:detonate-requested`, `hero:detonated`,
+`hero:flash-covering`, `hero:handoff-ready`, `hero:intro-killed-by-flash`,
+`hero:ui-cover-ready`). Preserve these contracts unless a plan updates both
+the React and Three sides together.
+
+Use structured debug events for durable diagnostics, e.g. `hero_build_start`
+and `hero_build_complete` with `duration_ms`. Do not log every frame, particle,
+or bolt; aggregate counts.
 
 ## Future Showroom Work
 

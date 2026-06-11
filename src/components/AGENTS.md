@@ -1,5 +1,30 @@
 # AGENTS.md — src/components
 
+## Normative + Living
+
+This file is normative. The current implementation may not satisfy every rule
+yet; new work must move this area toward these practices, never imitate
+existing code that violates them.
+
+This is a living document. When an agent learns a durable component, copy,
+design-system, or interaction convention, it updates this file.
+
+Root `AGENTS.md` still applies here, including skills routing, testing,
+logging, and git rules.
+
+## Component Layer Discipline
+
+`src/app routes -> src/components UI/state/project data -> src/three visual engine`
+
+- Stop rule: if you feel the need to put Three.js renderer lifecycle, shader
+  code, or WebGL resource disposal in a React component, stop and move it to
+  `src/three`.
+- Split modules past roughly 400 lines, or when one component owns unrelated
+  concerns such as copy, scroll orchestration, project data, and low-level
+  rendering.
+- Keep project facts in structured data, not scattered through presentational
+  JSX or CSS modules.
+
 ## UI Patterns
 
 - Reuse the local primitives in `ui/` (Radix Slot + cva + clsx +
@@ -10,6 +35,10 @@
 - React state drives many `data-*` attributes consumed by CSS modules
   (`ImmersiveLanding`, `ProjectCard`, …). Preserve these state contracts
   unless deliberately refactoring both sides.
+
+Use `frontend-patterns`, `design-system`, and `browser-qa` when component work
+matches those skills. Use `imagegen` only for bitmap assets; prefer CSS,
+Three.js, or repo-native code for interface behavior and generated geometry.
 
 ## Copy and Positioning
 
