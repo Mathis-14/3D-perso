@@ -8,6 +8,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  PMREMGenerator,
   PointLight,
   RingGeometry,
   Scene,
@@ -16,9 +17,19 @@ import {
   Vector3,
   type WebGLRenderer
 } from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
 import { createTeslaCoil, type TeslaCoil } from './TeslaCoil'
+import {
+  ACCENT_ARC,
+  ACCENT_OVERLOAD,
+  ACCENT_SURGE,
+  AMBIENT_LIGHT,
+  FILL_LIGHT,
+  RIM_LIGHT,
+  SCENE_BG
+} from '../palette'
 
 export interface Stage {
   scene: Scene
@@ -35,29 +46,39 @@ export interface Stage {
   dispose: () => void
 }
 
-const accentVermillion = new Color('#ff5b3a')
-const accentDistral = new Color('#ff6b1a')
+// scratch for per-frame lerps — never allocate Colors inside tick
+const scratchAccent = new Color()
 
-export function createStage(): Stage {
+export function createStage(renderer: WebGLRenderer): Stage {
   const scene = new Scene()
-  scene.background = new Color('#0a0a0c')
-  scene.fog = new FogExp2('#0a0a0c', 0.085)
+  scene.background = SCENE_BG.clone()
+  scene.fog = new FogExp2(SCENE_BG.getHex(), 0.085)
 
-  // ambient: very low, just to keep darks readable
-  scene.add(new AmbientLight('#dfe2ff', 0.08))
+  // IBL: the metals (metalness ~1) read near-black without an environment.
+  // Low intensity keeps the dark mood; reflections give the forms back.
+  const pmrem = new PMREMGenerator(renderer)
+  const roomEnvironment = new RoomEnvironment()
+  const envTexture = pmrem.fromScene(roomEnvironment, 0.04).texture
+  roomEnvironment.dispose()
+  pmrem.dispose()
+  scene.environment = envTexture
+  scene.environmentIntensity = 0.3
 
-  // key rim from behind-right, warm — dimmer so the cage stays dark steel, not orange
-  const rim = new DirectionalLight('#ffb097', 0.85)
+  // ambient: very low, just to keep darks readable (IBL carries the rest)
+  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.03))
+
+  // key rim from behind-right, cold — dim so the cage stays dark steel
+  const rim = new DirectionalLight(RIM_LIGHT, 0.85)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  // fill from front-left, cool, very low
-  const fill = new DirectionalLight('#9fb6ff', 0.3)
+  // fill from front-left, neutral, very low
+  const fill = new DirectionalLight(FILL_LIGHT, 0.25)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 
-  // floor breathe light: ground bounce, capped so it never fully washes the coil orange
-  const breathe = new PointLight('#ff5b3a', 0, 6, 1.8)
+  // floor breathe light: ground bounce, capped so it never fully washes the coil
+  const breathe = new PointLight(ACCENT_ARC, 0, 6, 1.8)
   breathe.position.set(0, -0.4, 0)
   scene.add(breathe)
 
@@ -87,13 +108,13 @@ export function createStage(): Stage {
     grid.material.uniforms.uSignal!.value = Math.max(scroll.signal, overloadVisual * 0.95)
     grid.material.uniforms.uColor!.value.copy(
       scroll.overload > 0.12 && scroll.bright < 0.55
-        ? accentDistral.clone().lerp(new Color('#ff2a0a'), Math.min(1, scroll.overload * 0.85))
+        ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, Math.min(1, scroll.overload * 0.85))
         : scroll.bright > 0.1
-          ? accentDistral
-          : accentVermillion
+          ? ACCENT_SURGE
+          : ACCENT_ARC
     )
 
-    // floor breathe light ramps with scroll — overload drives red-orange flood
+    // floor breathe light ramps with scroll — overload drives the violet flood
     breathe.intensity =
       scroll.signal * 1.0 +
       explosionVisual * 1.8 +
@@ -101,20 +122,20 @@ export function createStage(): Stage {
       overloadVisual * (reducedMotion ? 2.4 : 5.5)
     breathe.color.copy(
       scroll.overload > 0.1 && scroll.bright < 0.5
-        ? accentDistral.clone().lerp(new Color('#ff3d12'), scroll.overload * 0.6)
+        ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, scroll.overload * 0.6)
         : scroll.bright > 0.1
-          ? accentDistral
-          : accentVermillion
+          ? ACCENT_SURGE
+          : ACCENT_ARC
     )
 
     // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
     // they ramp up with scroll alongside the lightning.
     const arcAccent =
       scroll.overload > 0.1 && scroll.bright < 0.55
-        ? accentDistral.clone().lerp(new Color('#ff2208'), scroll.overload * 0.55)
+        ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, scroll.overload * 0.55)
         : scroll.bright > 0.1
-          ? accentDistral
-          : accentVermillion
+          ? ACCENT_SURGE
+          : ACCENT_ARC
     backdropArc.material.color.copy(arcAccent)
     backdropArc.material.opacity =
       0.08 +
@@ -150,6 +171,8 @@ export function createStage(): Stage {
   }
 
   const dispose = () => {
+    scene.environment = null
+    envTexture.dispose()
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
     grid.material.dispose()
@@ -181,7 +204,7 @@ function createGridFloor() {
     uniforms: {
       uTime: { value: 0 },
       uSignal: { value: 0 },
-      uColor: { value: new Color('#ff5b3a') },
+      uColor: { value: ACCENT_ARC.clone() },
       uCenter: { value: new Vector3(0, 0, 0) }
     },
     vertexShader: /* glsl */ `
@@ -238,7 +261,7 @@ function createBackdropArc() {
   // half-torus standing vertically behind the coil, additive bloom anchor
   const geometry = new TorusGeometry(6, 0.04, 8, 96, Math.PI)
   const material = new MeshBasicMaterial({
-    color: new Color('#ff5b3a'),
+    color: ACCENT_ARC.clone(),
     transparent: true,
     opacity: 0.18,
     blending: AdditiveBlending,
@@ -262,7 +285,7 @@ function createGroundRing() {
     uniforms: {
       uTime: { value: 0 },
       uSignal: { value: 0 },
-      uColor: { value: new Color('#ff5b3a') }
+      uColor: { value: ACCENT_ARC.clone() }
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;

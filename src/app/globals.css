@@ -38,9 +38,9 @@
   --rule: rgba(244, 244, 245, 0.10);
   --rule-hi: rgba(244, 244, 245, 0.18);
 
-  --accent: #ff5b3a;
-  --accent-soft: rgba(255, 91, 58, 0.16);
-  --accent-glow: #ff8a6a;
+  --accent: #4da3ff;
+  --accent-soft: rgba(77, 163, 255, 0.16);
+  --accent-glow: #a8d8ff;
 
   --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -51,9 +51,9 @@
 [data-phase='explosion'],
 [data-phase='bright'],
 [data-phase='cta'] {
-  --accent: #ff6b1a;
-  --accent-soft: rgba(255, 107, 26, 0.16);
-  --accent-glow: #ff8a3a;
+  --accent: #7fc2ff;
+  --accent-soft: rgba(127, 194, 255, 0.16);
+  --accent-glow: #b8e0ff;
 }
 
 * {

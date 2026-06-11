@@ -1,5 +1,6 @@
 import { Color, Group, MathUtils, Vector3 } from 'three'
-import { Bolt, type BoltSettings } from './Bolt'
+import { RibbonBoltBatch, type RibbonBoltSettings } from './RibbonBoltBatch'
+import { BOLT_EDGE } from '../../palette'
 
 interface RimSpec {
   center: Vector3
@@ -26,21 +27,25 @@ const DEFAULTS: PoolOptions = {
   stagger: 0.12
 }
 
-const idleSettings: BoltSettings = {
-  trunkPasses: 4,
+// Fixed ribbon topology per bolt (see RibbonBoltBatch)
+const TRUNK_POINTS = 65
+const BRANCH_COUNT = 6
+const BRANCH_POINTS = 17
+const BASE_WIDTH = 0.055
+
+const idleSettings: RibbonBoltSettings = {
   trunkDisplacement: 0.32,
   branchCount: 2,
-  branchLength: 0.8,
-  branchPasses: 3
+  branchLength: 0.8
 }
 
-const maxSettings: BoltSettings = {
-  trunkPasses: 6,
+const maxSettings: RibbonBoltSettings = {
   trunkDisplacement: 0.55,
   branchCount: 6,
-  branchLength: 1.2,
-  branchPasses: 4
+  branchLength: 1.2
 }
+
+const settingsScratch: RibbonBoltSettings = { ...idleSettings }
 
 export interface LightningPool {
   group: Group
@@ -50,7 +55,6 @@ export interface LightningPool {
 }
 
 interface PooledBolt {
-  bolt: Bolt
   birth: number
   life: number
   source: Vector3
@@ -65,19 +69,25 @@ export function createLightningPool(opts: Partial<PoolOptions> = {}): LightningP
     stagger: opts.stagger ?? DEFAULTS.stagger
   }
   const group = new Group()
-  const baseColor = new Color('#fff5e8')
+
+  const batch = new RibbonBoltBatch({
+    slots: config.count,
+    trunkPoints: TRUNK_POINTS,
+    branchCount: BRANCH_COUNT,
+    branchPoints: BRANCH_POINTS,
+    baseWidth: BASE_WIDTH,
+    glowColor: BOLT_EDGE
+  })
+  group.add(batch.mesh)
 
   const bolts: PooledBolt[] = []
   for (let i = 0; i < config.count; i += 1) {
-    const bolt = new Bolt(baseColor)
-    group.add(bolt.mesh)
-    const source = pickRimSource(config.rim)
     bolts.push({
-      bolt,
+      // negative births stagger the first wave of arcs
       birth: -i * config.stagger,
       life: lifeFor(0),
-      source,
-      dest: pickRadialDest(source, config.rim, config.reach)
+      source: new Vector3(),
+      dest: new Vector3()
     })
   }
 
@@ -88,56 +98,52 @@ export function createLightningPool(opts: Partial<PoolOptions> = {}): LightningP
       return
     }
 
-    const settings = lerpSettings(intensity)
-    const peakOpacity = 0.6 + 0.4 * intensity
+    lerpSettings(intensity, settingsScratch)
+    batch.setTime(time)
+    batch.setGlobalIntensity(0.6 + 0.4 * intensity)
 
-    for (const slot of bolts) {
+    for (let i = 0; i < bolts.length; i += 1) {
+      const slot = bolts[i]!
       const t = (time - slot.birth) / slot.life
 
       if (t >= 1) {
         slot.birth = time
         slot.life = lifeFor(intensity)
-        slot.source = pickRimSource(config.rim)
-        slot.dest = pickRadialDest(slot.source, config.rim, config.reach)
-        slot.bolt.regenerate(slot.source, slot.dest, settings)
+        pickRimSource(config.rim, slot.source)
+        pickRadialDest(slot.source, config.rim, config.reach, slot.dest)
+        batch.spawnSlot(i, slot.source, slot.dest, settingsScratch, slot.birth, slot.life, 1, 1)
       } else if (t >= 0) {
-        const rejitterRate = 0.04 + intensity * 0.18
+        // slightly lower than the line-bolt rate: each rejitter now animates
+        // over the crossfade window instead of teleporting
+        const rejitterRate = 0.03 + intensity * 0.14
         if (Math.random() < rejitterRate) {
-          slot.bolt.regenerate(slot.source, slot.dest, settings)
+          batch.rejitterSlot(i, slot.source, slot.dest, settingsScratch, time, 1)
         }
-        slot.bolt.setEnvelope(t, peakOpacity)
-      } else {
-        slot.bolt.setEnvelope(0, 0)
       }
     }
   }
 
   const setColor = (color: Color) => {
-    baseColor.copy(color)
-    for (const slot of bolts) {
-      slot.bolt.setColor(color)
-    }
+    batch.setGlowColor(color)
   }
 
   const dispose = () => {
-    for (const slot of bolts) {
-      slot.bolt.dispose()
-    }
+    batch.dispose()
   }
 
   return { group, tick, setColor, dispose }
 }
 
-function pickRimSource(rim: RimSpec): Vector3 {
+function pickRimSource(rim: RimSpec, out: Vector3): Vector3 {
   const a = Math.random() * Math.PI * 2
-  return new Vector3(
+  return out.set(
     rim.center.x + Math.cos(a) * rim.radius,
     rim.y + (Math.random() - 0.5) * 0.06,
     rim.center.z + Math.sin(a) * rim.radius
   )
 }
 
-function pickRadialDest(source: Vector3, rim: RimSpec, reach: ReachSpec): Vector3 {
+function pickRadialDest(source: Vector3, rim: RimSpec, reach: ReachSpec, out: Vector3): Vector3 {
   const dx = source.x - rim.center.x
   const dz = source.z - rim.center.z
   const planar = Math.hypot(dx, dz) || 1
@@ -150,7 +156,7 @@ function pickRadialDest(source: Vector3, rim: RimSpec, reach: ReachSpec): Vector
   const aimX = ox * cs - oz * sn
   const aimZ = ox * sn + oz * cs
   const len = MathUtils.lerp(reach.min, reach.max, Math.random())
-  return new Vector3(
+  return out.set(
     source.x + aimX * len,
     source.y + (Math.random() - 0.5) * 0.6,
     source.z + aimZ * len
@@ -161,13 +167,14 @@ function lifeFor(intensity: number): number {
   return MathUtils.lerp(0.7, 0.3, MathUtils.clamp(intensity, 0, 1))
 }
 
-function lerpSettings(intensity: number): BoltSettings {
+function lerpSettings(intensity: number, out: RibbonBoltSettings): RibbonBoltSettings {
   const t = MathUtils.clamp(intensity, 0, 1)
-  return {
-    trunkPasses: Math.round(MathUtils.lerp(idleSettings.trunkPasses, maxSettings.trunkPasses, t)),
-    trunkDisplacement: MathUtils.lerp(idleSettings.trunkDisplacement, maxSettings.trunkDisplacement, t),
-    branchCount: Math.round(MathUtils.lerp(idleSettings.branchCount, maxSettings.branchCount, t)),
-    branchLength: MathUtils.lerp(idleSettings.branchLength, maxSettings.branchLength, t),
-    branchPasses: Math.round(MathUtils.lerp(idleSettings.branchPasses, maxSettings.branchPasses, t))
-  }
+  out.trunkDisplacement = MathUtils.lerp(
+    idleSettings.trunkDisplacement,
+    maxSettings.trunkDisplacement,
+    t
+  )
+  out.branchCount = Math.round(MathUtils.lerp(idleSettings.branchCount, maxSettings.branchCount, t))
+  out.branchLength = MathUtils.lerp(idleSettings.branchLength, maxSettings.branchLength, t)
+  return out
 }

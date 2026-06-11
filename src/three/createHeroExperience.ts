@@ -9,7 +9,7 @@ import { createStage } from './scenes/Stage'
 export function createHeroExperience(canvas: HTMLCanvasElement) {
   const renderer = createRenderer(canvas)
   const camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
-  const stage = createStage()
+  const stage = createStage(renderer)
   const composer = createComposer(renderer, stage.scene, camera)
   const pointer = createPointerState(canvas)
   const stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
