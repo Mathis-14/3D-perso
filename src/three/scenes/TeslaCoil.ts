@@ -22,13 +22,11 @@ import { createLightningPool, type LightningPool } from './lightning/LightningPo
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
+import { ACCENT_ARC, ACCENT_SURGE, BOLT_CORE, BOLT_EDGE, HOT_RIM, heatColor } from '../palette'
 
-const boltCoreIntro = new Color('#fff5e8')
-const boltCoreDistral = new Color('#fff0d8')
-const boltOverloadEdge = new Color('#ff3d1a')
-const accentVermillion = new Color('#ff5b3a')
-const accentDistral = new Color('#ff6b1a')
 const tmpBoltColor = new Color()
+const tmpHeat = new Color()
+const tmpCopperHeat = new Color()
 
 export interface TeslaCoil {
   group: Group
@@ -72,64 +70,85 @@ function detectFxTier(): 'full' | 'lite' {
   return window.innerWidth < 800 ? 'lite' : 'full'
 }
 
+// TEMP DEBUG: ?novfx=storm,sec,shards,debris,sparks,sphere,ambient,flash
+// disables individual detonation subsystems to isolate rendering artifacts.
+function disabledVfx(): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  const v = new URLSearchParams(window.location.search).get('novfx')
+  const set = new Set(v ? v.split(',') : [])
+  if (set.size > 0) console.info('[hero] novfx active:', [...set].join(','))
+  return set
+}
+
 export function createTeslaCoil(): TeslaCoil {
   const group = new Group()
   const fxTier = detectFxTier()
 
+  // Real-metal spec, tuned for IBL + ACES filmic (not the old NoToneMapping look).
+  // Bare metal gets clearcoat 0 — coated metal reads like plastic under IBL.
   const steelMat = new MeshPhysicalMaterial({
-    color: new Color('#6e7480'),
-    metalness: 0.85,
+    color: new Color('#8a8f98'),
+    metalness: 1.0,
     roughness: 0.45,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.55,
+    clearcoat: 0,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
   const finialMat = new MeshPhysicalMaterial({
-    color: new Color('#3a3d44'),
-    metalness: 0.85,
-    roughness: 0.5,
-    clearcoat: 0.3,
+    color: new Color('#aeb4bd'),
+    metalness: 1.0,
+    roughness: 0.22,
+    clearcoat: 0,
     transparent: true,
     opacity: 1
   })
+  // phenolic/bakelite winding former
   const coreMat = new MeshPhysicalMaterial({
-    color: new Color('#1c1410'),
+    color: new Color('#241a12'),
     metalness: 0.0,
-    roughness: 0.85,
+    roughness: 0.6,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.35,
     transparent: true,
     opacity: 1
   })
+  // magnet wire: copper under a thin lacquer coat
   const copperMat = new MeshPhysicalMaterial({
-    color: new Color('#b46a3a'),
-    metalness: 0.95,
-    roughness: 0.32,
-    clearcoat: 0.4,
+    color: new Color('#d99a6c'),
+    metalness: 1.0,
+    roughness: 0.28,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.2,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
+  // dark bakelite base, glossy but non-metallic
   const baseMat = new MeshPhysicalMaterial({
-    color: new Color('#1a1d23'),
-    metalness: 0.9,
-    roughness: 0.35,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.3,
+    color: new Color('#15171c'),
+    metalness: 0.1,
+    roughness: 0.4,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.25,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0
   })
   const hotRimMat = new MeshBasicMaterial({
-    color: new Color('#fff5e8'),
+    color: HOT_RIM.clone(),
     transparent: true,
     opacity: 0.4,
     depthWrite: false
   })
+  // brushed-aluminum toroid: lighter and smoother than the structural steel
   const torusSteelMat = steelMat.clone()
+  torusSteelMat.color.set('#c9ccd1')
+  torusSteelMat.roughness = 0.38
+  torusSteelMat.anisotropy = 0.6
   const cageSteelMat = steelMat.clone()
   const ringSteelMat = steelMat.clone()
   const legSteelMat = steelMat.clone()
@@ -243,11 +262,13 @@ export function createTeslaCoil(): TeslaCoil {
   legs.instanceMatrix.needsUpdate = true
   group.add(legs)
 
+  const vfxOff = disabledVfx()
+
   const lightning: LightningPool = createLightningPool({
     rim: { center: new Vector3(0, TORUS_Y, 0), radius: TORUS_RIM_RADIUS, y: TORUS_Y },
     reach: { min: 1.8, max: 3.2 }
   })
-  group.add(lightning.group)
+  if (!vfxOff.has('ambient')) group.add(lightning.group)
 
   // ── VFX systems (overload = same bolt language as charge, scaled up — no pale shell sphere)
   const overloadLightning: OverloadLightning = createOverloadLightning({
@@ -260,13 +281,15 @@ export function createTeslaCoil(): TeslaCoil {
     coreRadius: 0.42,
     floorY: FLOOR_Y
   })
-  group.add(overloadLightning.group)
+  if (!vfxOff.has('storm')) group.add(overloadLightning.group)
   const explosionVfx: ExplosionVfx = createExplosionVfx({
     lite: fxTier !== 'full',
-    coreY: COIL_CORE_Y
+    coreY: COIL_CORE_Y,
+    disable: vfxOff
   })
   group.add(explosionVfx.group)
   const screenFlash: ScreenFlash = createScreenFlash()
+  const flashEnabled = !vfxOff.has('flash')
 
   // detonate / reset callbacks
   type DetCb = (time: number) => void
@@ -294,6 +317,24 @@ export function createTeslaCoil(): TeslaCoil {
 
   const setMaterialOpacity = (material: MeshPhysicalMaterial, opacity: number) => {
     material.opacity = clamp01(opacity)
+  }
+
+  // While the coil ruptures, its half-faded dark parts must stop writing
+  // depth — a 40%-opacity toroid chunk would otherwise clip every additive
+  // bolt behind it into hard black cutouts.
+  let coilDepthWrite = true
+  const setCoilDepthWrite = (enabled: boolean) => {
+    if (coilDepthWrite === enabled) return
+    coilDepthWrite = enabled
+    steelMat.depthWrite = enabled
+    torusSteelMat.depthWrite = enabled
+    cageSteelMat.depthWrite = enabled
+    ringSteelMat.depthWrite = enabled
+    legSteelMat.depthWrite = enabled
+    finialMat.depthWrite = enabled
+    coreMat.depthWrite = enabled
+    copperMat.depthWrite = enabled
+    baseMat.depthWrite = enabled
   }
 
   const setPhysicalMaterialEmissive = (
@@ -388,6 +429,7 @@ export function createTeslaCoil(): TeslaCoil {
     cageSteelMat.emissive.setRGB(0, 0, 0)
     ringSteelMat.emissive.setRGB(0, 0, 0)
     legSteelMat.emissive.setRGB(0, 0, 0)
+    finialMat.emissive.setRGB(0, 0, 0)
     copperMat.emissive.setRGB(0, 0, 0)
     baseMat.emissive.setRGB(0, 0, 0)
     steelMat.emissiveIntensity = 0
@@ -395,6 +437,7 @@ export function createTeslaCoil(): TeslaCoil {
     cageSteelMat.emissiveIntensity = 0
     ringSteelMat.emissiveIntensity = 0
     legSteelMat.emissiveIntensity = 0
+    finialMat.emissiveIntensity = 0
     copperMat.emissiveIntensity = 0
     baseMat.emissiveIntensity = 0
     torusAssembly.scale.setScalar(1)
@@ -411,6 +454,7 @@ export function createTeslaCoil(): TeslaCoil {
 
   const restoreCoilNow = () => {
     coilDestroyed = false
+    setCoilDepthWrite(true)
     steelMat.opacity = 1
     torusSteelMat.opacity = 1
     cageSteelMat.opacity = 1
@@ -426,6 +470,7 @@ export function createTeslaCoil(): TeslaCoil {
     cageSteelMat.emissiveIntensity = 0
     ringSteelMat.emissiveIntensity = 0
     legSteelMat.emissiveIntensity = 0
+    finialMat.emissiveIntensity = 0
     copperMat.emissiveIntensity = 0
     baseMat.emissiveIntensity = 0
     torusAssembly.scale.setScalar(1)
@@ -495,6 +540,8 @@ export function createTeslaCoil(): TeslaCoil {
     const exploded = state === 'detonating'
     const detonationAge = exploded ? time - detonationTime : -1
 
+    setCoilDepthWrite(!(exploded && detonationAge >= COIL_RUPTURE_START))
+
     const postFlash = exploded && detonationAge >= WHITE_SCREEN_FLASH_AT
     const sceneDissolved =
       exploded && detonationAge >= WHITE_SCREEN_FLASH_AT + COIL_DISSOLVE_AFTER_FLASH
@@ -503,12 +550,12 @@ export function createTeslaCoil(): TeslaCoil {
     const destructionComplete = exploded && (destructionProgress >= 1 || sceneDissolved)
 
     if (postFlash && !screenFlashFired) {
-      screenFlash.fire(time)
+      if (flashEnabled) screenFlash.fire(time)
       overloadLightning.reset()
       screenFlashFired = true
     }
 
-    currentAccent.copy(scroll.bright > 0.1 ? accentDistral : accentVermillion)
+    currentAccent.copy(scroll.bright > 0.1 ? ACCENT_SURGE : ACCENT_ARC)
     const scrollExplosionEase = smoothstep01(scroll.explosion, 0.06, 0.92)
     const preBurstTension =
       state === 'intact'
@@ -561,21 +608,43 @@ export function createTeslaCoil(): TeslaCoil {
     const detonationFlash =
       exploded ? Math.max(0, 1 - (time - detonationTime) * 1.2) : 0
     if (!coilDestroyed) {
-      const metalHeat = intensity * 0.06 + detonationFlash * 0.5 + mCharge * 0.14
-      setPhysicalMaterialEmissive(steelMat, currentAccent, metalHeat, 1)
-      setPhysicalMaterialEmissive(torusSteelMat, currentAccent, metalHeat * 1.2, 1)
-      setPhysicalMaterialEmissive(cageSteelMat, currentAccent, metalHeat * 1.1, 1)
-      setPhysicalMaterialEmissive(ringSteelMat, currentAccent, metalHeat * 1.15, 1)
-      setPhysicalMaterialEmissive(legSteelMat, currentAccent, metalHeat * 0.85, 1)
+      // Steel: cold induction glow while charging; under the blast it blends
+      // toward physical metal heat — the only sanctioned warmth in the hero.
+      // The surge tracks the FULL overload envelope (~4s), not just the brief
+      // detonation flash — cold dark metal inside a blinding storm reads as
+      // black cutouts.
+      const surge = Math.max(detonationFlash, scroll.overload * 0.8)
+      const induction = intensity * 0.06 + mCharge * 0.14 + scroll.overload * 0.3
+      heatColor(surge * 0.85, tmpHeat)
+      const flashMix = surge * 0.8
+      setPhysicalMaterialEmissive(steelMat, currentAccent, induction, 1)
+      steelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(torusSteelMat, currentAccent, induction * 1.2, 1)
+      torusSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(cageSteelMat, currentAccent, induction * 1.1, 1)
+      cageSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(ringSteelMat, currentAccent, induction * 1.15, 1)
+      ringSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(legSteelMat, currentAccent, induction * 0.85, 1)
+      legSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(finialMat, currentAccent, induction, 1)
+      finialMat.emissive.lerp(tmpHeat, flashMix)
 
-      copperMat.emissive.copy(currentAccent).multiplyScalar(intensity * 0.04 + mCharge * 0.09)
+      // Copper heats Planckian-only (never blue): imperceptible dark red at
+      // idle, climbing to orange-white as charge/overload rises.
+      const copperT = clamp01(
+        intensity * 0.25 + mCharge * 0.35 + detonationFlash + scroll.overload * 0.8
+      )
+      heatColor(copperT, tmpCopperHeat)
+      copperMat.emissive
+        .copy(tmpCopperHeat)
+        .multiplyScalar(copperT * (0.3 + scroll.overload * 0.9 + detonationFlash * 0.6))
       copperMat.emissiveIntensity = 1
 
-      baseMat.emissive.setRGB(
-        intensity * 0.28 + detonationFlash * 0.7 + mCharge * 0.35,
-        intensity * 0.08 + detonationFlash * 0.2 + mCharge * 0.1,
-        intensity * 0.02 + mCharge * 0.04
-      )
+      // Base: cold electronics underglow, catching blast heat at detonation.
+      const baseDrive = clamp01(intensity * 0.6 + mCharge * 0.8)
+      baseMat.emissive.setRGB(baseDrive * 0.05, baseDrive * 0.14, baseDrive * 0.32)
+      baseMat.emissive.lerp(tmpHeat, detonationFlash * 0.7)
       baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
     }
 
@@ -603,8 +672,10 @@ export function createTeslaCoil(): TeslaCoil {
     // group offset shake removed — keep group at origin
     group.position.set(0, 0, 0)
 
-    tmpBoltColor.copy(scroll.bright > 0.1 ? boltCoreDistral : boltCoreIntro)
-    tmpBoltColor.lerp(boltOverloadEdge, scroll.overload * 0.62)
+    // glow tint: blue-violet falloff at idle, bleaching toward white-hot as
+    // the overload rises (the core channel is always white in the shader)
+    tmpBoltColor.copy(BOLT_EDGE)
+    tmpBoltColor.lerp(BOLT_CORE, scroll.overload * 0.62)
     lightning.setColor(tmpBoltColor)
     const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
     const boltIntensity =

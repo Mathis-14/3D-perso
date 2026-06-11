@@ -1,5 +1,6 @@
 import { Color, Group, MathUtils, PointLight, Vector3 } from 'three'
-import { Bolt, type BoltSettings } from '../lightning/Bolt'
+import { RibbonBoltBatch, type RibbonBoltSettings } from '../lightning/RibbonBoltBatch'
+import { ARC_LIGHT, BOLT_CORE, BOLT_EDGE } from '../../palette'
 
 export interface OverloadLightning {
   group: Group
@@ -10,16 +11,16 @@ export interface OverloadLightning {
   dispose: () => void
 }
 
-const boltHot = new Color('#fff2d8')
-const boltEdge = new Color('#ff3d1a')
 const tmp = new Vector3()
+const tmpGlow = new Color()
+const settingsScratch: RibbonBoltSettings = { trunkDisplacement: 1, branchCount: 10, branchLength: 2 }
 
-interface PooledBolt {
-  bolt: Bolt
+interface StormSlot {
   birth: number
   life: number
   source: Vector3
   dest: Vector3
+  strength: number
   kind: 'viewport' | 'rim' | 'core' | 'cage' | 'strike'
 }
 
@@ -36,33 +37,48 @@ export function createOverloadLightning(opts: {
   const group = new Group()
   group.visible = false
 
-  const count = opts.lite ? 64 : 128
+  // Ribbons read far denser than the old 1px lines, so the storm needs fewer
+  // bolts than the 128/64 line version — this is also the main overdraw lever.
+  const count = opts.lite ? 48 : 96
+  const branchSlots = opts.lite ? 5 : 10
+  const branchPoints = opts.lite ? 9 : 17
   const reachMin = opts.lite ? 4.6 : 6.0
   const reachMax = opts.lite ? 10.5 : 18.0
 
-  const light = new PointLight('#ff5b2a', 0, 28, 1.15)
+  const light = new PointLight(ARC_LIGHT, 0, 28, 1.15)
   light.visible = false
   group.add(light)
 
-  const bolts: PooledBolt[] = []
+  const batch = new RibbonBoltBatch({
+    slots: count,
+    trunkPoints: opts.lite ? 33 : 65,
+    branchCount: branchSlots,
+    branchPoints,
+    baseWidth: 0.08,
+    glowColor: BOLT_EDGE
+  })
+  group.add(batch.mesh)
+
+  const slots: StormSlot[] = []
   for (let i = 0; i < count; i += 1) {
-    const bolt = new Bolt(boltHot.clone().lerp(boltEdge, 0.35))
-    group.add(bolt.mesh)
-    const kind: PooledBolt['kind'] =
-      i % 2 === 0 ? 'viewport' : i % 7 === 0 ? 'strike' : i % 5 === 0 ? 'core' : i % 3 === 0 ? 'cage' : 'rim'
-    bolts.push({
-      bolt,
-      birth: -i * 0.02,
+    // ~33% frame-filling edge arcs, the rest spherical — radial burst that
+    // still reaches the whole widescreen frame (was 50% hard-horizontal)
+    const r = i % 12
+    const kind: StormSlot['kind'] =
+      r < 4 ? 'viewport' : r < 7 ? 'rim' : r < 9 ? 'core' : r < 11 ? 'cage' : 'strike'
+    slots.push({
+      birth: 0,
       life: 0.2,
       source: new Vector3(),
       dest: new Vector3(),
+      strength: kind === 'viewport' ? 1 : kind === 'strike' ? 0.9 : 0.78,
       kind
     })
   }
 
   let active = false
   let fireTime = -1
-  let origin = new Vector3()
+  const origin = new Vector3()
   let _shake = 0
 
   const fire: OverloadLightning['fire'] = (o, time) => {
@@ -73,13 +89,16 @@ export function createOverloadLightning(opts: {
     light.visible = true
     light.position.copy(o)
     _shake = 1
-    for (let i = 0; i < bolts.length; i += 1) {
-      const slot = bolts[i]!
-      slot.birth = time - (i % 24) * 0.004
+    settingsFor(1, false, settingsScratch)
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i]!
       slot.life = lifeFor(1)
+      // strike-style envelope: spawn pre-aged to the bell peak so the bolt is
+      // instantly bright and decays from there (the rise would be invisible
+      // at these sub-100ms lives)
+      slot.birth = time - (i % 24) * 0.004 - slot.life * 0.45
       pickEndpoints(slot, 0.92)
-      slot.bolt.regenerate(slot.source, slot.dest, settingsFor(1, false))
-      slot.bolt.setEnvelope(0.5, 1.25)
+      batch.spawnSlot(i, slot.source, slot.dest, settingsScratch, slot.birth, slot.life, 1, slot.strength)
     }
   }
 
@@ -89,8 +108,8 @@ export function createOverloadLightning(opts: {
     light.visible = false
     light.intensity = 0
     _shake = 0
-    for (const slot of bolts) {
-      slot.bolt.setEnvelope(0, 0)
+    for (let i = 0; i < slots.length; i += 1) {
+      batch.clearSlot(i)
     }
   }
 
@@ -100,39 +119,42 @@ export function createOverloadLightning(opts: {
     const elapsed = time - fireTime
     const decay = 1 - MathUtils.smoothstep(elapsed, 3.05, 4.05)
 
-    light.intensity = (reducedMotion ? 8 : 36 + o * 70) * (0.25 + o) * decay
-    light.color.setRGB(1, 0.35 + o * 0.25, 0.08 + o * 0.12)
+    // electric overload: blue-white flood that goes blinding as o -> 1
+    light.intensity = (reducedMotion ? 6 : 22 + o * 42) * (0.25 + o) * decay
+    light.color.setRGB(0.62 + o * 0.28, 0.72 + o * 0.24, 1.0)
 
-    const peakOpacity = reducedMotion ? 0.34 + o * 0.36 : 0.95 + o * 0.85
-    const settings = settingsFor(o, reducedMotion)
+    // ribbons + HDR core are inherently ~4x brighter than the old 1px lines —
+    // these are intensity multipliers for the shader, not line opacities.
+    // long-lived arcs stack: keep peaks low so structure survives the hold.
+    const peakOpacity = reducedMotion ? 0.14 + o * 0.14 : 0.34 + o * 0.28
+    settingsFor(o, reducedMotion, settingsScratch)
 
-    for (const slot of bolts) {
-      if (reducedMotion && o < 0.05) {
-        slot.bolt.setEnvelope(0, 0)
-        continue
-      }
-      const boltColor = boltHot.clone().lerp(boltEdge, 0.35 + o * 0.55)
-      slot.bolt.setColor(boltColor)
+    batch.setTime(time)
+    batch.setGlobalIntensity(reducedMotion && o < 0.05 ? 0 : peakOpacity * decay)
+    // glow bleaches from violet toward white-hot as the overload rises
+    tmpGlow.copy(BOLT_EDGE).lerp(BOLT_CORE, 0.25 + o * 0.55)
+    batch.setGlowColor(tmpGlow)
 
-      const age = time - slot.birth
-      if (age < 0) {
-        slot.bolt.setEnvelope(0, 0)
-        continue
-      }
-      const t = age / slot.life
-      if (t >= 1 && o > 0.02 && decay > 0.03) {
-        slot.birth = time
-        slot.life = lifeFor(o)
-        pickEndpoints(slot, MathUtils.lerp(0.75, 1.08, o))
-        slot.bolt.regenerate(slot.source, slot.dest, settings)
-        slot.bolt.setEnvelope(0.5, peakOpacity * decay)
-      } else if (t >= 0) {
-        const rejitter = 0.1 + o * 0.22
-        if (Math.random() < rejitter) {
+    if (!(reducedMotion && o < 0.05)) {
+      for (let i = 0; i < slots.length; i += 1) {
+        const slot = slots[i]!
+        const age = time - slot.birth
+        if (age < 0) continue
+        const t = age / slot.life
+        if (t >= 1 && o > 0.02 && decay > 0.03) {
+          slot.life = lifeFor(o)
+          // mild pre-age: skip the dark start but keep a visible rise
+          slot.birth = time - slot.life * 0.22
           pickEndpoints(slot, MathUtils.lerp(0.75, 1.08, o))
-          slot.bolt.regenerate(slot.source, slot.dest, settings)
+          batch.spawnSlot(i, slot.source, slot.dest, settingsScratch, slot.birth, slot.life, 1, slot.strength)
+        } else if (t >= 0 && t < 1) {
+          // gentle crawl: with long-lived arcs the shape drifts instead of strobing
+          const rejitter = 0.05 + o * 0.09
+          if (Math.random() < rejitter) {
+            pickEndpoints(slot, MathUtils.lerp(0.75, 1.08, o))
+            batch.rejitterSlot(i, slot.source, slot.dest, settingsScratch, time, slot.strength)
+          }
         }
-        slot.bolt.setEnvelope(MathUtils.clamp(t, 0, 1), peakOpacity * decay)
       }
     }
 
@@ -144,12 +166,10 @@ export function createOverloadLightning(opts: {
   }
 
   const dispose = () => {
-    for (const slot of bolts) {
-      slot.bolt.dispose()
-    }
+    batch.dispose()
   }
 
-  function pickEndpoints(slot: PooledBolt, reachScale: number) {
+  function pickEndpoints(slot: StormSlot, reachScale: number) {
     const rim = opts.rim
     const rMin = reachMin * reachScale
     const rMax = reachMax * reachScale
@@ -226,17 +246,23 @@ export function createOverloadLightning(opts: {
     const len = MathUtils.lerp(rMin, rMax, Math.random())
     out.set(
       source.x + aimX * len,
-      source.y + (Math.random() - 0.5) * 2.8,
+      source.y + (Math.random() - 0.5) * 7.0,
       source.z + aimZ * len
     )
   }
 
   function pickViewportEdge(source: Vector3, side: -1 | 1, out: Vector3) {
-    const x = side * MathUtils.lerp(5.8, 12.5, Math.random())
-    const highArc = Math.random() < 0.68
-    const y = highArc
-      ? MathUtils.lerp(1.0, 4.2, Math.random())
-      : MathUtils.lerp(opts.floorY + 0.2, 1.6, Math.random())
+    // aim at the whole frame border (sides, corners, top) — not just the
+    // horizontal midline. theta sweeps the screen plane around the coil.
+    const biasToSide = Math.random() < 0.55
+    const theta = biasToSide
+      ? (side > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.5
+      : Math.random() * Math.PI * 2
+    const x = Math.cos(theta) * MathUtils.lerp(6.5, 13, Math.random())
+    const y = Math.max(
+      opts.floorY + 0.15,
+      opts.coreY + Math.sin(theta) * MathUtils.lerp(3.2, 7.5, Math.random())
+    )
     const z = source.z + MathUtils.lerp(-1.2, 2.4, Math.random())
     out.set(x, y, z)
   }
@@ -249,19 +275,21 @@ export function createOverloadLightning(opts: {
   return { group, fire, reset, tick, shakeAmount: () => _shake, dispose }
 }
 
-function settingsFor(overload: number, reducedMotion: boolean): BoltSettings {
+function settingsFor(
+  overload: number,
+  reducedMotion: boolean,
+  out: RibbonBoltSettings
+): RibbonBoltSettings {
   const t = MathUtils.clamp(overload, 0, 1)
-  return {
-    trunkPasses: reducedMotion ? 4 : Math.round(MathUtils.lerp(6, 8, t)),
-    trunkDisplacement: MathUtils.lerp(0.65, 1.45, t),
-    branchCount: reducedMotion ? 5 : Math.round(MathUtils.lerp(10, 20, t)),
-    branchLength: MathUtils.lerp(1.4, 3.2, t),
-    branchPasses: reducedMotion ? 3 : 5
-  }
+  out.trunkDisplacement = MathUtils.lerp(0.65, 1.45, t)
+  out.branchCount = reducedMotion ? 5 : Math.round(MathUtils.lerp(6, 10, t))
+  out.branchLength = MathUtils.lerp(1.4, 3.2, t)
+  return out
 }
 
 function lifeFor(overload: number) {
-  return MathUtils.lerp(0.17, 0.075, MathUtils.clamp(overload, 0, 1))
+  // long-lived arcs that crawl across the frame, not sub-100ms strobe flashes
+  return MathUtils.lerp(0.5, 0.26, MathUtils.clamp(overload, 0, 1))
 }
 
 function randomDir(out: Vector3) {

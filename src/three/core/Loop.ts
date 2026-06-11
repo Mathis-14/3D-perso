@@ -43,7 +43,9 @@ function smoothBand(v: number, a: number, b: number) {
 
 const FLASH_PEAK_END = 0.16
 
-const BLOOM_BASE_INTENSITY = 1.6
+const BLOOM_BASE_INTENSITY = 0.9
+// Must stay in sync with `.handoffCover` background (#fffaf5) in
+// ImmersiveLanding.module.css — this clear is what the DOM cover fades over.
 const flashClearColor = new Color('#fffaf5')
 const prevClearColor = new Color()
 
@@ -191,7 +193,7 @@ export function startLoop(
       applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion)
 
       const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
-      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 2.5
+      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 1.3
 
       // chroma: smooth ramp during the breach band + delayed snap pulse (aligned with white flash)
       const explosionVisual = scroll.explosion * (1 - scroll.bright)

@@ -3,6 +3,16 @@
 Instructions for AI agents working in this repo. Nested `AGENTS.md` files in
 `src/three/`, `src/components/`, and `src/app/` add area-specific rules.
 
+## Normative + Living
+
+This file is normative. The current implementation may not satisfy every rule
+yet; new work must move the codebase toward these practices, never imitate
+existing code that violates them.
+
+This is a living document. When an agent learns something durable — an
+architecture decision, constraint, incident, convention, or verified workflow —
+it updates the relevant `AGENTS.md` in the same change.
+
 ## What This Project Is
 
 Personal portfolio with two goals, in order:
@@ -41,6 +51,71 @@ Stack: Next.js 15 App Router, React 19, TypeScript strict
 (`noUncheckedIndexedAccess`), vanilla Three.js 0.170 + `postprocessing`,
 Tailwind CSS v4 via PostCSS, CSS modules for page-specific layering/animation.
 
+## Take a Step Back Before Coding
+
+1. Has this already been built? Grep first.
+2. Does an `AGENTS.md` already encode the answer?
+3. Is this the right layer for the change?
+4. Will this create a monolith?
+5. Is the test value real? A unit test that mocks everything it touches is
+   noise.
+
+A 20-second clarification beats a 2-hour wrong implementation.
+
+## Skills Routing
+
+Invoke these skills when the task matches — do not skip for speed. Only skills
+found in this environment are listed here.
+
+- `iterate-q` — major or ambiguous visual direction, copy/positioning,
+  architecture, project facts, or 3D/showroom changes.
+- `frontend-patterns` and `coding-standards` — React, Next.js, TypeScript,
+  state, component, or performance work.
+- `design-system` — design token work, visual consistency audits,
+  accessibility/design-system reviews, or generic-AI-UI checks.
+- `browser-qa` — any UI or Three.js visual change before handoff.
+- `e2e-testing` — when adding Playwright/browser journeys or formalizing
+  interaction coverage.
+- `tdd-workflow` — testable feature/bug/refactor work; if no runner exists,
+  propose or add an agreed test setup instead of pretending coverage exists.
+- `ai-regression-testing` — AI/LLM behavior, prompts, evals, or model-output
+  regression work.
+- `code-review` and `verification-loop` — pre-handoff review of non-trivial
+  diffs and verification evidence.
+- `security-review` — auth, secrets, user input, API routes, Server Actions,
+  external calls, or sensitive data.
+- `api-design` and `backend-patterns` — future API routes, Server Actions, or
+  backend behavior.
+- `documentation-lookup` — current framework/library API questions for
+  Next.js, React, Three.js, Tailwind, or PostCSS.
+- `openai-docs` — OpenAI product/API questions.
+- `search-first` — introducing libraries, algorithms, or domain logic where
+  an existing tool may be better than custom code.
+- `imagegen` — generated bitmap assets, textures, sprites, mockups, or
+  transparent cutouts. Do not use it for repo-native SVG/CSS/Three assets.
+- `python-best-practices` — only if Python scripts are added later.
+
+There is no `docs/adr` directory in this repo. Do not add ADR routing until an
+ADR home exists and the workflow is agreed.
+
+## Architecture Discipline
+
+`src/app routes/metadata -> src/components interaction + project data -> src/three renderer/stage/VFX -> browser DOM/WebGL`
+
+- Stop rule: if you feel the need to put WebGL lifecycle, browser event
+  orchestration, or mutable Three.js state in `src/app`, stop and rethink the
+  layer before writing code.
+- Monolith tripwires: if a module passes roughly 400 lines, or a function
+  juggles unrelated concerns, split it into a focused sibling module.
+- Business/domain decisions live in typed project data or interaction/state
+  modules, not in CSS, shaders, or route metadata. Future domain errors should
+  be raised in business logic and translated to `notFound`, redirects, or HTTP
+  responses exactly once at the `src/app` boundary.
+- This app has no runtime DB, LLM, or third-party API calls today. Any future
+  external call must be explicitly time-boxed and bounded so one slow
+  dependency cannot hang a request. Never hold transactions, sessions, or
+  mutable work open across an external call.
+
 ## Workflow
 
 - **Question first** for major or ambiguous work: visual direction,
@@ -74,15 +149,47 @@ Tailwind CSS v4 via PostCSS, CSS modules for page-specific layering/animation.
 - Propose positioning/copy changes before editing. Edit external docs (GitHub
   profile README, project READMEs) only when explicitly asked.
 
+## Testing Philosophy
+
+No automated test runner exists today. Do not invent broad test infrastructure
+as a drive-by, but do add or propose focused tests when a change introduces
+meaningful logic.
+
+Think before testing. For the unit under change, answer:
+
+1. What is its contract?
+2. What are the edge cases: empty, single item, duplicate, missing slug,
+   reduced motion, mobile/lite tier, malformed project data?
+3. What are the failure modes: timeout, WebGL/context failure, missing DOM
+   event, invalid route slug, unavailable asset, malformed input?
+4. What invariant must always hold?
+5. What would catch the bug a future refactor is likely to introduce?
+
+If you cannot answer these, you do not understand the code well enough to
+change it.
+
+Coverage is by value, not percentage. High-value paths get a happy path, one
+test per edge case, and one per failure mode. Thin passthroughs get none. Use a
+mutation-test mindset: if flipping `>` to `>=` or deleting a guard clause still
+passes, the tests are weak.
+
+Test mechanics, when a test runner exists: Arrange/Act/Assert with blank lines;
+test names describe behavior, not functions; one behavior per test; mock at the
+boundary (external APIs, time, network, browser APIs), never the unit under
+test or internal helpers; assert observable outcomes, not internal calls.
+
+There are no LLM calls today. If LLM behavior is added later, evals are a
+separate explicitly marked test tier.
+
 ## Commands and Verification
 
 - `npm run dev` — dev server.
 - `npm run typecheck` — `tsc --noEmit`; passes; use as the main gate.
 - `npm run build` — works, but needs network access for `next/font` Google
-  fonts.
-- `npm run lint` — **known issue, not a gate**: `next lint` is deprecated and
-  incompatible with the installed ESLint option shape. Migration to the ESLint
-  CLI is a separate planned task; do not fix it as a drive-by.
+  fonts. Why: the build fetches Google font assets.
+- `npm run lint` — **known issue, not a gate**. Why: `next lint` is deprecated
+  and incompatible with the installed ESLint option shape. Migration to the
+  ESLint CLI is a separate planned task; do not fix it as a drive-by.
 - No test runner exists.
 
 Browser QA for UI/3D work: run `npm run dev`, check at least one desktop and
@@ -91,8 +198,29 @@ screenshots or equivalent evidence. **Verify, don't block**: keep room for
 ambitious visuals, test the tradeoffs, then report what passed, failed, or
 remains a risk. Do not silently strip spectacle to simplify QA.
 
+## Logging
+
+Use structured events with stable `snake_case` event names. For durable
+instrumentation, log DEBUG/start and INFO/completion pairs carrying identifiers
+and `duration_ms`, so a hung step is visible as a start event without its
+matching completion.
+
+Aggregate counts instead of logging in row-level or frame-level loops. Never
+log secrets, tokens, or raw user content. Temporary hero diagnostics such as
+`console.info('[hero] ...')` are acceptable during investigation, but remove or
+name them as structured events before shipping.
+
+## Incident-Derived Rules
+
+When adding a hard-won rule, state the one-line "Why" before the normative
+rule. Example: "Why: `next lint` is currently incompatible with this ESLint
+config. Rule: do not treat `npm run lint` as a gate until the planned migration
+lands."
+
 ## Git
 
-- Conventional Commits: `feat:`, `fix:`, `style(scope):`, `chore:`.
+- Conventional Commit titles: `feat:`, `fix:`, `style(scope):`, `chore:`.
+- Keep commits small and focused on one concern.
+- Do not add `Co-Authored-By` or tool-attribution lines to commit messages.
 - `.gitignore` ignores `.agents/*`, `sources.md`, and plan scratch files —
   shared agent instructions live in these tracked `AGENTS.md` files.

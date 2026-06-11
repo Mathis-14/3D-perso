@@ -24,8 +24,9 @@ export function createScreenFlash(): ScreenFlash {
   const scene = new Scene()
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const geom = new PlaneGeometry(2, 2)
+  // slight cool tint at peak: cold electric flash -> warm bright handoff
   const mat = new MeshBasicMaterial({
-    color: 0xffffff,
+    color: 0xeef4ff,
     transparent: true,
     opacity: 0,
     blending: AdditiveBlending,

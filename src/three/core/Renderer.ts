@@ -11,6 +11,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   })
 
   renderer.outputColorSpace = SRGBColorSpace
+  // Tone mapping happens in the composer (ToneMappingEffect/ACES). Keep the
+  // renderer at NoToneMapping or the curve would be applied twice.
   renderer.toneMapping = NoToneMapping
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8))
 
