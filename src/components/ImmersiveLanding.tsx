@@ -31,6 +31,10 @@ export function ImmersiveLanding() {
   const transitionStateRef = useRef<TransitionState>('idle')
   const detonateReqSent = useRef(false)
   const detonationTimeoutRef = useRef<number | null>(null)
+  const fallbackHandoffActive = useRef(false)
+  const fallbackCoverRafOne = useRef<number | null>(null)
+  const fallbackCoverRafTwo = useRef<number | null>(null)
+  const fallbackCompleteTimer = useRef<number | null>(null)
   const brightStageRef = useRef<HTMLDivElement | null>(null)
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
@@ -58,26 +62,54 @@ export function ImmersiveLanding() {
     detonationTimeoutRef.current = null
   }, [])
 
+  const clearFallbackHandoff = useCallback(() => {
+    if (fallbackCoverRafOne.current !== null) window.cancelAnimationFrame(fallbackCoverRafOne.current)
+    if (fallbackCoverRafTwo.current !== null) window.cancelAnimationFrame(fallbackCoverRafTwo.current)
+    if (fallbackCompleteTimer.current !== null) window.clearTimeout(fallbackCompleteTimer.current)
+    fallbackCoverRafOne.current = null
+    fallbackCoverRafTwo.current = null
+    fallbackCompleteTimer.current = null
+    fallbackHandoffActive.current = false
+  }, [])
+
   const failOpenToProjects = useCallback((reason: HeroFallbackReason) => {
-    if (transitionComplete.current) return
+    if (transitionComplete.current || fallbackHandoffActive.current) return
     const startedAt = window.performance.now()
 
     console.debug('hero_fallback_start', { reason })
     clearDetonationTimeout()
-    transitionComplete.current = true
+    clearFallbackHandoff()
+    fallbackHandoffActive.current = true
     detonateReqSent.current = true
-    transitionStateRef.current = 'complete'
+    transitionStateRef.current = 'revealing'
     setChargeClicks(CHARGE_CLICKS_MAX)
-    setIntroKilledByFlash(true)
+    setIntroKilledByFlash(false)
     setUiCoveringIntro(true)
-    setHandoffCoverPhase('idle')
-    setTransitionState('complete')
+    setHandoffCoverPhase('holding')
+    setTransitionState('revealing')
     window.scrollTo({ top: 0, behavior: 'auto' })
-    console.info('hero_fallback_complete', {
-      reason,
-      duration_ms: Math.round(window.performance.now() - startedAt)
+
+    fallbackCoverRafOne.current = window.requestAnimationFrame(() => {
+      fallbackCoverRafOne.current = null
+      fallbackCoverRafTwo.current = window.requestAnimationFrame(() => {
+        fallbackCoverRafTwo.current = null
+        setIntroKilledByFlash(true)
+        setHandoffCoverPhase('fading')
+        fallbackCompleteTimer.current = window.setTimeout(() => {
+          fallbackCompleteTimer.current = null
+          fallbackHandoffActive.current = false
+          transitionComplete.current = true
+          transitionStateRef.current = 'complete'
+          setTransitionState('complete')
+          setHandoffCoverPhase('idle')
+          console.info('hero_fallback_complete', {
+            reason,
+            duration_ms: Math.round(window.performance.now() - startedAt)
+          })
+        }, HANDOFF_COVER_FADE_MS)
+      })
     })
-  }, [clearDetonationTimeout])
+  }, [clearDetonationTimeout, clearFallbackHandoff])
 
   const applyCharge = useCallback(() => {
     if (detonationActive || detonateReqSent.current) return
@@ -201,7 +233,7 @@ export function ImmersiveLanding() {
     }
 
     const onDetonated = () => {
-      if (transitionComplete.current) return
+      if (transitionComplete.current || fallbackHandoffActive.current) return
       clearDetonationTimeout()
       clearTimeline()
       transitionComplete.current = false
@@ -216,10 +248,12 @@ export function ImmersiveLanding() {
     }
 
     const onHandoffReady = () => {
+      if (fallbackHandoffActive.current) return
       if (transitionStateRef.current === 'detonating') startReveal()
     }
 
     const onFlashCovering = () => {
+      if (fallbackHandoffActive.current) return
       if (revealTimer !== null) {
         window.clearTimeout(revealTimer)
         revealTimer = null
@@ -229,6 +263,7 @@ export function ImmersiveLanding() {
     }
 
     const onIntroKilledByFlash = () => {
+      if (fallbackHandoffActive.current) return
       if (revealTimer !== null) {
         window.clearTimeout(revealTimer)
         revealTimer = null
@@ -247,12 +282,13 @@ export function ImmersiveLanding() {
     return () => {
       clearTimeline()
       clearDetonationTimeout()
+      clearFallbackHandoff()
       window.removeEventListener('hero:detonated', onDetonated)
       window.removeEventListener('hero:handoff-ready', onHandoffReady)
       window.removeEventListener('hero:flash-covering', onFlashCovering)
       window.removeEventListener('hero:intro-killed-by-flash', onIntroKilledByFlash)
     }
-  }, [clearDetonationTimeout])
+  }, [clearDetonationTimeout, clearFallbackHandoff])
 
   useEffect(() => {
     if (!uiInteractive) return
