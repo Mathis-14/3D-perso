@@ -41,10 +41,18 @@ export const BAND_RADIUS = 0.84
 export const BAND_TUBE_R = 0.022
 export const BAND_Y_OFFSETS = [-0.18, 0, 0.18] as const
 
-export const RING_COUNT = 6
-export const RING_COUNT_LITE = 4
-export const RING_OUTER_R = 0.4
-export const RING_TUBE_R = 0.024
+export const RING_OUTER_R = 0.44
+export const BAND_INNER_R = 0.402
+export const BAND_CU_THICKNESS = 0.02
+export const BAND_GAP_HEIGHT = 0.018
+export const BAND_GAP_INNER_R = 0.396
+export const BAND_GAP_OUTER_R = 0.446
+export const BAND_SEGMENTS = 64
+export const BAND_SEGMENTS_LITE = 48
+export const RIVET_RADIUS = 0.004
+export const RIVETS_PER_BAND = 4
+export const RIVET_Y_OFFSET = 0.006
+export const LITE_BAND_INDICES = [0, 2, 4, 5] as const
 export const SECONDARY_RING_Y = [
   -0.245, -0.101, 0.043, 0.187, 0.331, 0.475
 ] as const
@@ -73,15 +81,6 @@ export const FINIAL_VISIBLE = false
 export const COPPER_HEAT_SIGNAL_TARGET = 0.15
 export const COPPER_HEAT_INTENSITY_WEIGHT = 0.2
 export const COPPER_HEAT_CHARGE_WEIGHT = 0.4
-
-export const WINDING_PRESET = {
-  height: COIL_HEIGHT - 0.06,
-  radius: 0.435,
-  turns: 120,
-  samplesPerTurn: 8,
-  tubeRadius: 0.012,
-  radialSegments: 6
-} as const
 
 export const SECONDARY_RING_ANCHORS: readonly SecondaryRingAnchor[] =
   SECONDARY_RING_Y.map((y) => ({ y, radius: RING_OUTER_R }))
