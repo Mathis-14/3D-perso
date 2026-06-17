@@ -5,6 +5,7 @@ import { createRenderer } from './core/Renderer'
 import { createResizeHandler } from './core/Resize'
 import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
+import { mountArcQA } from './scenes/lightning/arcQA'
 
 export function createHeroExperience(canvas: HTMLCanvasElement) {
   let renderer: ReturnType<typeof createRenderer> | undefined
@@ -32,6 +33,7 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
     pointer = createPointerState(canvas)
     stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
     loop = startLoop(renderer, camera, composer, stage, pointer)
+    if (process.env.NODE_ENV === 'development') mountArcQA()
   } catch (error) {
     dispose()
     throw error
