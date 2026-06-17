@@ -24,6 +24,7 @@ import {
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
+import { createOverloadSmoke, type OverloadSmoke } from './coil/OverloadSmoke'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
 import { createSecondaryBandRings } from './coil/createSecondaryBandRings'
@@ -202,6 +203,8 @@ export function createTeslaCoil(): TeslaCoil {
     disable: vfxOff
   })
   group.add(explosionVfx.group)
+  const overloadSmoke: OverloadSmoke = createOverloadSmoke({ lite: fxTier !== 'full' })
+  if (!vfxOff.has('smoke')) group.add(overloadSmoke.group)
   const screenFlash: ScreenFlash = createScreenFlash()
   const flashEnabled = !vfxOff.has('flash')
 
@@ -260,6 +263,7 @@ export function createTeslaCoil(): TeslaCoil {
     const origin = new Vector3(0, COIL_CORE_Y, 0)
     overloadLightning.fire(origin, time)
     explosionVfx.fire(origin, time)
+    overloadSmoke.fire(origin)
 
     for (const cb of detonateListeners) cb(time)
   }
@@ -269,6 +273,7 @@ export function createTeslaCoil(): TeslaCoil {
     group.visible = true
     overloadLightning.reset()
     explosionVfx.reset()
+    overloadSmoke.reset()
     screenFlash.reset()
     screenFlashFired = false
     restoreCoilNow()
@@ -284,6 +289,7 @@ export function createTeslaCoil(): TeslaCoil {
     screenFlashFired = true
     destroyCoilNow()
     explosionVfx.reset()
+    overloadSmoke.reset()
     screenFlash.reset()
     group.visible = false
   }
@@ -309,6 +315,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning,
     overloadLightning,
     explosionVfx,
+    overloadSmoke,
     screenFlash,
     boltAnchors,
     poolSlotCount,
@@ -358,6 +365,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning.dispose()
     overloadLightning.dispose()
     explosionVfx.dispose()
+    overloadSmoke.dispose()
     screenFlash.dispose()
     pedestal.dispose()
     railing.dispose()
