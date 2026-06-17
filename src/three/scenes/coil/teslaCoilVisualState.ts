@@ -1,6 +1,7 @@
 import { Color, Group, MeshBasicMaterial, MeshPhysicalMaterial } from 'three'
 import type { LightningPool } from '../lightning/LightningPool'
 import type { OverloadLightning } from './OverloadLightning'
+import type { StrikeEventBuffer } from './StrikeEventBuffer'
 import type { CoilPedestal } from './createCoilPedestal'
 import {
   COIL_DESTRUCTION_END,
@@ -23,6 +24,7 @@ export interface CoilVisualDeps {
   copperMat: MeshPhysicalMaterial
   hotRimMat: MeshBasicMaterial
   overloadLightning: OverloadLightning
+  strikeEventBuffer: StrikeEventBuffer
   lightning: LightningPool
   boltAnchors: Parameters<LightningPool['tick']>[2]['anchors']
 }
@@ -51,6 +53,7 @@ export function createCoilVisualController(deps: CoilVisualDeps): CoilVisualCont
     copperMat,
     hotRimMat,
     overloadLightning,
+    strikeEventBuffer,
     lightning,
     boltAnchors
   } = deps
@@ -126,6 +129,7 @@ export function createCoilVisualController(deps: CoilVisualDeps): CoilVisualCont
     railingGroup.rotation.set(0, 0, 0)
     coreGroup.rotation.set(0, 0, 0)
     overloadLightning.reset()
+    strikeEventBuffer.reset()
     lightning.tick(
       0,
       {
