@@ -1,7 +1,12 @@
 import { Color, MathUtils, type WebGLRenderer } from 'three'
 import type { PerspectiveCamera } from 'three'
 import type { ComposerHandles } from './Composer'
-import { applyCameraShake, updateCamera } from './Camera'
+import {
+  applyCameraShake,
+  computeCameraShakeMultiplier,
+  updateCamera,
+  type CameraScroll
+} from './Camera'
 import type { PointerState } from '../interactions'
 import type { Stage } from '../scenes/Stage'
 import {
@@ -151,7 +156,11 @@ export function startLoop(
     const sinceDetonation = detonationTime < 0 ? -1 : time - detonationTime
     const detonation = detonationProgress(sinceDetonation, reducedMotion)
     const bright = detonation.bright
-    const cta = bright > 0.98 ? smoothBand(window.scrollY, 120, 520) : 0
+    const cta = reducedMotion
+      ? 0
+      : bright > 0.98
+        ? smoothBand(window.scrollY, 120, 520)
+        : 0
     const signal = smoothBand(manualCharge, 0.02, 0.48)
     const explosion = smoothBand(manualCharge, 0.62, 1)
     const scroll: ScrollState = {
@@ -189,8 +198,23 @@ export function startLoop(
       pointer.current.lerp(pointer.target, 0.06)
 
       stage.tick(time, scroll, pointer, reducedMotion)
-      updateCamera(camera, pointer, scroll)
-      applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion)
+
+      const viewport = {
+        width: renderer.domElement.clientWidth,
+        height: renderer.domElement.clientHeight
+      }
+      const cameraScroll: CameraScroll = {
+        signal,
+        explosion,
+        bright,
+        cta,
+        overload: scroll.overload,
+        sinceDetonation,
+        manualCharge: scroll.manualCharge
+      }
+      const shakeMult = computeCameraShakeMultiplier(cameraScroll, reducedMotion, viewport)
+      updateCamera(camera, pointer, cameraScroll, reducedMotion, viewport)
+      applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion, shakeMult)
 
       const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
       composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 1.3
