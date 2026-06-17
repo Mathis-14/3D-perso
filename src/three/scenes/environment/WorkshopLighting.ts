@@ -31,17 +31,15 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     lights.push(centerWindow)
   }
 
-  const tick: WorkshopLighting['tick'] = (time, _scroll, reducedMotion) => {
-    if (tier === 'lite' || reducedMotion) {
-      for (const light of lights) {
-        light.intensity = tier === 'full' ? 0.35 : 0.2
-      }
-      return
-    }
+  const baseIntensity = tier === 'full' ? 0.35 : 0.2
 
-    const flicker = 0.92 + 0.08 * Math.sin(time * 1.7)
+  const tick: WorkshopLighting['tick'] = (time, scroll, reducedMotion) => {
+    const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
+    const flicker = reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 1.7)
+    const intensity = baseIntensity * (0.6 + windowBoost * 0.4) * flicker
+
     for (const light of lights) {
-      light.intensity = 0.35 * flicker
+      light.intensity = intensity
     }
   }
 

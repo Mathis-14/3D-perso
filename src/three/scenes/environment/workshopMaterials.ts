@@ -1,5 +1,7 @@
-import { MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
+import { MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial } from 'three'
 import { WINDOW_LIGHT, WORKSHOP_STONE, WORKSHOP_WOOD } from '../../palette'
+import type { SceneTier } from './detectSceneTier'
+import { PLATFORM_CLEAR_RADIUS } from './stageConstants'
 
 export function createWoodWallMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
@@ -17,14 +19,61 @@ export function createMullionMaterial(): MeshStandardMaterial {
   })
 }
 
+export function createWindowFrameMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: WORKSHOP_WOOD,
+    roughness: 0.9,
+    metalness: 0.02
+  })
+}
+
 export function createWindowEmissiveMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: WINDOW_LIGHT,
     emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.85,
+    emissiveIntensity: 0.22,
     roughness: 0.35,
     metalness: 0,
     transparent: true,
-    opacity: 0.95
+    opacity: 0.88
+  })
+}
+
+export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | ShaderMaterial {
+  if (tier === 'lite') {
+    return new MeshStandardMaterial({
+      color: WORKSHOP_STONE,
+      roughness: 0.95,
+      metalness: 0.02
+    })
+  }
+
+  return new ShaderMaterial({
+    uniforms: {
+      uPlatformRadius: { value: PLATFORM_CLEAR_RADIUS }
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorldPos = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec3 vWorldPos;
+      uniform float uPlatformRadius;
+
+      void main() {
+        float dist = length(vWorldPos.xz);
+        float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.4, dist);
+        vec3 wood = vec3(0.10, 0.08, 0.06);
+        vec3 stone = vec3(0.16, 0.15, 0.13);
+        float grain = 0.04 * sin(vWorldPos.x * 12.0) * sin(vWorldPos.z * 9.0);
+        vec3 base = mix(wood + grain, stone, platformMask * 0.65);
+        gl_FragColor = vec4(base, 1.0);
+      }
+    `
   })
 }

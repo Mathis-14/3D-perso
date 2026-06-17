@@ -1,12 +1,12 @@
 import {
   BoxGeometry,
   Group,
-  InstancedMesh,
-  Matrix4,
   Mesh,
+  MeshPhysicalMaterial,
   PlaneGeometry,
   type Material
 } from 'three'
+import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
 import {
   BACK_WALL_Z,
@@ -21,15 +21,16 @@ import {
 import {
   createMullionMaterial,
   createWindowEmissiveMaterial,
+  createWindowFrameMaterial,
   createWoodWallMaterial
 } from './workshopMaterials'
 
 export interface WorkshopShell {
   group: Group
+  windowMaterials: MeshPhysicalMaterial[]
+  tickWindowIntensity: (time: number, scroll: ScrollState, reducedMotion: boolean) => void
   dispose: () => void
 }
-
-const tmpMatrix = new Matrix4()
 
 function trackDispose(
   geometries: Set<{ dispose: () => void }>,
@@ -41,14 +42,52 @@ function trackDispose(
   materials.add(material)
 }
 
+function addFramedWindow(
+  group: Group,
+  geometries: Set<{ dispose: () => void }>,
+  materials: Set<Material>,
+  windowMaterials: MeshPhysicalMaterial[],
+  x: number,
+  width: number,
+  height: number
+) {
+  const frameMaterial = createWindowFrameMaterial()
+  const windowMaterial = createWindowEmissiveMaterial()
+  windowMaterials.push(windowMaterial)
+
+  const frameGeometry = new BoxGeometry(width + 0.24, height + 0.24, 0.06)
+  const frame = new Mesh(frameGeometry, frameMaterial)
+  frame.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.04)
+  group.add(frame)
+  trackDispose(geometries, materials, frameGeometry, frameMaterial)
+
+  const paneGeometry = new PlaneGeometry(width * 0.92, height * 0.92)
+  const pane = new Mesh(paneGeometry, windowMaterial)
+  pane.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.02)
+  group.add(pane)
+  trackDispose(geometries, materials, paneGeometry, windowMaterial)
+
+  const mullionMaterial = createMullionMaterial()
+  const hMullionGeometry = new BoxGeometry(width * 0.92, 0.08, 0.12)
+  const hMullion = new Mesh(hMullionGeometry, mullionMaterial)
+  hMullion.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.06)
+  group.add(hMullion)
+  trackDispose(geometries, materials, hMullionGeometry, mullionMaterial)
+
+  const vMullionGeometry = new BoxGeometry(0.08, height * 0.92, 0.12)
+  const vMullion = new Mesh(vMullionGeometry, mullionMaterial)
+  vMullion.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.06)
+  group.add(vMullion)
+  trackDispose(geometries, materials, vMullionGeometry, mullionMaterial)
+}
+
 export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const group = new Group()
   const woodMaterial = createWoodWallMaterial()
-  const windowMaterial = createWindowEmissiveMaterial()
   const geometries = new Set<{ dispose: () => void }>()
   const materials = new Set<Material>()
+  const windowMaterials: MeshPhysicalMaterial[] = []
 
-  // Back wall — dark wood plane spanning the room width.
   const backWallGeometry = new PlaneGeometry(ROOM_WIDTH, ROOM_HEIGHT)
   const backWall = new Mesh(backWallGeometry, woodMaterial)
   backWall.position.set(0, ROOM_HEIGHT / 2 - 1.2, BACK_WALL_Z)
@@ -70,41 +109,25 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     group.add(rightWall)
     trackDispose(geometries, materials, rightWallGeometry, woodMaterial)
 
-    const windowGeometry = new PlaneGeometry(WINDOW_WIDTH, WINDOW_HEIGHT)
-    const windowOffsets = [-4.2, 4.2]
-
-    for (const x of windowOffsets) {
-      const windowMesh = new Mesh(windowGeometry, windowMaterial)
-      windowMesh.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.02)
-      group.add(windowMesh)
+    for (const x of [-4.2, 4.2]) {
+      addFramedWindow(group, geometries, materials, windowMaterials, x, WINDOW_WIDTH, WINDOW_HEIGHT)
     }
-    trackDispose(geometries, materials, windowGeometry, windowMaterial)
-
-    const mullionMaterial = createMullionMaterial()
-    const mullionGeometry = new BoxGeometry(0.08, WINDOW_HEIGHT + 0.2, 0.12)
-    const mullionCount = 6
-    const mullions = new InstancedMesh(mullionGeometry, mullionMaterial, mullionCount)
-
-    let index = 0
-    for (const x of windowOffsets) {
-      for (let i = -1; i <= 1; i += 2) {
-        tmpMatrix.makeTranslation(x + i * (WINDOW_WIDTH * 0.28), WINDOW_Y, BACK_WALL_Z + 0.06)
-        mullions.setMatrixAt(index, tmpMatrix)
-        index += 1
-      }
-      tmpMatrix.makeTranslation(x, WINDOW_Y, BACK_WALL_Z + 0.06)
-      mullions.setMatrixAt(index, tmpMatrix)
-      index += 1
-    }
-    mullions.instanceMatrix.needsUpdate = true
-    group.add(mullions)
-    trackDispose(geometries, materials, mullionGeometry, mullionMaterial)
   } else {
-    const windowGeometry = new PlaneGeometry(WINDOW_WIDTH * 1.15, WINDOW_HEIGHT)
-    const windowMesh = new Mesh(windowGeometry, windowMaterial)
-    windowMesh.position.set(0, WINDOW_Y, BACK_WALL_Z + 0.02)
-    group.add(windowMesh)
-    trackDispose(geometries, materials, windowGeometry, windowMaterial)
+    const liteWidth = WINDOW_WIDTH * 1.15
+    addFramedWindow(group, geometries, materials, windowMaterials, 0, liteWidth, WINDOW_HEIGHT)
+  }
+
+  const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
+    const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
+    const base = tier === 'full' ? 0.22 : 0.15
+    const target = base + windowBoost * 0.55
+    const intensity = reducedMotion
+      ? target
+      : target * (0.92 + 0.08 * Math.sin(time * 1.7))
+
+    for (const material of windowMaterials) {
+      material.emissiveIntensity = intensity
+    }
   }
 
   const dispose = () => {
@@ -112,5 +135,5 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     for (const material of materials) material.dispose()
   }
 
-  return { group, dispose }
+  return { group, windowMaterials, tickWindowIntensity, dispose }
 }
