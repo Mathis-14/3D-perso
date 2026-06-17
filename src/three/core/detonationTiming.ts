@@ -10,6 +10,8 @@ export const BRIGHT_RAMP_END = 5.05
 /** Effective full-screen sphere coverage; the hard DOM handoff begins here. */
 export const SPHERE_EFFECTIVE_COVERAGE_AT = 4.07
 export const UI_HANDOFF_AT = 4.9
+/** Electrostatic papers fully faded (step-06 atmosphere cutoff). */
+export const PAPERS_FADE_END = 4.2
 
 export const REDUCED_OVERLOAD_END = 0.72
 export const REDUCED_BRIGHT_START = 0.55

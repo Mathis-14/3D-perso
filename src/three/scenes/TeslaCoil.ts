@@ -24,6 +24,7 @@ import {
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
+import { createElectrostaticPapers, type ElectrostaticPapers } from './coil/ElectrostaticPapers'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
 import { createSecondaryBandRings } from './coil/createSecondaryBandRings'
@@ -202,6 +203,11 @@ export function createTeslaCoil(): TeslaCoil {
     disable: vfxOff
   })
   group.add(explosionVfx.group)
+  const electrostaticPapers: ElectrostaticPapers | null =
+    fxTier === 'full' && !vfxOff.has('papers')
+      ? createElectrostaticPapers({ coreY: COIL_CORE_Y })
+      : null
+  if (electrostaticPapers) group.add(electrostaticPapers.group)
   const screenFlash: ScreenFlash = createScreenFlash()
   const flashEnabled = !vfxOff.has('flash')
 
@@ -260,6 +266,7 @@ export function createTeslaCoil(): TeslaCoil {
     const origin = new Vector3(0, COIL_CORE_Y, 0)
     overloadLightning.fire(origin, time)
     explosionVfx.fire(origin, time)
+    electrostaticPapers?.fire(origin, time)
 
     for (const cb of detonateListeners) cb(time)
   }
@@ -269,6 +276,7 @@ export function createTeslaCoil(): TeslaCoil {
     group.visible = true
     overloadLightning.reset()
     explosionVfx.reset()
+    electrostaticPapers?.reset()
     screenFlash.reset()
     screenFlashFired = false
     restoreCoilNow()
@@ -284,6 +292,7 @@ export function createTeslaCoil(): TeslaCoil {
     screenFlashFired = true
     destroyCoilNow()
     explosionVfx.reset()
+    electrostaticPapers?.reset()
     screenFlash.reset()
     group.visible = false
   }
@@ -309,6 +318,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning,
     overloadLightning,
     explosionVfx,
+    electrostaticPapers,
     screenFlash,
     boltAnchors,
     poolSlotCount,
@@ -358,6 +368,7 @@ export function createTeslaCoil(): TeslaCoil {
     lightning.dispose()
     overloadLightning.dispose()
     explosionVfx.dispose()
+    electrostaticPapers?.dispose()
     screenFlash.dispose()
     pedestal.dispose()
     railing.dispose()

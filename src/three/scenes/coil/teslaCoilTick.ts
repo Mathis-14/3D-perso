@@ -10,6 +10,7 @@ import {
 import type { ScreenFlash } from './ScreenFlash'
 import type { OverloadLightning } from './OverloadLightning'
 import type { ExplosionVfx } from './ExplosionVfx'
+import type { ElectrostaticPapers } from './ElectrostaticPapers'
 import type { CoilPedestal } from './createCoilPedestal'
 import type { CoilVisualController } from './teslaCoilVisualState'
 import {
@@ -44,6 +45,7 @@ export interface TeslaCoilTickDeps {
   lightning: LightningPool
   overloadLightning: OverloadLightning
   explosionVfx: ExplosionVfx
+  electrostaticPapers: ElectrostaticPapers | null
   screenFlash: ScreenFlash
   boltAnchors: Parameters<LightningPool['tick']>[2]['anchors']
   poolSlotCount: number
@@ -94,6 +96,7 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       lightning,
       overloadLightning,
       explosionVfx,
+      electrostaticPapers,
       screenFlash,
       boltAnchors,
       poolSlotCount,
@@ -287,6 +290,15 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       overloadPickCtx
     )
     explosionVfx.tick(
+      time,
+      dt,
+      detonationAge,
+      scroll.overload,
+      scroll.bright,
+      sceneDissolved,
+      reducedMotion
+    )
+    electrostaticPapers?.tick(
       time,
       dt,
       detonationAge,
