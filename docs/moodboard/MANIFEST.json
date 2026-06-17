@@ -1,0 +1,197 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-06-17",
+  "source_wip_dir": "public/new_gen/",
+  "program": "moodboard-alignment",
+  "frames": [
+    {
+      "id": "step-01",
+      "file": "v1/step-01-intro-idle.jpg",
+      "legacy_source": "generated-image-1.jpg",
+      "legacy_source_sha256": "3663d8db4b71801bcdb08da11aa962d8516366fd79aece80580e6aaaf6d1b3e5",
+      "sha256": "b171c9412b9cbd57beee4055167b0618709e0e6c4173ae8d49797cac4465b497",
+      "hero_phase": "intro",
+      "charge_band": [0, 0],
+      "clicks": [0, 0],
+      "detonation_age_s": null,
+      "plan_tickets": [
+        "discrepancy-#1-workshop-env",
+        "discrepancy-#2-coil-geometry",
+        "discrepancy-#6-camera"
+      ],
+      "acceptance": {
+        "composition": "Coil centered ~38–48% frame height; workshop volume readable (back wall + window glow) or void fallback; no arcs",
+        "geometry": "Platform seated at FLOOR_Y=-0.85; brass/copper torus read (Phase 1 materials minimum); no finial spike",
+        "color": "Dormant cool blue identity; no overload violet; wood/stone floor dominates over neon grid at idle",
+        "camera": "Void: pos (0,1.00,7.20) FOV 36; Workshop: (0,1.15,8.50) FOV 42; torus crown 55–63% from top",
+        "vfx": "LightningPool invisible; grid/ring pulse minimal",
+        "dom": "Hero copy + charge orb legible; coil not in bottom 18%"
+      }
+    },
+    {
+      "id": "step-02",
+      "file": "v1/step-02-signal-arcs.jpg",
+      "legacy_source": "generated-image-2.jpg",
+      "legacy_source_sha256": "5e7440894569fe1bdf85daf1e26e699913c4c02742c78b7e481a2305f5cb0b80",
+      "sha256": "c94a682a8f154dd85bf82beb9886e8a5e09b34cadff313d0c492ab46e7400213",
+      "hero_phase": "signal",
+      "charge_band": [0.08, 0.42],
+      "clicks": [1, 5],
+      "detonation_age_s": null,
+      "plan_tickets": [
+        "discrepancy-#3-electrical-color",
+        "discrepancy-#4-arc-targeting"
+      ],
+      "acceptance": {
+        "composition": "2–4 arcs: torus rim → mid copper column (downward trunks, not horizontal fans)",
+        "geometry": "Secondary reads as bands or warm helix (Phase 2 overlay acceptable)",
+        "color": "BOLT_EDGE #7ec4ff; copperT≈0.15 Planckian on winding only; no violet bolts",
+        "camera": "Z 7.20→6.40 lerp; coil ~50–54% height at click 3",
+        "vfx": "LightningPool 2–4 slots; downwardColumn 85% / cageSnap 15%",
+        "dom": "Signal phase UI; arcs behind copy safe zone"
+      }
+    },
+    {
+      "id": "step-03",
+      "file": "v1/step-03-reveal-railing.jpg",
+      "legacy_source": "generated-image-3.jpg",
+      "legacy_source_sha256": "6768ef0025c18476d244cb35c02d7e6f97461abbfc863daa5e4c95a014c77ebb",
+      "sha256": "eb8a72c202fd60a7464bbb3adf36296d0206582fe6c73af67825eea144058e76",
+      "hero_phase": "reveal",
+      "charge_band": [0.50, 0.75],
+      "clicks": [6, 9],
+      "detonation_age_s": null,
+      "plan_tickets": [
+        "discrepancy-#4-arc-targeting",
+        "discrepancy-#2-coil-railing"
+      ],
+      "acceptance": {
+        "composition": "Arcs snap torus → railing/cage at R=0.58 (fallback) or R=1.0 (post-railing PR); ≤1 short outward teaser",
+        "geometry": "Low safety railing visible (12 posts + rail) replacing cage silhouette",
+        "color": "colorT = mCharge×0.12; blue-white core tint begins",
+        "camera": "Click 6 anchor (0,1.05,6.40) FOV 37; coil 52–56%",
+        "vfx": "5–7 pool slots; cageSnap 45%; exact snap endpoints on bars/rings",
+        "dom": "Reveal phase; cage/rail within horizontal gutters"
+      }
+    },
+    {
+      "id": "step-04",
+      "file": "v1/step-04-explosion-smoke.jpg",
+      "legacy_source": "generated-image-4.jpg",
+      "legacy_source_sha256": "bf83c9251a52937930d16a0d3566a9f62aae3006b0ad6d9c40c89a07143eca25",
+      "sha256": "f5635191e348355a3cdd4d743f5515dd3ec02bcdaa04ac0fe3f0730e87f0a8d9",
+      "hero_phase": "explosion",
+      "charge_band": [0.83, 1.0],
+      "clicks": [10, 12],
+      "detonation_age_s": [0, 1.35],
+      "plan_tickets": [
+        "discrepancy-#4-arc-targeting",
+        "discrepancy-#5-atmosphere",
+        "discrepancy-#3-electrical-color"
+      ],
+      "acceptance": {
+        "composition": "Dense arcs + smoke onset; orange floor sparks at FLOOR_Y=-0.85 (localized, not ambient wash)",
+        "geometry": "Coil intact; railing strike proxy active",
+        "color": "Peak compare at sinceDet≈2.5s: cyan-blue→white arcs; 2+ orange pools at floor; ACCENT_OVERLOAD #e4f2ff ice (not #8d7bff)",
+        "camera": "Kickback Z≈6.85 at click 12; shake mult 0.85; detonation pull-back +0.25Z at t=0",
+        "vfx": "8–10 pool slots; smoke post-detonation ramp from COIL_RUPTURE_START; strike batch orange separate",
+        "dom": "Detonation imminent readable; pre-burst shake visible"
+      }
+    },
+    {
+      "id": "step-05",
+      "file": "v1/step-05-overload-peak.jpg",
+      "legacy_source": "generated-image-5.jpg",
+      "legacy_source_sha256": "6a72215fd345276e3b2617bf4cf99ebf302842c242dbc29b8661274f843bb7a1",
+      "sha256": "6862e5826b9b4f04e48b7a9a37cf39f266a4ce6bf5e1409597ed6fc856ccc3cb",
+      "hero_phase": "overload",
+      "charge_band": null,
+      "clicks": [12],
+      "detonation_age_s": [0.32, 3.05],
+      "plan_tickets": [
+        "discrepancy-#3-orange-strikes",
+        "discrepancy-#5-smoke-sparks",
+        "discrepancy-#4-omnidirectional"
+      ],
+      "acceptance": {
+        "composition": "Omnidirectional storm: viewport + viewportUp + column + perimeter; thick layered smoke",
+        "geometry": "Rupture begins 0.75s (top breaks first); coil silhouette arcs remain through decay",
+        "color": "Bloom ~2.2–2.4; floor breathe cool white (#b8e8ff→#e4f2ff); strike PointLights #ff9a40 on lite skip",
+        "camera": "Overload hold (0,1.03,6.90) FOV 38→40; shake mult 1.0→0.6",
+        "vfx": "96/48 overload slots; smoke peak t≈1.5–3.0s; StrikeEventBuffer feeding floor sparks",
+        "dom": "No UI handoff yet"
+      }
+    },
+    {
+      "id": "step-06",
+      "file": "v1/step-06-overload-papers.jpg",
+      "legacy_source": "generated-image-6.jpg",
+      "legacy_source_sha256": "49fff353ecc35fd58fe246e9b3fcd64ec4fb247ec4943e1526070a0e549a11b0",
+      "sha256": "eaaafb29120a954c03128ca5825a03c07703807cf2716fd2dffd35d1262c5420",
+      "hero_phase": "overload-max",
+      "charge_band": null,
+      "clicks": [12],
+      "detonation_age_s": [0.60, 4.30],
+      "plan_tickets": [
+        "discrepancy-#5-papers",
+        "discrepancy-#4-peak-mix"
+      ],
+      "acceptance": {
+        "composition": "Electrostatic papers orbit COIL_CORE_Y≈0.475; chaos peak before flash",
+        "geometry": "Cage/railing failing 0.95–2.25s; base last 1.55s",
+        "color": "Papers off-white #e8e4dc; field edge faint #c8d8ff; overload still blue-white dominant",
+        "camera": "Readable through shake; coil ≤45% during peak",
+        "vfx": "64 instanced papers (full); spawn overload>0.6; fade complete by t=4.20s",
+        "dom": "Still detonating phase in React"
+      }
+    },
+    {
+      "id": "step-07",
+      "file": "v1/step-07-flash-handoff.jpg",
+      "legacy_source": null,
+      "legacy_source_sha256": null,
+      "sha256": null,
+      "status": "placeholder",
+      "hero_phase": "bright→cta",
+      "charge_band": null,
+      "clicks": null,
+      "detonation_age_s": [4.07, 5.05],
+      "plan_tickets": [
+        "discrepancy-#8-end-state-art",
+        "discrepancy-#3-handoff-fffaf5",
+        "discrepancy-#6-camera-freeze"
+      ],
+      "acceptance": {
+        "composition": "Primary frame t=4.9s: warm cream #fffaf5 wash; ProjectShowcase fan legible; no coil",
+        "subframes": {
+          "7a": {
+            "t": 4.07,
+            "desc": "Near-opaque handoffCover; ghost card silhouettes"
+          },
+          "7b": {
+            "t": 4.35,
+            "desc": "Peak white; DOM flash primary (ScreenFlash may not fire post-4.07)"
+          },
+          "7c": {
+            "t": 5.2,
+            "desc": "Portfolio settled; footer visible"
+          }
+        },
+        "color": "handoffCover === WebGL clear === #fffaf5; portalFlash cool fringe optional 1.4s",
+        "camera": "Freeze at flashHandoffCovering; bright orbit x=-0.35 by t=5.05",
+        "vfx": "Smoke/papers/atmosphere hard cutoff ≤4.30s; coil gone by 4.07s",
+        "dom": "Event order: flash-covering → ui-cover-ready → intro-killed-by-flash → handoff-ready; complete ~5.41s",
+        "reduced_motion": "Handoff t≈1.22s; no portalFlash; same #fffaf5"
+      }
+    }
+  ],
+  "cross_cutting": {
+    "floor_y": -0.85,
+    "coil_core_y": 0.475,
+    "torus_y": 1.6,
+    "railing_radius_target": 1.0,
+    "cage_radius_fallback": 0.58,
+    "lite_tier_width_px": 800,
+    "novfx_qa": "?novfx=smoke,papers,storm,sec,shards,debris,sparks,sphere,ambient,flash"
+  }
+}

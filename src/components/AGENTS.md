@@ -47,6 +47,17 @@ Three.js, or repo-native code for interface behavior and generated geometry.
 - Project facts come from the owner and from `sources.md` / linked repos; see
   the root `AGENTS.md` sources rules.
 
+## Hero Handoff Visual Acceptance
+
+Why: DOM handoff must match WebGL flash timing and color from the moodboard spec.
+
+- Spec: `docs/moodboard/MANIFEST.json` frame `step-07` (`bright→cta` phase).
+- Primary flash: warm cream `#fffaf5` on `handoffCover` — paired with WebGL clear.
+- Event order: `hero:flash-covering` → `hero:ui-cover-ready` →
+  `hero:intro-killed-by-flash` → `hero:handoff-ready` (complete ~5.41s).
+- Compare against `ProjectShowcase` fan legibility at t≈4.9s (subframe `7c`).
+- Reduced motion: shortened handoff ~1.22s, same `#fffaf5`, no portal flash.
+
 ## Project Cards Direction
 
 - Cards should evolve toward scrolling into structured case-study sections

@@ -56,6 +56,16 @@ Use structured debug events for durable diagnostics, e.g. `hero_build_start`
 and `hero_build_complete` with `duration_ms`. Do not log every frame, particle,
 or bolt; aggregate counts.
 
+## Coil Visual Spec (Moodboard)
+
+Why: Three.js changes must align to tracked hero frames, not WIP JPGs.
+
+- Target frames: `docs/moodboard/MANIFEST.json` — cite `step-01` … `step-07` in PRs.
+- Sync timing constants with `frames[].detonation_age_s` (e.g. `detonationTiming.ts`).
+- Shared geometry anchors: `cross_cutting` (`floor_y`, `torus_y`, radii).
+- Handoff color contract: WebGL clear and DOM `handoffCover` both `#fffaf5` (`step-07`).
+- Atmosphere hard cutoff ≤4.30s before DOM flash at 4.07s (`step-06` → `step-07`).
+
 ## Future Showroom Work
 
 The target is a pinned interactive lab/workbench stage behind scrolling

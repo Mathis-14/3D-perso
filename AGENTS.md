@@ -181,6 +181,17 @@ test or internal helpers; assert observable outcomes, not internal calls.
 There are no LLM calls today. If LLM behavior is added later, evals are a
 separate explicitly marked test tier.
 
+## Moodboard & Visual Acceptance
+
+Why: hero visual PRs need a tracked spec-of-record, not gitignored WIP assets.
+
+- Canonical targets: `docs/moodboard/MANIFEST.json` + `docs/moodboard/v*/step-*.jpg`.
+- WIP regeneration only: `public/new_gen/` (gitignored). Do not cite it as spec.
+- Visual PRs must list affected frame IDs (`step-01` … `step-07`) in the description.
+- Bump `MANIFEST.json` `version` semver when frames or acceptance criteria change.
+- Local capture exports: `docs/moodboard/baselines/` (gitignored; `.gitkeep` tracked).
+- `step-07` is a placeholder until owner art lands (see `status` in MANIFEST).
+
 ## Commands and Verification
 
 - `npm run dev` — dev server.
