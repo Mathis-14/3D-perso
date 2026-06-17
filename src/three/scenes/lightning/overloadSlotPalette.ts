@@ -4,34 +4,32 @@ const VIEWPORT: BoltSlotSpec = { mode: 'viewport', strength: 1, colorChannel: 'm
 const VIEWPORT_UP: BoltSlotSpec = { mode: 'viewportUp', strength: 0.95, colorChannel: 'main' }
 const DOWNWARD: BoltSlotSpec = { mode: 'downwardColumn', strength: 0.88, colorChannel: 'main' }
 const CAGE_STRIKE: BoltSlotSpec = { mode: 'cageStrike', strength: 0.82, colorChannel: 'main' }
-const RIM: BoltSlotSpec = { mode: 'rim', strength: 0.78, colorChannel: 'main' }
-const CORE: BoltSlotSpec = { mode: 'core', strength: 0.76, colorChannel: 'main' }
 const CAGE: BoltSlotSpec = { mode: 'cage', strength: 0.74, colorChannel: 'main' }
 const STRIKE: BoltSlotSpec = { mode: 'strike', strength: 0.9, colorChannel: 'strike' }
 
-/** 12-slot period: viewport×2, viewportUp×1, downwardColumn×2, cageStrike×2, rim×1, core×1, cage×1, strike×1, viewport×1 */
+/** 12-slot period: viewport×2, viewportUp×2, downwardColumn×2, cageStrike×3, cage×1, strike×1, viewport×1 */
 export const OVERLOAD_SLOT_PERIOD: readonly BoltSlotSpec[] = [
   VIEWPORT,
   VIEWPORT,
+  VIEWPORT_UP,
   VIEWPORT_UP,
   DOWNWARD,
   DOWNWARD,
   CAGE_STRIKE,
   CAGE_STRIKE,
-  RIM,
-  CORE,
+  CAGE_STRIKE,
   CAGE,
   STRIKE,
   VIEWPORT
 ]
 
-/** 6-slot lite period */
+/** 6-slot lite period: viewport×1, viewportUp×2, cageStrike×2, strike×1 */
 export const OVERLOAD_SLOT_PERIOD_LITE: readonly BoltSlotSpec[] = [
   VIEWPORT,
   VIEWPORT_UP,
-  DOWNWARD,
+  VIEWPORT_UP,
   CAGE_STRIKE,
-  RIM,
+  CAGE_STRIKE,
   STRIKE
 ]
 

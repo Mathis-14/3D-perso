@@ -143,11 +143,7 @@ export function createOverloadLightning(opts: {
     pickCtx: PickContext
   ) => {
     const ctx: PickContext = { ...pickCtx, reachScale }
-    const effectiveMode =
-      slot.mode === 'cageStrike' && pickCtx.cageAlive !== undefined && pickCtx.cageAlive < 0.15
-        ? 'radial'
-        : slot.mode
-    pickByMode(effectiveMode, ctx, slot.source, slot.dest)
+    pickByMode(slot.mode, ctx, slot.source, slot.dest)
 
     if (slot.colorChannel === 'strike' && slot.strikeLocalIdx >= 0) {
       mainBatch.clearSlot(globalIdx)
@@ -271,11 +267,7 @@ export function createOverloadLightning(opts: {
         } else if (t >= 0 && t < 1) {
           const rejitter = 0.05 + o * 0.09
           if (Math.random() < rejitter) {
-            const effectiveMode =
-              slot.mode === 'cageStrike' && ctx.cageAlive !== undefined && ctx.cageAlive < 0.15
-                ? 'radial'
-                : slot.mode
-            pickByMode(effectiveMode, ctx, slot.source, slot.dest)
+            pickByMode(slot.mode, ctx, slot.source, slot.dest)
             if (slot.colorChannel === 'strike' && slot.strikeLocalIdx >= 0) {
               strikeBatch.rejitterSlot(
                 slot.strikeLocalIdx,
