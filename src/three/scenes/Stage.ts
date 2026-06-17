@@ -26,10 +26,18 @@ import {
   ACCENT_OVERLOAD,
   ACCENT_SURGE,
   AMBIENT_LIGHT,
-  FILL_LIGHT,
+  FOG_WORKSHOP,
+  PRACTICAL_WARM,
   RIM_LIGHT,
   SCENE_BG
 } from '../palette'
+import { createWorkshopEnvironment } from './environment/createWorkshopEnvironment'
+import { detectSceneTier } from './environment/detectSceneTier'
+import {
+  FOG_BASE_DENSITY,
+  FOG_BASE_DENSITY_LITE,
+  FOG_SIGNAL_RAMP
+} from './environment/stageConstants'
 
 export interface Stage {
   scene: Scene
@@ -48,11 +56,12 @@ export interface Stage {
 
 // scratch for per-frame lerps — never allocate Colors inside tick
 const scratchAccent = new Color()
+const scratchFog = new Color()
 
 export function createStage(renderer: WebGLRenderer): Stage {
   const scene = new Scene()
   scene.background = SCENE_BG.clone()
-  scene.fog = new FogExp2(SCENE_BG.getHex(), 0.085)
+  scene.fog = new FogExp2(FOG_WORKSHOP.getHex(), FOG_BASE_DENSITY)
 
   // IBL: the metals (metalness ~1) read near-black without an environment.
   // Low intensity keeps the dark mood; reflections give the forms back.
@@ -64,16 +73,20 @@ export function createStage(renderer: WebGLRenderer): Stage {
   scene.environment = envTexture
   scene.environmentIntensity = 0.3
 
+  const tier = detectSceneTier()
+  const environment = createWorkshopEnvironment(tier)
+  scene.add(environment.group)
+
   // ambient: very low, just to keep darks readable (IBL carries the rest)
   scene.add(new AmbientLight(AMBIENT_LIGHT, 0.03))
 
   // key rim from behind-right, cold — dim so the cage stays dark steel
-  const rim = new DirectionalLight(RIM_LIGHT, 0.85)
+  const rim = new DirectionalLight(RIM_LIGHT, 0.45)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  // fill from front-left, neutral, very low
-  const fill = new DirectionalLight(FILL_LIGHT, 0.25)
+  // fill from front-left, warm practical — very low
+  const fill = new DirectionalLight(PRACTICAL_WARM, 0.2)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 
@@ -86,6 +99,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   scene.add(grid.mesh)
 
   const backdropArc = createBackdropArc()
+  backdropArc.mesh.visible = false
   scene.add(backdropArc.mesh)
 
   const groundRing = createGroundRing()
@@ -95,9 +109,12 @@ export function createStage(renderer: WebGLRenderer): Stage {
   scene.add(teslaCoil.group)
   let introKilledForFlashHandoff = false
 
+  const fogBaseDensity = tier === 'lite' ? FOG_BASE_DENSITY_LITE : FOG_BASE_DENSITY
+
   const tick: Stage['tick'] = (time, scroll, pointer, reducedMotion) => {
     if (introKilledForFlashHandoff) return
 
+    environment.tick(time, scroll, reducedMotion)
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const manualCharge = scroll.manualCharge
@@ -128,8 +145,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
           : ACCENT_ARC
     )
 
-    // backdrop + ground ring are present at scroll 0 (the coil is the entry of the page).
-    // they ramp up with scroll alongside the lightning.
+    // backdrop arc replaced by workshop windows at idle — keep hidden unless signal peaks
     const arcAccent =
       scroll.overload > 0.1 && scroll.bright < 0.55
         ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, scroll.overload * 0.55)
@@ -137,8 +153,11 @@ export function createStage(renderer: WebGLRenderer): Stage {
           ? ACCENT_SURGE
           : ACCENT_ARC
     backdropArc.material.color.copy(arcAccent)
+    const arcSignal =
+      scroll.signal + explosionVisual + scroll.bright * 0.5 + manualCharge + overloadVisual
+    backdropArc.mesh.visible = arcSignal > 0.35
     backdropArc.material.opacity =
-      0.08 +
+      0.04 +
       scroll.signal * 0.3 +
       explosionVisual * 0.3 +
       scroll.bright * 0.15 +
@@ -154,15 +173,21 @@ export function createStage(renderer: WebGLRenderer): Stage {
     )
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
-    // fog tightens during signal
+    // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
-      scene.fog.density = 0.085 + scroll.signal * 0.04
+      scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
+      if (reducedMotion && tier === 'lite') {
+        scene.fog.density = fogBaseDensity
+      } else {
+        scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP
+      }
     }
   }
 
   const killIntroForFlashHandoff: Stage['killIntroForFlashHandoff'] = () => {
     introKilledForFlashHandoff = true
     scene.visible = false
+    environment.group.visible = false
     grid.mesh.visible = false
     backdropArc.mesh.visible = false
     groundRing.mesh.visible = false
@@ -173,6 +198,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   const dispose = () => {
     scene.environment = null
     envTexture.dispose()
+    environment.dispose()
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
     grid.material.dispose()
@@ -263,7 +289,7 @@ function createBackdropArc() {
   const material = new MeshBasicMaterial({
     color: ACCENT_ARC.clone(),
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.04,
     blending: AdditiveBlending,
     depthWrite: false
   })
