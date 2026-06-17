@@ -6,7 +6,6 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshPhysicalMaterial,
   Quaternion,
   SphereGeometry,
@@ -27,7 +26,39 @@ import {
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
-import { ACCENT_ARC, ACCENT_SURGE, BOLT_CORE, BOLT_EDGE, HOT_RIM, heatColor } from '../palette'
+import {
+  BASE_PLATE_THICKNESS,
+  BASE_PLATE_Y,
+  CAGE_BAR_COUNT,
+  CAGE_BAR_LENGTH,
+  CAGE_RADIUS,
+  COIL_CORE_Y,
+  COIL_DESTRUCTION_END,
+  COIL_DISSOLVE_AFTER_FLASH,
+  COIL_HEIGHT,
+  COIL_RESET_CHARGE_LO,
+  COIL_RUPTURE_END,
+  COIL_RUPTURE_START,
+  COPPER_HEAT_CHARGE_WEIGHT,
+  COPPER_HEAT_INTENSITY_WEIGHT,
+  FINIAL_VISIBLE,
+  FINIAL_Y,
+  FLOOR_Y,
+  FX_TIER_WIDTH_PX,
+  HOT_RIM_COUNT,
+  LEG_HEIGHT,
+  RING_Y_OFFSETS,
+  TOP_PLATE_THICKNESS,
+  TOP_PLATE_Y,
+  TORUS_RIM_RADIUS,
+  TORUS_Y,
+  WINDING_PRESET
+} from './coil/teslaCoilConstants'
+import {
+  applyCopperHeat,
+  createTeslaCoilMaterials
+} from './coil/teslaCoilMaterials'
+import { ACCENT_ARC, ACCENT_SURGE, BOLT_CORE, BOLT_EDGE, heatColor } from '../palette'
 
 const tmpBoltColor = new Color()
 const tmpHeat = new Color()
@@ -48,31 +79,10 @@ export interface TeslaCoil {
   dispose: () => void
 }
 
-const FLOOR_Y = -0.85
-const LEG_HEIGHT = 0.32
-const BASE_PLATE_THICKNESS = 0.08
-const BASE_PLATE_Y = FLOOR_Y + LEG_HEIGHT + BASE_PLATE_THICKNESS / 2
-const COIL_HEIGHT = 1.85
-const COIL_CORE_Y = BASE_PLATE_Y + BASE_PLATE_THICKNESS / 2 + COIL_HEIGHT / 2
-const TOP_PLATE_THICKNESS = 0.04
-const TOP_PLATE_Y = COIL_CORE_Y + COIL_HEIGHT / 2 + TOP_PLATE_THICKNESS / 2
-const TORUS_Y = TOP_PLATE_Y + 0.18
-const FINIAL_Y = TORUS_Y + 0.16 + 0.11
-const TORUS_RIM_RADIUS = 0.85
-
-const CAGE_RADIUS = 0.58
-const CAGE_BAR_COUNT = 24
-const CAGE_BAR_LENGTH = 1.95
-const RING_Y_OFFSETS = [-0.85, -0.35, 0.15, 0.55]
-const COIL_DISSOLVE_AFTER_FLASH = 0.34
-const COIL_RUPTURE_START = 0.75
-const COIL_RUPTURE_END = 1.65
-const COIL_DESTRUCTION_END = 2.75
-
 // FX tier — gated on viewport width. Mobile downgrades skip the heaviest effects.
 function detectFxTier(): 'full' | 'lite' {
   if (typeof window === 'undefined') return 'full'
-  return window.innerWidth < 800 ? 'lite' : 'full'
+  return window.innerWidth < FX_TIER_WIDTH_PX ? 'lite' : 'full'
 }
 
 // TEMP DEBUG: ?novfx=storm,sec,shards,debris,sparks,sphere,ambient,flash
@@ -91,84 +101,29 @@ export function createTeslaCoil(): TeslaCoil {
   const group = new Group()
   const fxTier = detectFxTier()
 
-  // Real-metal spec, tuned for IBL + ACES filmic (not the old NoToneMapping look).
-  // Bare metal gets clearcoat 0 — coated metal reads like plastic under IBL.
-  const steelMat = new MeshPhysicalMaterial({
-    color: new Color('#8a8f98'),
-    metalness: 1.0,
-    roughness: 0.45,
-    clearcoat: 0,
-    transparent: true,
-    opacity: 1,
-    emissive: new Color('#000000'),
-    emissiveIntensity: 0
-  })
-  const finialMat = new MeshPhysicalMaterial({
-    color: new Color('#aeb4bd'),
-    metalness: 1.0,
-    roughness: 0.22,
-    clearcoat: 0,
-    transparent: true,
-    opacity: 1
-  })
-  // phenolic/bakelite winding former
-  const coreMat = new MeshPhysicalMaterial({
-    color: new Color('#241a12'),
-    metalness: 0.0,
-    roughness: 0.6,
-    clearcoat: 0.4,
-    clearcoatRoughness: 0.35,
-    transparent: true,
-    opacity: 1
-  })
-  // magnet wire: copper under a thin lacquer coat
-  const copperMat = new MeshPhysicalMaterial({
-    color: new Color('#d99a6c'),
-    metalness: 1.0,
-    roughness: 0.28,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.2,
-    transparent: true,
-    opacity: 1,
-    emissive: new Color('#000000'),
-    emissiveIntensity: 0
-  })
-  // dark bakelite base, glossy but non-metallic
-  const baseMat = new MeshPhysicalMaterial({
-    color: new Color('#15171c'),
-    metalness: 0.1,
-    roughness: 0.4,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.25,
-    transparent: true,
-    opacity: 1,
-    emissive: new Color('#000000'),
-    emissiveIntensity: 0
-  })
-  const hotRimMat = new MeshBasicMaterial({
-    color: HOT_RIM.clone(),
-    transparent: true,
-    opacity: 0.4,
-    depthWrite: false
-  })
-  // brass toroid: warmer read than structural steel; warmth stays in albedo, not bolt tint
-  const torusSteelMat = steelMat.clone()
-  torusSteelMat.color.set('#b8874a')
-  torusSteelMat.roughness = 0.38
-  torusSteelMat.anisotropy = 0.6
-  const cageSteelMat = steelMat.clone()
-  const ringSteelMat = steelMat.clone()
-  const legSteelMat = steelMat.clone()
+  const mats = createTeslaCoilMaterials()
+  const {
+    platform: platformMat,
+    torus: torusMat,
+    copper: copperMat,
+    base: baseMat,
+    core: coreMat,
+    finial: finialMat,
+    cageSteel: cageSteelMat,
+    ringSteel: ringSteelMat,
+    legSteel: legSteelMat,
+    hotRim: hotRimMat
+  } = mats
 
   const torusAssembly = new Group()
 
   const topPlateGeom = new CylinderGeometry(0.34, 0.34, TOP_PLATE_THICKNESS, 48)
-  const topPlate = new Mesh(topPlateGeom, steelMat)
+  const topPlate = new Mesh(topPlateGeom, platformMat)
   topPlate.position.y = TOP_PLATE_Y
   torusAssembly.add(topPlate)
 
   const torusGeom = new TorusGeometry(TORUS_RIM_RADIUS, 0.16, 24, 96)
-  const torus = new Mesh(torusGeom, torusSteelMat)
+  const torus = new Mesh(torusGeom, torusMat)
   torus.rotation.x = Math.PI / 2
   torus.position.y = TORUS_Y
   torusAssembly.add(torus)
@@ -176,11 +131,10 @@ export function createTeslaCoil(): TeslaCoil {
   const finialGeom = new CylinderGeometry(0.045, 0.045, 0.22, 16)
   const finial = new Mesh(finialGeom, finialMat)
   finial.position.y = FINIAL_Y
-  finial.visible = false
+  finial.visible = FINIAL_VISIBLE
   torusAssembly.add(finial)
 
   const rimPointGeom = new SphereGeometry(0.018, 12, 8)
-  const HOT_RIM_COUNT = 32
   const hotRim = new InstancedMesh(rimPointGeom, hotRimMat, HOT_RIM_COUNT)
   const m = new Matrix4()
   const q = new Quaternion()
@@ -211,12 +165,7 @@ export function createTeslaCoil(): TeslaCoil {
 
   const windingGeom = buildHelicalWinding({
     centerY: COIL_CORE_Y,
-    height: COIL_HEIGHT - 0.06,
-    radius: 0.435,
-    turns: 120,
-    samplesPerTurn: 8,
-    tubeRadius: 0.012,
-    radialSegments: 6
+    ...WINDING_PRESET
   })
   const winding = new Mesh(windingGeom, copperMat)
   group.add(winding)
@@ -320,7 +269,6 @@ export function createTeslaCoil(): TeslaCoil {
   const currentAccent = new Color()
   let detonationTime = 0
   let prevTime = -1
-  const RESET_LO = 0.005
   let preDetonationShake = 0
   let screenFlashFired = false
   let coilDestroyed = false
@@ -345,8 +293,8 @@ export function createTeslaCoil(): TeslaCoil {
   const setCoilDepthWrite = (enabled: boolean) => {
     if (coilDepthWrite === enabled) return
     coilDepthWrite = enabled
-    steelMat.depthWrite = enabled
-    torusSteelMat.depthWrite = enabled
+    platformMat.depthWrite = enabled
+    torusMat.depthWrite = enabled
     cageSteelMat.depthWrite = enabled
     ringSteelMat.depthWrite = enabled
     legSteelMat.depthWrite = enabled
@@ -375,8 +323,8 @@ export function createTeslaCoil(): TeslaCoil {
 
     if (detonationAge < 0) {
       setCoilGeometryVisible(true)
-      setMaterialOpacity(steelMat, v)
-      setMaterialOpacity(torusSteelMat, v)
+      setMaterialOpacity(platformMat, v)
+      setMaterialOpacity(torusMat, v)
       setMaterialOpacity(cageSteelMat, v)
       setMaterialOpacity(ringSteelMat, v)
       setMaterialOpacity(legSteelMat, v)
@@ -407,8 +355,8 @@ export function createTeslaCoil(): TeslaCoil {
     basePlate.visible = baseAlive * v > 0.025
     legs.visible = baseAlive * v > 0.025
 
-    setMaterialOpacity(steelMat, v * topAlive)
-    setMaterialOpacity(torusSteelMat, v * topAlive)
+    setMaterialOpacity(platformMat, v * topAlive)
+    setMaterialOpacity(torusMat, v * topAlive)
     setMaterialOpacity(finialMat, v * topAlive)
     setMaterialOpacity(cageSteelMat, v * cageAlive)
     setMaterialOpacity(ringSteelMat, v * cageAlive)
@@ -433,8 +381,8 @@ export function createTeslaCoil(): TeslaCoil {
   const destroyCoilNow = () => {
     coilDestroyed = true
     setCoilGeometryVisible(false)
-    steelMat.opacity = 0
-    torusSteelMat.opacity = 0
+    platformMat.opacity = 0
+    torusMat.opacity = 0
     cageSteelMat.opacity = 0
     ringSteelMat.opacity = 0
     legSteelMat.opacity = 0
@@ -443,16 +391,16 @@ export function createTeslaCoil(): TeslaCoil {
     copperMat.opacity = 0
     baseMat.opacity = 0
     hotRimMat.opacity = 0
-    steelMat.emissive.setRGB(0, 0, 0)
-    torusSteelMat.emissive.setRGB(0, 0, 0)
+    platformMat.emissive.setRGB(0, 0, 0)
+    torusMat.emissive.setRGB(0, 0, 0)
     cageSteelMat.emissive.setRGB(0, 0, 0)
     ringSteelMat.emissive.setRGB(0, 0, 0)
     legSteelMat.emissive.setRGB(0, 0, 0)
     finialMat.emissive.setRGB(0, 0, 0)
     copperMat.emissive.setRGB(0, 0, 0)
     baseMat.emissive.setRGB(0, 0, 0)
-    steelMat.emissiveIntensity = 0
-    torusSteelMat.emissiveIntensity = 0
+    platformMat.emissiveIntensity = 0
+    torusMat.emissiveIntensity = 0
     cageSteelMat.emissiveIntensity = 0
     ringSteelMat.emissiveIntensity = 0
     legSteelMat.emissiveIntensity = 0
@@ -478,8 +426,8 @@ export function createTeslaCoil(): TeslaCoil {
   const restoreCoilNow = () => {
     coilDestroyed = false
     setCoilDepthWrite(true)
-    steelMat.opacity = 1
-    torusSteelMat.opacity = 1
+    platformMat.opacity = 1
+    torusMat.opacity = 1
     cageSteelMat.opacity = 1
     ringSteelMat.opacity = 1
     legSteelMat.opacity = 1
@@ -488,8 +436,8 @@ export function createTeslaCoil(): TeslaCoil {
     copperMat.opacity = 1
     baseMat.opacity = 1
     hotRimMat.opacity = 0.4
-    steelMat.emissiveIntensity = 0
-    torusSteelMat.emissiveIntensity = 0
+    platformMat.emissiveIntensity = 0
+    torusMat.emissiveIntensity = 0
     cageSteelMat.emissiveIntensity = 0
     ringSteelMat.emissiveIntensity = 0
     legSteelMat.emissiveIntensity = 0
@@ -557,7 +505,7 @@ export function createTeslaCoil(): TeslaCoil {
 
     if (state === 'intact' && scroll.detonateNow) {
       detonate(time)
-    } else if (state === 'detonating' && scroll.manualCharge < RESET_LO && scroll.bright <= 0) {
+    } else if (state === 'detonating' && scroll.manualCharge < COIL_RESET_CHARGE_LO && scroll.bright <= 0) {
       resetCoil()
     }
     const exploded = state === 'detonating'
@@ -640,10 +588,10 @@ export function createTeslaCoil(): TeslaCoil {
       const induction = intensity * 0.06 + mCharge * 0.14 + scroll.overload * 0.3
       heatColor(surge * 0.85, tmpHeat)
       const flashMix = surge * 0.8
-      setPhysicalMaterialEmissive(steelMat, currentAccent, induction, 1)
-      steelMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(torusSteelMat, currentAccent, induction * 1.2, 1)
-      torusSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(platformMat, currentAccent, induction, 1)
+      platformMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(torusMat, currentAccent, induction * 1.2, 1)
+      torusMat.emissive.lerp(tmpHeat, flashMix)
       setPhysicalMaterialEmissive(cageSteelMat, currentAccent, induction * 1.1, 1)
       cageSteelMat.emissive.lerp(tmpHeat, flashMix)
       setPhysicalMaterialEmissive(ringSteelMat, currentAccent, induction * 1.15, 1)
@@ -653,22 +601,19 @@ export function createTeslaCoil(): TeslaCoil {
       setPhysicalMaterialEmissive(finialMat, currentAccent, induction, 1)
       finialMat.emissive.lerp(tmpHeat, flashMix)
 
-      // Copper heats Planckian-only (never blue): imperceptible dark red at
-      // idle, climbing to orange-white as charge/overload rises.
       const copperT = clamp01(
-        intensity * 0.25 + mCharge * 0.35 + detonationFlash + scroll.overload * 0.8
+        intensity * COPPER_HEAT_INTENSITY_WEIGHT +
+          mCharge * COPPER_HEAT_CHARGE_WEIGHT +
+          detonationFlash +
+          scroll.overload * 0.8
       )
-      heatColor(copperT, tmpCopperHeat)
-      copperMat.emissive
-        .copy(tmpCopperHeat)
-        .multiplyScalar(copperT * (0.3 + scroll.overload * 0.9 + detonationFlash * 0.6))
-      copperMat.emissiveIntensity = 1
+      applyCopperHeat(copperMat, copperT, scroll.overload, detonationFlash, tmpCopperHeat)
 
-      // Base: cold electronics underglow, catching blast heat at detonation.
-      const baseDrive = clamp01(intensity * 0.6 + mCharge * 0.8)
-      baseMat.emissive.setRGB(baseDrive * 0.05, baseDrive * 0.14, baseDrive * 0.32)
+      // Base: subtle warm wood underglow; blast heat only at detonation.
+      const baseDrive = clamp01(intensity * 0.35 + mCharge * 0.45)
+      baseMat.emissive.setRGB(baseDrive * 0.04, baseDrive * 0.03, baseDrive * 0.02)
       baseMat.emissive.lerp(tmpHeat, detonationFlash * 0.7)
-      baseMat.emissiveIntensity = intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
+      baseMat.emissiveIntensity = intensity * 0.15 + detonationFlash * 0.6 + mCharge * 0.2
     }
 
     if (destructionComplete) {
@@ -773,8 +718,9 @@ export function createTeslaCoil(): TeslaCoil {
     ringGeom.dispose()
     basePlateGeom.dispose()
     legGeom.dispose()
-    steelMat.dispose()
-    torusSteelMat.dispose()
+    platformMat.dispose()
+    torusMat.dispose()
+    mats.steel.dispose()
     cageSteelMat.dispose()
     ringSteelMat.dispose()
     legSteelMat.dispose()
