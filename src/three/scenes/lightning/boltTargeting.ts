@@ -437,8 +437,7 @@ export function createLegacyCageAnchors(opts: {
   }
 }
 
-/** Stub for PR5 — not wired in PR3. */
-export function createRailingAnchors(_opts: {
+export function createRailingAnchors(opts: {
   rim: RimAnchor
   railingRadius: number
   railingMidY: number
@@ -448,7 +447,29 @@ export function createRailingAnchors(_opts: {
   floorY: number
   secondaryRings: readonly SecondaryRingAnchor[]
 }): CoilBoltAnchors {
-  throw new Error('createRailingAnchors is not implemented until PR5')
+  return {
+    rim: opts.rim,
+    column: {
+      yMin: -0.245,
+      yMax: opts.core.y + opts.core.halfHeight * 0.35,
+      radiusMin: 0.36,
+      radiusMax: 0.4
+    },
+    railing: {
+      radius: opts.railingRadius,
+      midY: opts.railingMidY,
+      postCount: opts.postCount,
+      ringOffsets: opts.ringOffsets,
+      barLength: 0.42
+    },
+    strikeProxy: {
+      radius: opts.railingRadius,
+      midY: opts.railingMidY
+    },
+    core: opts.core,
+    secondaryRings: opts.secondaryRings,
+    floorY: opts.floorY
+  }
 }
 
 const SIGNAL_WEIGHTS: Partial<Record<BoltMode, number>> = {
