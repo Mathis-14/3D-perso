@@ -119,10 +119,17 @@ export function createStage(renderer: WebGLRenderer): Stage {
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const manualCharge = scroll.manualCharge
     const overloadVisual = scroll.overload * (1 - scroll.bright * 0.65)
+    const gridActivity = Math.max(
+      scroll.signal,
+      explosionVisual * 0.9,
+      manualCharge * 0.85,
+      overloadVisual * 0.95
+    )
 
     // grid pulses with time, more during signal/explosion/overload
     grid.material.uniforms.uTime!.value = time
     grid.material.uniforms.uSignal!.value = Math.max(scroll.signal, overloadVisual * 0.95)
+    grid.material.uniforms.uGridMix!.value = gridActivity
     grid.material.uniforms.uColor!.value.copy(
       scroll.overload > 0.12 && scroll.bright < 0.55
         ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, Math.min(1, scroll.overload * 0.85))
@@ -230,6 +237,7 @@ function createGridFloor() {
     uniforms: {
       uTime: { value: 0 },
       uSignal: { value: 0 },
+      uGridMix: { value: 0 },
       uColor: { value: ACCENT_ARC.clone() },
       uCenter: { value: new Vector3(0, 0, 0) }
     },
@@ -246,6 +254,7 @@ function createGridFloor() {
       varying vec3 vWorldPos;
       uniform float uTime;
       uniform float uSignal;
+      uniform float uGridMix;
       uniform vec3 uColor;
       uniform vec3 uCenter;
 
@@ -273,7 +282,9 @@ function createGridFloor() {
         if (intensity < 0.005) discard;
 
         vec3 base = mix(vec3(0.42, 0.46, 0.55), uColor, uSignal * 0.7);
-        gl_FragColor = vec4(base, intensity * (0.42 + uSignal * 0.5));
+        float alpha = intensity * mix(0.05, 0.55, clamp(uGridMix, 0.0, 1.0));
+        if (alpha < 0.003) discard;
+        gl_FragColor = vec4(base, alpha);
       }
     `
   })
@@ -332,7 +343,7 @@ function createGroundRing() {
         float band = sin(vUv.x * 3.14159265);
         float pulse = 0.5 + 0.5 * sin(uTime * 1.6);
         // low idle brightness; ramps with signal
-        float intensity = band * (0.12 + 0.55 * uSignal) * (0.7 + 0.3 * pulse);
+        float intensity = band * (0.04 + 0.55 * uSignal) * (0.7 + 0.3 * pulse);
         gl_FragColor = vec4(uColor, intensity);
       }
     `
