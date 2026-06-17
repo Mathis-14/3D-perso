@@ -20,12 +20,19 @@ export const AMBIENT_LIGHT = new Color('#dfe6ff')
 export const HOT_RIM = new Color('#eaf2ff')
 export const SPARK = new Color('#dbe8ff')
 
-// Strike-localized only — consumers: PR3+ strike RibbonBoltBatch, StrikeEventBuffer.
+// Strike-localized only — consumers: strike RibbonBoltBatch, StrikeEventBuffer.
 // Do not use in Stage, TeslaCoil emissive, or main storm batch glow.
 export const STRIKE_GLOW = new Color('#ff8c2a')
 export const STRIKE_CORE = new Color('#fff0d8')
 export const STRIKE_LIGHT = new Color('#ff9a40')
 export const STRIKE_EMBER = new Color('#ff6b1a')
+
+// Workshop shell — warm interior volume behind the coil hero.
+export const WORKSHOP_WOOD = new Color('#1a1410')
+export const WORKSHOP_STONE = new Color('#2a2622')
+export const WINDOW_LIGHT = new Color('#9eb8d4')
+export const FOG_WORKSHOP = new Color('#0c0a14')
+export const PRACTICAL_WARM = new Color('#e8dcc8')
 
 // Planckian-ish metal heat ramp: dark -> deep red -> orange -> orange-white.
 // The only sanctioned warmth in the hero: metal that is physically hot.
