@@ -250,14 +250,18 @@ export function pickViewportEdge(
   source: Vector3,
   anchors: CoilBoltAnchors,
   out: Vector3,
-  opts?: { biasUp?: boolean; rng?: () => number }
+  opts?: { biasUp?: boolean; omni?: boolean; rng?: () => number }
 ): Vector3 {
   const rand = opts?.rng ?? Math.random
-  const side = Math.abs(source.x) > 0.2 ? (source.x > 0 ? 1 : -1) : rand() < 0.5 ? -1 : 1
-  const biasToSide = rand() < 0.55
-  const theta = biasToSide
-    ? (side > 0 ? 0 : Math.PI) + (rand() - 0.5) * 1.5
-    : rand() * Math.PI * 2
+  const theta = opts?.omni
+    ? rand() * Math.PI * 2
+    : (() => {
+        const side = Math.abs(source.x) > 0.2 ? (source.x > 0 ? 1 : -1) : rand() < 0.5 ? -1 : 1
+        const biasToSide = rand() < 0.55
+        return biasToSide
+          ? (side > 0 ? 0 : Math.PI) + (rand() - 0.5) * 1.5
+          : rand() * Math.PI * 2
+      })()
   const x = Math.cos(theta) * MathUtils.lerp(6.5, 13, rand())
   let y = Math.max(
     anchors.floorY + 0.15,
@@ -380,12 +384,12 @@ export function pickByMode(mode: BoltMode, ctx: PickContext, source: Vector3, de
     case 'viewport':
       if (rand() < 0.72) pickRimSource(anchors.rim, source, rand)
       else pickCoreOmni(anchors, reach, reachScale, source, dest, rand)
-      pickViewportEdge(source, anchors, dest, { rng: rand })
+      pickViewportEdge(source, anchors, dest, { omni: true, rng: rand })
       break
     case 'viewportUp':
       if (rand() < 0.72) pickRimSource(anchors.rim, source, rand)
       else pickCoreOmni(anchors, reach, reachScale, source, dest, rand)
-      pickViewportEdge(source, anchors, dest, { biasUp: true, rng: rand })
+      pickViewportEdge(source, anchors, dest, { biasUp: true, omni: true, rng: rand })
       break
     case 'core':
       pickCoreOmni(anchors, reach, reachScale, source, dest, rand)

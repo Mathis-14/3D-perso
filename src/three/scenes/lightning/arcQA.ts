@@ -55,7 +55,8 @@ export function mountArcQA(): void {
       console.info('  LITE: 48 slots, 8 orange strike indices at floor')
       console.info('  strike indices FULL: [10,22,34,46,58,70,82,94]')
       console.info('  strike indices LITE: [5,11,17,23,29,35,41,47]')
-      console.info('  modes: viewport, viewportUp, downwardColumn, cageStrike, rim, core, cage, strike')
+      console.info('  modes FULL: viewport×3, viewportUp×2, downwardColumn×2, cageStrike×3, cage×1, strike×1')
+      console.info('  modes LITE: viewport×1, viewportUp×2, cageStrike×2, strike×1')
     }
   }
 
