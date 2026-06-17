@@ -19,6 +19,11 @@ import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
 import { WHITE_SCREEN_FLASH_AT } from '../core/detonationTiming'
 import { createLightningPool, type LightningPool } from './lightning/LightningPool'
+import {
+  buildChargeBoltProfile,
+  createLegacyCageAnchors,
+  type PickContext
+} from './lightning/boltTargeting'
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
@@ -79,6 +84,8 @@ function disabledVfx(): Set<string> {
   if (set.size > 0) console.info('[hero] novfx active:', [...set].join(','))
   return set
 }
+
+const ZERO_JITTER = new Vector3(0, 0, 0)
 
 export function createTeslaCoil(): TeslaCoil {
   const group = new Group()
@@ -264,22 +271,33 @@ export function createTeslaCoil(): TeslaCoil {
 
   const vfxOff = disabledVfx()
 
-  const lightning: LightningPool = createLightningPool({
+  const boltAnchors = createLegacyCageAnchors({
     rim: { center: new Vector3(0, TORUS_Y, 0), radius: TORUS_RIM_RADIUS, y: TORUS_Y },
-    reach: { min: 1.8, max: 3.2 }
+    cageRadius: CAGE_RADIUS,
+    cageMidY,
+    cageBarCount: CAGE_BAR_COUNT,
+    cageBarLength: CAGE_BAR_LENGTH,
+    ringOffsets: RING_Y_OFFSETS,
+    core: { y: COIL_CORE_Y, halfHeight: COIL_HEIGHT / 2, radius: 0.42 },
+    floorY: FLOOR_Y
+  })
+
+  const poolSlotCount = fxTier === 'full' ? 12 : 6
+
+  const lightning: LightningPool = createLightningPool({
+    lite: fxTier !== 'full',
+    count: poolSlotCount,
+    rim: boltAnchors.rim,
+    reach: { min: 1.8, max: 3.2 },
+    anchors: boltAnchors
   })
   if (!vfxOff.has('ambient')) group.add(lightning.group)
 
   // ── VFX systems (overload = same bolt language as charge, scaled up — no pale shell sphere)
   const overloadLightning: OverloadLightning = createOverloadLightning({
     lite: fxTier !== 'full',
-    rim: { center: new Vector3(0, TORUS_Y, 0), radius: TORUS_RIM_RADIUS, y: TORUS_Y },
-    cageRadius: CAGE_RADIUS,
-    cageMidY,
-    coreY: COIL_CORE_Y,
-    coreHalfHeight: COIL_HEIGHT / 2,
-    coreRadius: 0.42,
-    floorY: FLOOR_Y
+    anchors: boltAnchors,
+    strikeRadius: CAGE_RADIUS
   })
   if (!vfxOff.has('storm')) group.add(overloadLightning.group)
   const explosionVfx: ExplosionVfx = createExplosionVfx({
@@ -449,7 +467,11 @@ export function createTeslaCoil(): TeslaCoil {
     coreGroup.rotation.set(0, 0, 0)
     winding.rotation.set(0, 0, 0)
     overloadLightning.reset()
-    lightning.tick(0, 0)
+    lightning.tick(0, { intensity: 0, activeSlots: 0, modeWeights: {}, reach: { min: 1.8, max: 3.2 }, branchT: 0, colorT: 0, lifeScale: 1, rejitterRate: 0 }, {
+      anchors: boltAnchors,
+      reach: { min: 1.8, max: 3.2 },
+      reachScale: 1
+    })
   }
 
   const restoreCoilNow = () => {
@@ -656,7 +678,50 @@ export function createTeslaCoil(): TeslaCoil {
       setCoilVisualIntensity(intro)
     }
 
-    overloadLightning.tick(time, dt, coilDestroyed || sceneDissolved ? 0 : scroll.overload, reducedMotion)
+    const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
+    const boltIntensity =
+      intro > 0.05 && !coilDestroyed && !sceneDissolved
+        ? exploded
+          ? clamp01(intensity * boltDrive * 0.42 + scroll.overload * 0.82 + mCharge * 0.12)
+          : intensity * boltDrive
+        : 0
+
+    const profile = buildChargeBoltProfile(
+      { manualCharge: mCharge, signal: scroll.signal, explosion: scroll.explosion },
+      preBurstShake,
+      poolSlotCount
+    )
+    profile.intensity = boltIntensity > 0 ? Math.max(profile.intensity, boltIntensity) : 0
+
+    const endpointJitter = reducedMotion ? ZERO_JITTER : cageGroup.position
+    const pickCtx: PickContext = {
+      anchors: boltAnchors,
+      reach: profile.reach,
+      reachScale: 1,
+      endpointJitter: preBurstShake > 0 ? endpointJitter : undefined
+    }
+
+    const cageAlive =
+      exploded && detonationAge >= 0
+        ? (1 - smoothstep01(detonationAge, 0.95, 2.25)) *
+          (1 - smoothstep01(detonationAge, COIL_DESTRUCTION_END - 0.3, COIL_DESTRUCTION_END))
+        : 1
+    const overloadPickCtx: PickContext = {
+      anchors: boltAnchors,
+      reach: { min: 1.8, max: 3.2 },
+      reachScale: 1,
+      endpointJitter: reducedMotion ? undefined : cageGroup.position,
+      cageAlive,
+      reducedMotion
+    }
+
+    overloadLightning.tick(
+      time,
+      dt,
+      coilDestroyed || sceneDissolved ? 0 : scroll.overload,
+      reducedMotion,
+      overloadPickCtx
+    )
     explosionVfx.tick(
       time,
       dt,
@@ -677,14 +742,7 @@ export function createTeslaCoil(): TeslaCoil {
     tmpBoltColor.copy(BOLT_EDGE)
     tmpBoltColor.lerp(BOLT_CORE, scroll.overload * 0.62)
     lightning.setColor(tmpBoltColor)
-    const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
-    const boltIntensity =
-      intro > 0.05 && !coilDestroyed && !sceneDissolved
-        ? exploded
-          ? clamp01(intensity * boltDrive * 0.42 + scroll.overload * 0.82 + mCharge * 0.12)
-          : intensity * boltDrive
-        : 0
-    lightning.tick(time, boltIntensity)
+    lightning.tick(time, profile, pickCtx)
   }
 
   const renderOverlay: TeslaCoil['renderOverlay'] = (renderer) => {
