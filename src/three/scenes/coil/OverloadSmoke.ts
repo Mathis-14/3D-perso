@@ -106,16 +106,17 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       return
     }
 
+    if (age < SMOKE_RAMP_START) {
+      group.visible = true
+      for (const layer of layers) layer.material.opacity = 0
+      return
+    }
+
     const rampIn = smoothstep01(age, SMOKE_RAMP_START, SMOKE_PEAK_START)
     const hold = 1 - smoothstep01(age, SMOKE_PEAK_END, SMOKE_FADE_START)
     const fadeOut = 1 - smoothstep01(age, SMOKE_FADE_START, SMOKE_FADE_END)
     const revealFade = 1 - MathUtils.clamp(bright * 1.28, 0, 1)
     const envelope = MathUtils.clamp(rampIn * hold * fadeOut * revealFade, 0, 1)
-
-    if (envelope <= 0.001) {
-      reset()
-      return
-    }
 
     group.visible = true
     const swell = smoothstep01(age, SMOKE_RAMP_START, SMOKE_PEAK_END)
