@@ -1,36 +1,117 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import type { PointerState } from '../interactions'
 
+export type CameraScroll = {
+  signal: number
+  explosion: number
+  bright: number
+  cta: number
+  overload: number
+  sinceDetonation: number
+  manualCharge: number
+}
+
+const VOID_PRESET = {
+  baseZ: 7.2,
+  pushZ: 6.4,
+  fovMin: 36,
+  fovMax: 42,
+  lookY: 0.4,
+  lookYBright: 0.35,
+  overloadSettleZ: 0.1
+} as const
+
 export function createCamera(width: number, height: number) {
-  const camera = new PerspectiveCamera(36, width / height, 0.1, 200)
-  camera.position.set(0, 1.0, 7.2)
-  camera.lookAt(0, 0.4, 0)
+  const camera = new PerspectiveCamera(VOID_PRESET.fovMin, width / height, 0.1, 200)
+  camera.position.set(0, 1.0, VOID_PRESET.baseZ)
+  camera.lookAt(0, VOID_PRESET.lookY, 0)
   return camera
 }
 
-const lookTarget = new Vector3(0, 0.4, 0)
+const lookTarget = new Vector3(0, VOID_PRESET.lookY, 0)
 
 export function updateCamera(
   camera: PerspectiveCamera,
   pointer: PointerState,
-  scroll: { signal: number; explosion: number; bright: number; cta: number }
-) {
-  const { signal, explosion, bright, cta } = scroll
+  scroll: CameraScroll,
+  reducedMotion: boolean,
+  viewport?: { width: number; height: number }
+): void {
+  const { signal, explosion, bright, cta, overload, sinceDetonation } = scroll
 
-  // intro: pulled back so the coil sits comfortably centered. signal: push in slightly.
-  // explosion: kickback. bright: orbit slightly right as the project section takes over.
-  const baseZ = MathUtils.lerp(7.2, 6.4, signal)
+  const width = viewport?.width ?? 1
+  const height = viewport?.height ?? 1
+  const isPortrait = height > width
+  const isMobilePortrait = isPortrait && width <= 430
+
+  if (reducedMotion) {
+    if (sinceDetonation < 0) {
+      camera.position.set(0, 1.0, VOID_PRESET.baseZ)
+      lookTarget.set(0, VOID_PRESET.lookY, 0)
+      camera.lookAt(lookTarget)
+      camera.fov = VOID_PRESET.fovMin
+      camera.updateProjectionMatrix()
+      return
+    }
+
+    const distralOffset = MathUtils.lerp(0, -0.35, bright)
+    camera.position.set(distralOffset, 1.0, VOID_PRESET.baseZ)
+    lookTarget.x = MathUtils.lerp(0, 0.18, bright)
+    lookTarget.y = MathUtils.lerp(VOID_PRESET.lookY, VOID_PRESET.lookYBright, bright)
+    lookTarget.z = 0
+    camera.lookAt(lookTarget)
+    camera.fov = MathUtils.lerp(VOID_PRESET.fovMin, VOID_PRESET.fovMax, bright)
+    camera.updateProjectionMatrix()
+    return
+  }
+
+  const baseZ = MathUtils.lerp(VOID_PRESET.baseZ, VOID_PRESET.pushZ, signal)
   const breachKick = explosion * (1 - bright) * 0.45
-  const distralOffset = MathUtils.lerp(0, -0.35, bright)
+  const detonationPullback =
+    sinceDetonation >= 0 && sinceDetonation < 0.3 ? 0.25 * (1 - sinceDetonation / 0.3) : 0
+  const overloadSettle = MathUtils.lerp(0, VOID_PRESET.overloadSettleZ, overload * (1 - bright))
+  const mobileZBias = isMobilePortrait ? 0.55 : 0
+  const parallaxX = 0.06 * (overload > 0.3 ? 0.5 : 1) * (isPortrait ? 0.5 : 1)
 
-  // pointer parallax kept very subtle so the coil reads as centered when the mouse moves
-  camera.position.x = distralOffset + pointer.current.x * 0.06
+  const distralOffset = MathUtils.lerp(0, -0.35, bright)
+  camera.position.x = distralOffset + pointer.current.x * parallaxX
   camera.position.y = 1.0 + pointer.current.y * 0.04 + signal * 0.05
-  camera.position.z = baseZ + breachKick - cta * 0.12
+  camera.position.z =
+    baseZ + breachKick + detonationPullback + overloadSettle + mobileZBias - cta * 0.12
 
   lookTarget.x = MathUtils.lerp(0, 0.18, bright)
-  lookTarget.y = MathUtils.lerp(0.4, 0.35, bright)
+  lookTarget.y = MathUtils.lerp(VOID_PRESET.lookY, VOID_PRESET.lookYBright, bright)
+  lookTarget.z = 0
   camera.lookAt(lookTarget)
+
+  const fov = MathUtils.clamp(
+    VOID_PRESET.fovMin + signal * 1 + overload * 2 + bright * 2 + (isPortrait ? 2 : 0),
+    VOID_PRESET.fovMin,
+    VOID_PRESET.fovMax
+  )
+  camera.fov = fov
+  camera.updateProjectionMatrix()
+}
+
+export function computeCameraShakeMultiplier(
+  scroll: CameraScroll,
+  reducedMotion: boolean,
+  viewport: { width: number; height: number }
+): number {
+  if (reducedMotion) return 0
+
+  let mult =
+    scroll.sinceDetonation >= 0 && scroll.sinceDetonation < 0.75
+      ? 1.2
+      : scroll.overload > 0.05
+        ? MathUtils.lerp(1.0, 0.6, scroll.overload)
+        : 0.35 + scroll.explosion * 0.65
+
+  if (scroll.sinceDetonation >= 4.3) mult = 0
+  if (scroll.bright > 0.1) mult *= MathUtils.lerp(1, 0.3, scroll.bright)
+  if (viewport.height > viewport.width) mult *= 0.75
+
+  return mult
 }
 
 // True camera shake. Call AFTER updateCamera so this perturbs the final transform.
@@ -40,10 +121,12 @@ export function applyCameraShake(
   camera: PerspectiveCamera,
   amount: number,
   time: number,
-  reducedMotion: boolean
+  reducedMotion: boolean,
+  multiplier = 1
 ) {
   if (reducedMotion || amount <= 0) return
-  const a = amount
+  const a = amount * multiplier
+  if (a <= 0) return
   // 1/f-ish noise: 3 octaves of sine on each axis with prime-ish frequencies
   const nx =
     Math.sin(time * 27.3) * 0.5 +
