@@ -41,12 +41,12 @@ export const BAND_RADIUS = 0.84
 export const BAND_TUBE_R = 0.022
 export const BAND_Y_OFFSETS = [-0.18, 0, 0.18] as const
 
-export const RING_OUTER_R = 0.4
-export const BAND_INNER_R = 0.365
+export const RING_OUTER_R = 0.44
+export const BAND_INNER_R = 0.402
 export const BAND_CU_THICKNESS = 0.02
 export const BAND_GAP_HEIGHT = 0.018
-export const BAND_GAP_INNER_R = 0.36
-export const BAND_GAP_OUTER_R = 0.405
+export const BAND_GAP_INNER_R = 0.396
+export const BAND_GAP_OUTER_R = 0.446
 export const BAND_SEGMENTS = 64
 export const BAND_SEGMENTS_LITE = 48
 export const RIVET_RADIUS = 0.004
