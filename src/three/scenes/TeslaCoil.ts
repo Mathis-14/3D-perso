@@ -20,18 +20,17 @@ import { WHITE_SCREEN_FLASH_AT } from '../core/detonationTiming'
 import { createLightningPool, type LightningPool } from './lightning/LightningPool'
 import {
   buildChargeBoltProfile,
-  createLegacyCageAnchors,
+  createRailingAnchors,
   type PickContext
 } from './lightning/boltTargeting'
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
+import { createCoilPedestal } from './coil/createCoilPedestal'
+import { createWorkshopRailing } from './coil/createWorkshopRailing'
+import { createSecondaryRingOverlay } from './coil/createSecondaryRingOverlay'
 import {
-  BASE_PLATE_THICKNESS,
-  BASE_PLATE_Y,
-  CAGE_BAR_COUNT,
-  CAGE_BAR_LENGTH,
-  CAGE_RADIUS,
+  COIL_CORE_RADIUS,
   COIL_CORE_Y,
   COIL_DESTRUCTION_END,
   COIL_DISSOLVE_AFTER_FLASH,
@@ -46,11 +45,15 @@ import {
   FLOOR_Y,
   FX_TIER_WIDTH_PX,
   HOT_RIM_COUNT,
-  LEG_HEIGHT,
-  RING_Y_OFFSETS,
+  POST_COUNT,
+  RAILING_RADIUS,
+  RAIL_Y,
+  SECONDARY_RING_ANCHORS,
+  TOP_PLATE_RADIUS,
   TOP_PLATE_THICKNESS,
   TOP_PLATE_Y,
   TORUS_RIM_RADIUS,
+  TORUS_TUBE_RADIUS,
   TORUS_Y,
   WINDING_PRESET
 } from './coil/teslaCoilConstants'
@@ -106,23 +109,19 @@ export function createTeslaCoil(): TeslaCoil {
     platform: platformMat,
     torus: torusMat,
     copper: copperMat,
-    base: baseMat,
     core: coreMat,
     finial: finialMat,
-    cageSteel: cageSteelMat,
-    ringSteel: ringSteelMat,
-    legSteel: legSteelMat,
     hotRim: hotRimMat
   } = mats
 
   const torusAssembly = new Group()
 
-  const topPlateGeom = new CylinderGeometry(0.34, 0.34, TOP_PLATE_THICKNESS, 48)
+  const topPlateGeom = new CylinderGeometry(TOP_PLATE_RADIUS, TOP_PLATE_RADIUS, TOP_PLATE_THICKNESS, 48)
   const topPlate = new Mesh(topPlateGeom, platformMat)
   topPlate.position.y = TOP_PLATE_Y
   torusAssembly.add(topPlate)
 
-  const torusGeom = new TorusGeometry(TORUS_RIM_RADIUS, 0.16, 24, 96)
+  const torusGeom = new TorusGeometry(TORUS_RIM_RADIUS, TORUS_TUBE_RADIUS, 24, 96)
   const torus = new Mesh(torusGeom, torusMat)
   torus.rotation.x = Math.PI / 2
   torus.position.y = TORUS_Y
@@ -135,6 +134,7 @@ export function createTeslaCoil(): TeslaCoil {
   torusAssembly.add(finial)
 
   const rimPointGeom = new SphereGeometry(0.018, 12, 8)
+  const HOT_RIM_COUNT = 32
   const hotRim = new InstancedMesh(rimPointGeom, hotRimMat, HOT_RIM_COUNT)
   const m = new Matrix4()
   const q = new Quaternion()
@@ -154,7 +154,7 @@ export function createTeslaCoil(): TeslaCoil {
   group.add(torusAssembly)
 
   const coreGroup = new Group()
-  const wedgeGeom = new CylinderGeometry(0.42, 0.42, COIL_HEIGHT, 16, 1, false, 0, Math.PI / 2)
+  const wedgeGeom = new CylinderGeometry(COIL_CORE_RADIUS, COIL_CORE_RADIUS, COIL_HEIGHT, 16, 1, false, 0, Math.PI / 2)
   for (let i = 0; i < 4; i += 1) {
     const wedge = new Mesh(wedgeGeom, coreMat)
     wedge.position.y = COIL_CORE_Y
@@ -168,68 +168,32 @@ export function createTeslaCoil(): TeslaCoil {
     ...WINDING_PRESET
   })
   const winding = new Mesh(windingGeom, copperMat)
+  winding.visible = false
   group.add(winding)
 
-  const cageGroup = new Group()
+  const pedestal = createCoilPedestal(fxTier !== 'full')
+  group.add(pedestal.platformGroup)
+  group.add(pedestal.barrelGroup)
 
-  const barGeom = new CylinderGeometry(0.018, 0.018, CAGE_BAR_LENGTH, 8)
-  const bars = new InstancedMesh(barGeom, cageSteelMat, CAGE_BAR_COUNT)
-  const cageMidY = (BASE_PLATE_Y + BASE_PLATE_THICKNESS / 2 + TOP_PLATE_Y - TOP_PLATE_THICKNESS / 2) / 2
-  for (let i = 0; i < CAGE_BAR_COUNT; i += 1) {
-    const a = (i / CAGE_BAR_COUNT) * Math.PI * 2
-    m.compose(
-      new Vector3(Math.cos(a) * CAGE_RADIUS, cageMidY, Math.sin(a) * CAGE_RADIUS),
-      q,
-      s
-    )
-    bars.setMatrixAt(i, m)
-  }
-  bars.instanceMatrix.needsUpdate = true
-  cageGroup.add(bars)
+  const ringOverlay = createSecondaryRingOverlay(copperMat, fxTier !== 'full')
+  const { ringStackGroup } = ringOverlay
+  group.add(ringStackGroup)
 
-  const rings: Mesh[] = []
-  const ringGeom = new TorusGeometry(CAGE_RADIUS, 0.014, 8, 96)
-  for (const offset of RING_Y_OFFSETS) {
-    const ring = new Mesh(ringGeom, ringSteelMat)
-    ring.rotation.x = Math.PI / 2
-    ring.position.y = cageMidY + offset
-    cageGroup.add(ring)
-    rings.push(ring)
-  }
-
-  group.add(cageGroup)
-
-  const basePlateGeom = new CylinderGeometry(0.78, 0.78, BASE_PLATE_THICKNESS, 64)
-  const basePlate = new Mesh(basePlateGeom, baseMat)
-  basePlate.position.y = BASE_PLATE_Y
-  group.add(basePlate)
-
-  const legGeom = new CylinderGeometry(0.045, 0.045, LEG_HEIGHT, 12)
-  const legs = new InstancedMesh(legGeom, legSteelMat, 4)
-  const legAngles = [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]
-  for (let i = 0; i < 4; i += 1) {
-    const a = legAngles[i]!
-    m.compose(
-      new Vector3(Math.cos(a) * 0.62, FLOOR_Y + LEG_HEIGHT / 2, Math.sin(a) * 0.62),
-      q,
-      s
-    )
-    legs.setMatrixAt(i, m)
-  }
-  legs.instanceMatrix.needsUpdate = true
-  group.add(legs)
+  const railing = createWorkshopRailing(fxTier !== 'full', copperMat)
+  const { railingGroup, railingMat } = railing
+  group.add(railingGroup)
 
   const vfxOff = disabledVfx()
 
-  const boltAnchors = createLegacyCageAnchors({
+  const boltAnchors = createRailingAnchors({
     rim: { center: new Vector3(0, TORUS_Y, 0), radius: TORUS_RIM_RADIUS, y: TORUS_Y },
-    cageRadius: CAGE_RADIUS,
-    cageMidY,
-    cageBarCount: CAGE_BAR_COUNT,
-    cageBarLength: CAGE_BAR_LENGTH,
-    ringOffsets: RING_Y_OFFSETS,
-    core: { y: COIL_CORE_Y, halfHeight: COIL_HEIGHT / 2, radius: 0.42 },
-    floorY: FLOOR_Y
+    railingRadius: RAILING_RADIUS,
+    railingMidY: RAIL_Y,
+    postCount: POST_COUNT,
+    ringOffsets: [0],
+    core: { y: COIL_CORE_Y, halfHeight: COIL_HEIGHT / 2, radius: COIL_CORE_RADIUS },
+    floorY: FLOOR_Y,
+    secondaryRings: SECONDARY_RING_ANCHORS
   })
 
   const poolSlotCount = fxTier === 'full' ? 12 : 6
@@ -247,7 +211,7 @@ export function createTeslaCoil(): TeslaCoil {
   const overloadLightning: OverloadLightning = createOverloadLightning({
     lite: fxTier !== 'full',
     anchors: boltAnchors,
-    strikeRadius: CAGE_RADIUS
+    strikeRadius: RAILING_RADIUS
   })
   if (!vfxOff.has('storm')) group.add(overloadLightning.group)
   const explosionVfx: ExplosionVfx = createExplosionVfx({
@@ -269,20 +233,22 @@ export function createTeslaCoil(): TeslaCoil {
   const currentAccent = new Color()
   let detonationTime = 0
   let prevTime = -1
+  const RESET_LO = 0.005
   let preDetonationShake = 0
   let screenFlashFired = false
   let coilDestroyed = false
 
   const setCoilGeometryVisible = (visible: boolean) => {
-    cageGroup.visible = visible
-    basePlate.visible = visible
-    legs.visible = visible
+    railingGroup.visible = visible
+    pedestal.platformGroup.visible = visible
+    pedestal.barrelGroup.visible = visible
     coreGroup.visible = visible
-    winding.visible = visible
+    winding.visible = false
+    ringStackGroup.visible = visible
     torusAssembly.visible = visible
   }
 
-  const setMaterialOpacity = (material: MeshPhysicalMaterial, opacity: number) => {
+  const setMaterialOpacity = (material: { opacity: number }, opacity: number) => {
     material.opacity = clamp01(opacity)
   }
 
@@ -295,13 +261,14 @@ export function createTeslaCoil(): TeslaCoil {
     coilDepthWrite = enabled
     platformMat.depthWrite = enabled
     torusMat.depthWrite = enabled
-    cageSteelMat.depthWrite = enabled
-    ringSteelMat.depthWrite = enabled
-    legSteelMat.depthWrite = enabled
+    railingMat.depthWrite = enabled
+    pedestal.platformMat.depthWrite = enabled
+    pedestal.barrelWoodMat.depthWrite = enabled
+    pedestal.ironBandMat.depthWrite = enabled
     finialMat.depthWrite = enabled
     coreMat.depthWrite = enabled
     copperMat.depthWrite = enabled
-    baseMat.depthWrite = enabled
+    pedestal.woodCapMat.depthWrite = enabled
   }
 
   const setPhysicalMaterialEmissive = (
@@ -325,17 +292,21 @@ export function createTeslaCoil(): TeslaCoil {
       setCoilGeometryVisible(true)
       setMaterialOpacity(platformMat, v)
       setMaterialOpacity(torusMat, v)
-      setMaterialOpacity(cageSteelMat, v)
-      setMaterialOpacity(ringSteelMat, v)
-      setMaterialOpacity(legSteelMat, v)
+      setMaterialOpacity(railingMat, v)
+      setMaterialOpacity(pedestal.platformMat, v)
+      setMaterialOpacity(pedestal.woodCapMat, v)
+      setMaterialOpacity(pedestal.barrelWoodMat, v)
+      setMaterialOpacity(pedestal.ironBandMat, v)
       setMaterialOpacity(finialMat, v)
       setMaterialOpacity(coreMat, v)
       setMaterialOpacity(copperMat, v)
-      setMaterialOpacity(baseMat, v)
       hotRimMat.opacity *= v
       torusAssembly.scale.setScalar(1)
-      cageGroup.scale.setScalar(1)
+      railingGroup.scale.setScalar(1)
+      pedestal.platformGroup.scale.setScalar(1)
+      pedestal.barrelGroup.scale.setScalar(1)
       coreGroup.scale.setScalar(1)
+      ringStackGroup.scale.setScalar(1)
       winding.scale.setScalar(1)
       return
     }
@@ -347,23 +318,26 @@ export function createTeslaCoil(): TeslaCoil {
     const coreAlive = (1 - smoothstep01(detonationAge, 1.18, 2.65)) * globalAlive
     const baseAlive = (1 - smoothstep01(detonationAge, 1.55, COIL_DESTRUCTION_END)) * globalAlive
     const windingAlive = (1 - smoothstep01(detonationAge, 1.05, 2.55)) * globalAlive
+    const ringAlive = windingAlive
 
     torusAssembly.visible = topAlive * v > 0.025
-    cageGroup.visible = cageAlive * v > 0.025
+    railingGroup.visible = cageAlive * v > 0.025
     coreGroup.visible = coreAlive * v > 0.025
-    winding.visible = windingAlive * v > 0.025
-    basePlate.visible = baseAlive * v > 0.025
-    legs.visible = baseAlive * v > 0.025
+    winding.visible = false
+    ringStackGroup.visible = ringAlive * v > 0.025
+    pedestal.platformGroup.visible = baseAlive * v > 0.025
+    pedestal.barrelGroup.visible = baseAlive * v > 0.025
 
     setMaterialOpacity(platformMat, v * topAlive)
     setMaterialOpacity(torusMat, v * topAlive)
     setMaterialOpacity(finialMat, v * topAlive)
-    setMaterialOpacity(cageSteelMat, v * cageAlive)
-    setMaterialOpacity(ringSteelMat, v * cageAlive)
+    setMaterialOpacity(railingMat, v * cageAlive)
     setMaterialOpacity(coreMat, v * coreAlive)
-    setMaterialOpacity(copperMat, v * windingAlive)
-    setMaterialOpacity(baseMat, v * baseAlive)
-    setMaterialOpacity(legSteelMat, v * baseAlive)
+    setMaterialOpacity(copperMat, v * ringAlive)
+    setMaterialOpacity(pedestal.platformMat, v * baseAlive)
+    setMaterialOpacity(pedestal.woodCapMat, v * baseAlive)
+    setMaterialOpacity(pedestal.barrelWoodMat, v * baseAlive)
+    setMaterialOpacity(pedestal.ironBandMat, v * baseAlive)
     hotRimMat.opacity *= v * topAlive
 
     const topBreak = 1 - topAlive
@@ -372,9 +346,10 @@ export function createTeslaCoil(): TeslaCoil {
     const windingBreak = 1 - windingAlive
     torusAssembly.position.y = Math.sin(detonationAge * 18) * rupture * 0.026 - topBreak * 0.07
     torusAssembly.rotation.z = Math.sin(detonationAge * 11) * topBreak * 0.16
-    cageGroup.rotation.y = Math.sin(detonationAge * 15) * cageBreak * 0.075
-    cageGroup.scale.set(1 + cageBreak * 0.045, 1 - cageBreak * 0.07, 1 + cageBreak * 0.045)
+    railingGroup.rotation.y = Math.sin(detonationAge * 15) * cageBreak * 0.075
+    railingGroup.scale.set(1 + cageBreak * 0.045, 1 - cageBreak * 0.07, 1 + cageBreak * 0.045)
     coreGroup.scale.set(1 - coreBreak * 0.18, 1 + coreBreak * 0.08, 1 - coreBreak * 0.18)
+    ringStackGroup.scale.set(1 + windingBreak * 0.055, 1 - windingBreak * 0.09, 1 + windingBreak * 0.055)
     winding.scale.set(1 + windingBreak * 0.055, 1 - windingBreak * 0.09, 1 + windingBreak * 0.055)
   }
 
@@ -383,36 +358,40 @@ export function createTeslaCoil(): TeslaCoil {
     setCoilGeometryVisible(false)
     platformMat.opacity = 0
     torusMat.opacity = 0
-    cageSteelMat.opacity = 0
-    ringSteelMat.opacity = 0
-    legSteelMat.opacity = 0
+    railingMat.opacity = 0
     finialMat.opacity = 0
     coreMat.opacity = 0
     copperMat.opacity = 0
-    baseMat.opacity = 0
+    pedestal.platformMat.opacity = 0
+    pedestal.woodCapMat.opacity = 0
+    pedestal.barrelWoodMat.opacity = 0
+    pedestal.ironBandMat.opacity = 0
     hotRimMat.opacity = 0
     platformMat.emissive.setRGB(0, 0, 0)
     torusMat.emissive.setRGB(0, 0, 0)
-    cageSteelMat.emissive.setRGB(0, 0, 0)
-    ringSteelMat.emissive.setRGB(0, 0, 0)
-    legSteelMat.emissive.setRGB(0, 0, 0)
+    railingMat.emissive.setRGB(0, 0, 0)
     finialMat.emissive.setRGB(0, 0, 0)
     copperMat.emissive.setRGB(0, 0, 0)
-    baseMat.emissive.setRGB(0, 0, 0)
+    pedestal.platformMat.emissive.setRGB(0, 0, 0)
+    pedestal.barrelWoodMat.emissive.setRGB(0, 0, 0)
+    pedestal.ironBandMat.emissive.setRGB(0, 0, 0)
     platformMat.emissiveIntensity = 0
     torusMat.emissiveIntensity = 0
-    cageSteelMat.emissiveIntensity = 0
-    ringSteelMat.emissiveIntensity = 0
-    legSteelMat.emissiveIntensity = 0
+    railingMat.emissiveIntensity = 0
     finialMat.emissiveIntensity = 0
     copperMat.emissiveIntensity = 0
-    baseMat.emissiveIntensity = 0
+    pedestal.platformMat.emissiveIntensity = 0
+    pedestal.barrelWoodMat.emissiveIntensity = 0
+    pedestal.ironBandMat.emissiveIntensity = 0
     torusAssembly.scale.setScalar(1)
-    cageGroup.scale.setScalar(1)
+    railingGroup.scale.setScalar(1)
+    pedestal.platformGroup.scale.setScalar(1)
+    pedestal.barrelGroup.scale.setScalar(1)
     coreGroup.scale.setScalar(1)
+    ringStackGroup.scale.setScalar(1)
     winding.scale.setScalar(1)
     torusAssembly.rotation.set(0, 0, 0)
-    cageGroup.rotation.set(0, 0, 0)
+    railingGroup.rotation.set(0, 0, 0)
     coreGroup.rotation.set(0, 0, 0)
     winding.rotation.set(0, 0, 0)
     overloadLightning.reset()
@@ -428,28 +407,32 @@ export function createTeslaCoil(): TeslaCoil {
     setCoilDepthWrite(true)
     platformMat.opacity = 1
     torusMat.opacity = 1
-    cageSteelMat.opacity = 1
-    ringSteelMat.opacity = 1
-    legSteelMat.opacity = 1
+    railingMat.opacity = 1
     finialMat.opacity = 1
     coreMat.opacity = 1
     copperMat.opacity = 1
-    baseMat.opacity = 1
+    pedestal.platformMat.opacity = 1
+    pedestal.woodCapMat.opacity = 1
+    pedestal.barrelWoodMat.opacity = 1
+    pedestal.ironBandMat.opacity = 1
     hotRimMat.opacity = 0.4
     platformMat.emissiveIntensity = 0
     torusMat.emissiveIntensity = 0
-    cageSteelMat.emissiveIntensity = 0
-    ringSteelMat.emissiveIntensity = 0
-    legSteelMat.emissiveIntensity = 0
+    railingMat.emissiveIntensity = 0
     finialMat.emissiveIntensity = 0
     copperMat.emissiveIntensity = 0
-    baseMat.emissiveIntensity = 0
+    pedestal.platformMat.emissiveIntensity = 0
+    pedestal.barrelWoodMat.emissiveIntensity = 0
+    pedestal.ironBandMat.emissiveIntensity = 0
     torusAssembly.scale.setScalar(1)
-    cageGroup.scale.setScalar(1)
+    railingGroup.scale.setScalar(1)
+    pedestal.platformGroup.scale.setScalar(1)
+    pedestal.barrelGroup.scale.setScalar(1)
     coreGroup.scale.setScalar(1)
+    ringStackGroup.scale.setScalar(1)
     winding.scale.setScalar(1)
     torusAssembly.rotation.set(0, 0, 0)
-    cageGroup.rotation.set(0, 0, 0)
+    railingGroup.rotation.set(0, 0, 0)
     coreGroup.rotation.set(0, 0, 0)
     winding.rotation.set(0, 0, 0)
     setCoilGeometryVisible(true)
@@ -479,9 +462,10 @@ export function createTeslaCoil(): TeslaCoil {
     restoreCoilNow()
     torusAssembly.position.set(0, 0, 0)
     torusAssembly.rotation.set(0, 0, 0)
-    cageGroup.position.set(0, 0, 0)
+    railingGroup.position.set(0, 0, 0)
     coreGroup.position.set(0, 0, 0)
     winding.position.set(0, 0, 0)
+    ringStackGroup.position.set(0, 0, 0)
   }
 
   const killIntroForFlashHandoff: TeslaCoil['killIntroForFlashHandoff'] = () => {
@@ -505,7 +489,7 @@ export function createTeslaCoil(): TeslaCoil {
 
     if (state === 'intact' && scroll.detonateNow) {
       detonate(time)
-    } else if (state === 'detonating' && scroll.manualCharge < COIL_RESET_CHARGE_LO && scroll.bright <= 0) {
+    } else if (state === 'detonating' && scroll.manualCharge < RESET_LO && scroll.bright <= 0) {
       resetCoil()
     }
     const exploded = state === 'detonating'
@@ -546,14 +530,16 @@ export function createTeslaCoil(): TeslaCoil {
       if (!reducedMotion) {
         torusAssembly.position.x = Math.sin(time * 22) * wobble + pointer.current.x * 0.04
         torusAssembly.position.z = Math.cos(time * 19) * wobble * 0.6
-        cageGroup.position.set(-jitterX * 0.7, 0, -jitterZ * 0.7)
+        railingGroup.position.set(-jitterX * 0.7, 0, -jitterZ * 0.7)
         coreGroup.position.set(jitterX, 0, jitterZ)
+        ringStackGroup.position.set(jitterX * 1.2, 0, jitterZ * 1.2)
         winding.position.set(jitterX * 1.2, 0, jitterZ * 1.2)
       } else {
         torusAssembly.position.x = 0
         torusAssembly.position.z = 0
-        cageGroup.position.set(0, 0, 0)
+        railingGroup.position.set(0, 0, 0)
         coreGroup.position.set(0, 0, 0)
+        ringStackGroup.position.set(0, 0, 0)
         winding.position.set(0, 0, 0)
       }
       // Cap/torus stays mechanically fixed — no independent Y lift during bright/CTA.
@@ -561,8 +547,9 @@ export function createTeslaCoil(): TeslaCoil {
       torusAssembly.rotation.set(0, 0, 0)
       torusAssembly.visible = intro > 0.02
     } else {
-      cageGroup.position.set(0, 0, 0)
+      railingGroup.position.set(0, 0, 0)
       coreGroup.position.set(0, 0, 0)
+      ringStackGroup.position.set(0, 0, 0)
       winding.position.set(0, 0, 0)
       torusAssembly.position.set(0, 0, 0)
       torusAssembly.rotation.set(0, 0, 0)
@@ -592,15 +579,13 @@ export function createTeslaCoil(): TeslaCoil {
       platformMat.emissive.lerp(tmpHeat, flashMix)
       setPhysicalMaterialEmissive(torusMat, currentAccent, induction * 1.2, 1)
       torusMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(cageSteelMat, currentAccent, induction * 1.1, 1)
-      cageSteelMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(ringSteelMat, currentAccent, induction * 1.15, 1)
-      ringSteelMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(legSteelMat, currentAccent, induction * 0.85, 1)
-      legSteelMat.emissive.lerp(tmpHeat, flashMix)
+      setPhysicalMaterialEmissive(railingMat, currentAccent, induction * 1.1, 1)
+      railingMat.emissive.lerp(tmpHeat, flashMix)
       setPhysicalMaterialEmissive(finialMat, currentAccent, induction, 1)
       finialMat.emissive.lerp(tmpHeat, flashMix)
 
+      // Copper heats Planckian-only (never blue): imperceptible dark red at
+      // idle, climbing to orange-white as charge/overload rises.
       const copperT = clamp01(
         intensity * COPPER_HEAT_INTENSITY_WEIGHT +
           mCharge * COPPER_HEAT_CHARGE_WEIGHT +
@@ -609,11 +594,16 @@ export function createTeslaCoil(): TeslaCoil {
       )
       applyCopperHeat(copperMat, copperT, scroll.overload, detonationFlash, tmpCopperHeat)
 
-      // Base: subtle warm wood underglow; blast heat only at detonation.
-      const baseDrive = clamp01(intensity * 0.35 + mCharge * 0.45)
-      baseMat.emissive.setRGB(baseDrive * 0.04, baseDrive * 0.03, baseDrive * 0.02)
-      baseMat.emissive.lerp(tmpHeat, detonationFlash * 0.7)
-      baseMat.emissiveIntensity = intensity * 0.15 + detonationFlash * 0.6 + mCharge * 0.2
+      // Pedestal: cold underglow, catching blast heat at detonation.
+      const baseDrive = clamp01(intensity * 0.6 + mCharge * 0.8)
+      pedestal.platformMat.emissive.setRGB(baseDrive * 0.05, baseDrive * 0.14, baseDrive * 0.32)
+      pedestal.platformMat.emissive.lerp(tmpHeat, detonationFlash * 0.7)
+      pedestal.platformMat.emissiveIntensity =
+        intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
+      pedestal.barrelWoodMat.emissive.setRGB(baseDrive * 0.04, baseDrive * 0.08, baseDrive * 0.12)
+      pedestal.barrelWoodMat.emissive.lerp(tmpHeat, detonationFlash * 0.5)
+      pedestal.barrelWoodMat.emissiveIntensity =
+        intensity * 0.2 + detonationFlash * 0.4 + mCharge * 0.3
     }
 
     if (destructionComplete) {
@@ -639,7 +629,7 @@ export function createTeslaCoil(): TeslaCoil {
     )
     profile.intensity = boltIntensity > 0 ? Math.max(profile.intensity, boltIntensity) : 0
 
-    const endpointJitter = reducedMotion ? ZERO_JITTER : cageGroup.position
+    const endpointJitter = reducedMotion ? ZERO_JITTER : railingGroup.position
     const pickCtx: PickContext = {
       anchors: boltAnchors,
       reach: profile.reach,
@@ -656,7 +646,7 @@ export function createTeslaCoil(): TeslaCoil {
       anchors: boltAnchors,
       reach: { min: 1.8, max: 3.2 },
       reachScale: 1,
-      endpointJitter: reducedMotion ? undefined : cageGroup.position,
+      endpointJitter: reducedMotion ? undefined : railingGroup.position,
       cageAlive,
       reducedMotion
     }
@@ -708,26 +698,21 @@ export function createTeslaCoil(): TeslaCoil {
     overloadLightning.dispose()
     explosionVfx.dispose()
     screenFlash.dispose()
+    pedestal.dispose()
+    railing.dispose()
+    ringOverlay.dispose()
     topPlateGeom.dispose()
     torusGeom.dispose()
     finialGeom.dispose()
     rimPointGeom.dispose()
     wedgeGeom.dispose()
     windingGeom.dispose()
-    barGeom.dispose()
-    ringGeom.dispose()
-    basePlateGeom.dispose()
-    legGeom.dispose()
     platformMat.dispose()
     torusMat.dispose()
-    mats.steel.dispose()
-    cageSteelMat.dispose()
-    ringSteelMat.dispose()
-    legSteelMat.dispose()
+    railingMat.dispose()
     finialMat.dispose()
     coreMat.dispose()
     copperMat.dispose()
-    baseMat.dispose()
     hotRimMat.dispose()
   }
 
