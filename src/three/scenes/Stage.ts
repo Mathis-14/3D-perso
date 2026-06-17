@@ -33,10 +33,15 @@ import {
 } from '../palette'
 import { createWorkshopEnvironment } from './environment/createWorkshopEnvironment'
 import { detectSceneTier } from './environment/detectSceneTier'
+import { computeGroundVisualState } from './environment/groundVisualPolicy'
 import {
   FOG_BASE_DENSITY,
   FOG_BASE_DENSITY_LITE,
-  FOG_SIGNAL_RAMP
+  FOG_SIGNAL_RAMP,
+  GRID_ALPHA_MAX,
+  GRID_ALPHA_MIN,
+  GRID_IDLE_DISCARD_EPS,
+  GRID_PLATFORM_SUPPRESS_RADIUS
 } from './environment/stageConstants'
 
 export interface Stage {
@@ -119,17 +124,11 @@ export function createStage(renderer: WebGLRenderer): Stage {
     const explosionVisual = scroll.explosion * (1 - scroll.bright)
     const manualCharge = scroll.manualCharge
     const overloadVisual = scroll.overload * (1 - scroll.bright * 0.65)
-    const gridActivity = Math.max(
-      scroll.signal,
-      explosionVisual * 0.9,
-      manualCharge * 0.85,
-      overloadVisual * 0.95
-    )
+    const ground = computeGroundVisualState(scroll, reducedMotion)
 
-    // grid pulses with time, more during signal/explosion/overload
     grid.material.uniforms.uTime!.value = time
-    grid.material.uniforms.uSignal!.value = Math.max(scroll.signal, overloadVisual * 0.95)
-    grid.material.uniforms.uGridMix!.value = gridActivity
+    grid.material.uniforms.uSignal!.value = ground.gridSignal
+    grid.material.uniforms.uGridMix!.value = ground.gridMix
     grid.material.uniforms.uColor!.value.copy(
       scroll.overload > 0.12 && scroll.bright < 0.55
         ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, Math.min(1, scroll.overload * 0.85))
@@ -138,12 +137,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
           : ACCENT_ARC
     )
 
-    // floor breathe light ramps with scroll — overload drives the cool ice flood
-    breathe.intensity =
-      scroll.signal * 1.0 +
-      explosionVisual * 1.8 +
-      manualCharge * 2.2 +
-      overloadVisual * (reducedMotion ? 2.4 : 5.5)
+    breathe.intensity = ground.breatheIntensity
     breathe.color.copy(
       scroll.overload > 0.1 && scroll.bright < 0.5
         ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, scroll.overload * 0.6)
@@ -171,13 +165,8 @@ export function createStage(renderer: WebGLRenderer): Stage {
       manualCharge * 0.12 +
       overloadVisual * 0.42
 
-    // ground ring: shader pulse around coil base
     groundRing.material.uniforms.uTime!.value = time
-    groundRing.material.uniforms.uSignal!.value = Math.max(
-      scroll.signal,
-      explosionVisual * 0.8 + manualCharge * 0.5,
-      overloadVisual * 1.05
-    )
+    groundRing.material.uniforms.uSignal!.value = ground.ringSignal
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
     // warm fog tightens during signal
@@ -239,7 +228,11 @@ function createGridFloor() {
       uSignal: { value: 0 },
       uGridMix: { value: 0 },
       uColor: { value: ACCENT_ARC.clone() },
-      uCenter: { value: new Vector3(0, 0, 0) }
+      uCenter: { value: new Vector3(0, 0, 0) },
+      uPlatformRadius: { value: GRID_PLATFORM_SUPPRESS_RADIUS },
+      uIdleDiscardEps: { value: GRID_IDLE_DISCARD_EPS },
+      uAlphaMin: { value: GRID_ALPHA_MIN },
+      uAlphaMax: { value: GRID_ALPHA_MAX }
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -257,6 +250,10 @@ function createGridFloor() {
       uniform float uGridMix;
       uniform vec3 uColor;
       uniform vec3 uCenter;
+      uniform float uPlatformRadius;
+      uniform float uIdleDiscardEps;
+      uniform float uAlphaMin;
+      uniform float uAlphaMax;
 
       float gridLine(vec2 coord, float thickness) {
         vec2 g = abs(fract(coord - 0.5) - 0.5) / fwidth(coord);
@@ -265,6 +262,8 @@ function createGridFloor() {
       }
 
       void main() {
+        if (uGridMix < uIdleDiscardEps) discard;
+
         vec2 cell = vWorldPos.xz;
         float fine = gridLine(cell, 1.2);
         float coarse = gridLine(cell * 0.2, 1.6) * 0.6;
@@ -274,15 +273,17 @@ function createGridFloor() {
         float fade = 1.0 - smoothstep(4.0, 22.0, dist);
         intensity *= fade;
 
-        // ring pulse near origin during signal
+        float platformSuppress = smoothstep(uPlatformRadius - 0.05, uPlatformRadius + 0.6, dist);
+        intensity *= platformSuppress;
+
         float pulse = sin(dist * 1.6 - uTime * 2.4);
-        float ring = smoothstep(0.94, 1.0, pulse) * uSignal;
-        intensity = max(intensity, ring * fade * 0.7);
+        float ring = smoothstep(0.94, 1.0, pulse) * uSignal * uGridMix;
+        intensity = max(intensity, ring * fade * 0.5);
 
         if (intensity < 0.005) discard;
 
-        vec3 base = mix(vec3(0.42, 0.46, 0.55), uColor, uSignal * 0.7);
-        float alpha = intensity * mix(0.05, 0.55, clamp(uGridMix, 0.0, 1.0));
+        vec3 base = mix(vec3(0.42, 0.46, 0.55), uColor, uGridMix * 0.65);
+        float alpha = intensity * mix(uAlphaMin, uAlphaMax, clamp(uGridMix, 0.0, 1.0));
         if (alpha < 0.003) discard;
         gl_FragColor = vec4(base, alpha);
       }
@@ -291,6 +292,7 @@ function createGridFloor() {
 
   const mesh = new Mesh(geometry, material)
   mesh.position.y = -0.85
+  mesh.renderOrder = -1
   return { mesh, material }
 }
 
@@ -342,8 +344,8 @@ function createGroundRing() {
         // smooth ring fade across radial uv (uv.x sweeps across the ring band)
         float band = sin(vUv.x * 3.14159265);
         float pulse = 0.5 + 0.5 * sin(uTime * 1.6);
-        // low idle brightness; ramps with signal
-        float intensity = band * (0.04 + 0.55 * uSignal) * (0.7 + 0.3 * pulse);
+        float intensity = band * (0.015 + 0.22 * uSignal) * (0.75 + 0.25 * pulse);
+        intensity *= smoothstep(0.0, 0.15, uSignal);
         gl_FragColor = vec4(uColor, intensity);
       }
     `
