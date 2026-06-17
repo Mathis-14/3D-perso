@@ -24,7 +24,7 @@ import {
   type WebGLRenderer
 } from 'three'
 import { RibbonBoltBatch, type RibbonBoltSettings } from '../lightning/RibbonBoltBatch'
-import { ARC_LIGHT, BOLT_EDGE, SPARK } from '../../palette'
+import { ACCENT_OVERLOAD, ARC_LIGHT, BOLT_EDGE, SPARK } from '../../palette'
 
 export interface ExplosionVfx {
   group: Group
@@ -214,7 +214,7 @@ function createSecondaryLightning(lite = false) {
 
     batch.setTime(time)
     batch.setGlobalIntensity(peak)
-    // violet discharge bleaching toward white as the plasma surges
+    // ice-blue discharge bleaching toward white as the plasma surges
     tmpColor.copy(BOLT_EDGE).lerp(electricWhite, 0.18 + plasma * 0.3)
     batch.setGlowColor(tmpColor)
 
@@ -565,7 +565,7 @@ function createExpandingLightningSphere() {
     depthWrite: false
   })
   const haloMaterial = new MeshBasicMaterial({
-    color: '#7180ff',
+    color: new Color().copy(BOLT_EDGE).lerp(ACCENT_OVERLOAD, 0.35),
     transparent: true,
     opacity: 0,
     blending: AdditiveBlending,

@@ -114,7 +114,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
           : ACCENT_ARC
     )
 
-    // floor breathe light ramps with scroll — overload drives the violet flood
+    // floor breathe light ramps with scroll — overload drives the cool ice flood
     breathe.intensity =
       scroll.signal * 1.0 +
       explosionVisual * 1.8 +

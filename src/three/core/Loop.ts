@@ -33,7 +33,7 @@ export interface ScrollState {
   detonateNow: boolean
   /** Seconds since the 3D detonation. -1 before the burst starts. */
   sinceDetonation: number
-  /** 0–1 red-orange electrical overload envelope (dense arcs, bloom) before white handoff. */
+  /** 0–1 electrical overload intensity envelope (dense arcs, bloom) before white handoff. */
   overload: number
 }
 
@@ -193,9 +193,9 @@ export function startLoop(
       applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion)
 
       const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
-      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 1.3
+      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 1.45
 
-      // chroma: smooth ramp during the breach band + delayed snap pulse (aligned with white flash)
+      // Chroma: breach ramp + split flash/overload pulses (flash stronger, overload subtler)
       const explosionVisual = scroll.explosion * (1 - scroll.bright)
       const baseOffset = explosionVisual * 0.0035
       const sinceDet = sinceDetonation
@@ -205,10 +205,9 @@ export function startLoop(
           : 0
       const overloadPulse =
         !reducedMotion && scroll.overload > 0.05 && scroll.overload < 0.98
-          ? Math.sin(scroll.overload * Math.PI) * 0.012
+          ? Math.sin(scroll.overload * Math.PI) * 0.010
           : 0
-      const pulse = flashPulse + overloadPulse
-      const offset = baseOffset + pulse * 0.022
+      const offset = baseOffset + flashPulse * 0.028 + overloadPulse * 0.020
       composer.chroma.offset.set(offset, offset)
     }
 

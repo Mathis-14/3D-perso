@@ -40,7 +40,7 @@
 
   --accent: #4da3ff;
   --accent-soft: rgba(77, 163, 255, 0.16);
-  --accent-glow: #a8d8ff;
+  --accent-glow: #b8e8ff;
 
   --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
