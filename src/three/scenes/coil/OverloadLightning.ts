@@ -1,6 +1,14 @@
 import { Color, Group, MathUtils, PointLight, Vector3 } from 'three'
 import { RibbonBoltBatch, type RibbonBoltSettings } from '../lightning/RibbonBoltBatch'
-import { ARC_LIGHT, BOLT_CORE, BOLT_EDGE } from '../../palette'
+import {
+  ARC_LIGHT,
+  BOLT_CORE,
+  BOLT_EDGE,
+  STRIKE_CORE,
+  STRIKE_EMBER,
+  STRIKE_GLOW,
+  STRIKE_LIGHT
+} from '../../palette'
 import {
   pickByMode,
   type BoltMode,
@@ -14,9 +22,6 @@ import {
   OVERLOAD_SLOT_PALETTE_LITE,
   strikeSlotIndices
 } from '../lightning/overloadSlotPalette'
-
-const STRIKE_GLOW = new Color('#ff8c2a')
-const STRIKE_CORE = new Color('#fff0d8')
 
 export interface OverloadLightning {
   group: Group
@@ -34,6 +39,7 @@ export interface OverloadLightning {
 }
 
 const tmpGlow = new Color()
+const tmpCore = new Color()
 const settingsScratch: RibbonBoltSettings = { trunkDisplacement: 1, branchCount: 10, branchLength: 2 }
 
 interface StormSlot {
@@ -98,6 +104,14 @@ export function createOverloadLightning(opts: {
     coreBoost: 1.2
   })
   group.add(strikeBatch.mesh)
+
+  const strikeLights: PointLight[] = []
+  for (let i = 0; i < strikeCount; i += 1) {
+    const strikeLight = new PointLight(STRIKE_LIGHT, 0, 18, 1.2)
+    strikeLight.visible = false
+    group.add(strikeLight)
+    strikeLights.push(strikeLight)
+  }
 
   const slots: StormSlot[] = []
   for (let i = 0; i < count; i += 1) {
@@ -196,6 +210,10 @@ export function createOverloadLightning(opts: {
     group.visible = false
     light.visible = false
     light.intensity = 0
+    for (const strikeLight of strikeLights) {
+      strikeLight.visible = false
+      strikeLight.intensity = 0
+    }
     _shake = 0
     for (let i = 0; i < slots.length; i += 1) {
       mainBatch.clearSlot(i)
@@ -225,6 +243,12 @@ export function createOverloadLightning(opts: {
 
     tmpGlow.copy(BOLT_EDGE).lerp(BOLT_CORE, 0.25 + o * 0.55)
     mainBatch.setGlowColor(tmpGlow)
+
+    const strikeLerp = 0.25 + o * 0.55
+    tmpGlow.copy(STRIKE_GLOW).lerp(STRIKE_CORE, strikeLerp)
+    strikeBatch.setGlowColor(tmpGlow)
+    tmpCore.copy(STRIKE_EMBER).lerp(STRIKE_CORE, strikeLerp)
+    strikeBatch.setCoreColor(tmpCore)
 
     const reachScale = MathUtils.lerp(0.75, 1.08, o)
     const ctx: PickContext = {
@@ -270,6 +294,23 @@ export function createOverloadLightning(opts: {
     }
 
     _shake = reducedMotion ? 0 : Math.max(0, _shake - dt * 0.5)
+
+    if (!reducedMotion) {
+      const strikeIntensity = (6 + o * 14) * (0.25 + o) * decay
+      for (let local = 0; local < strikeCount; local += 1) {
+        const globalIdx = strikeIndices[local]!
+        const slot = slots[globalIdx]!
+        const strikeLight = strikeLights[local]!
+        strikeLight.visible = true
+        strikeLight.position.copy(slot.dest)
+        strikeLight.intensity = strikeIntensity * slot.strength
+      }
+    } else {
+      for (const strikeLight of strikeLights) {
+        strikeLight.visible = false
+        strikeLight.intensity = 0
+      }
+    }
 
     if (elapsed > 2.8 && o < 0.05) {
       reset()
