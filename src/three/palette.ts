@@ -1,23 +1,31 @@
 import { Color } from 'three'
 
-// Electric identity palette. All Three-side color constants live here so the
-// hero reads from one source; CSS accents are mirrored in globals.css vars.
+// Electric identity = blue-white ice. Orange is strike-localized + Planckian
+// metal only. All Three-side color constants live here; CSS accents mirrored
+// in globals.css vars.
 
 export const SCENE_BG = new Color('#07080d')
 
 export const ACCENT_ARC = new Color('#4da3ff')
-export const ACCENT_SURGE = new Color('#8fd0ff')
-export const ACCENT_OVERLOAD = new Color('#8d7bff')
+export const ACCENT_SURGE = new Color('#b8e8ff')
+export const ACCENT_OVERLOAD = new Color('#e4f2ff')
 
 export const BOLT_CORE = new Color('#f4f8ff')
-export const BOLT_EDGE = new Color('#6d7bff')
-export const ARC_LIGHT = new Color('#a9bfff')
+export const BOLT_EDGE = new Color('#7ec4ff')
+export const ARC_LIGHT = new Color('#d0eaff')
 
 export const RIM_LIGHT = new Color('#bcd4ff')
 export const FILL_LIGHT = new Color('#e9eef7')
 export const AMBIENT_LIGHT = new Color('#dfe6ff')
 export const HOT_RIM = new Color('#eaf2ff')
 export const SPARK = new Color('#dbe8ff')
+
+// Strike-localized only — consumers: PR3+ strike RibbonBoltBatch, StrikeEventBuffer.
+// Do not use in Stage, TeslaCoil emissive, or main storm batch glow.
+export const STRIKE_GLOW = new Color('#ff8c2a')
+export const STRIKE_CORE = new Color('#fff0d8')
+export const STRIKE_LIGHT = new Color('#ff9a40')
+export const STRIKE_EMBER = new Color('#ff6b1a')
 
 // Planckian-ish metal heat ramp: dark -> deep red -> orange -> orange-white.
 // The only sanctioned warmth in the hero: metal that is physically hot.

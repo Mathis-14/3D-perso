@@ -144,9 +144,9 @@ export function createTeslaCoil(): TeslaCoil {
     opacity: 0.4,
     depthWrite: false
   })
-  // brushed-aluminum toroid: lighter and smoother than the structural steel
+  // brass toroid: warmer read than structural steel; warmth stays in albedo, not bolt tint
   const torusSteelMat = steelMat.clone()
-  torusSteelMat.color.set('#c9ccd1')
+  torusSteelMat.color.set('#b8874a')
   torusSteelMat.roughness = 0.38
   torusSteelMat.anisotropy = 0.6
   const cageSteelMat = steelMat.clone()
@@ -169,6 +169,7 @@ export function createTeslaCoil(): TeslaCoil {
   const finialGeom = new CylinderGeometry(0.045, 0.045, 0.22, 16)
   const finial = new Mesh(finialGeom, finialMat)
   finial.position.y = FINIAL_Y
+  finial.visible = false
   torusAssembly.add(finial)
 
   const rimPointGeom = new SphereGeometry(0.018, 12, 8)
@@ -672,10 +673,10 @@ export function createTeslaCoil(): TeslaCoil {
     // group offset shake removed — keep group at origin
     group.position.set(0, 0, 0)
 
-    // glow tint: blue-violet falloff at idle, bleaching toward white-hot as
-    // the overload rises (the core channel is always white in the shader)
+    // glow tint: sky-blue at idle, bleaching toward white-hot with charge +
+    // overload (core channel stays white in the shader)
     tmpBoltColor.copy(BOLT_EDGE)
-    tmpBoltColor.lerp(BOLT_CORE, scroll.overload * 0.62)
+    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.40 + scroll.overload * 0.62))
     lightning.setColor(tmpBoltColor)
     const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
     const boltIntensity =
