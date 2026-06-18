@@ -23,6 +23,7 @@ import {
 } from './lightning/boltTargeting'
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
+import { createStrikeEventBuffer, type StrikeEventBuffer } from './coil/StrikeEventBuffer'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
@@ -190,10 +191,16 @@ export function createTeslaCoil(): TeslaCoil {
   })
   if (!vfxOff.has('ambient')) group.add(lightning.group)
 
+  const strikeEventBuffer: StrikeEventBuffer = createStrikeEventBuffer({
+    lite: fxTier !== 'full'
+  })
+  if (!vfxOff.has('strikes')) group.add(strikeEventBuffer.group)
+
   const overloadLightning: OverloadLightning = createOverloadLightning({
     lite: fxTier !== 'full',
     anchors: boltAnchors,
-    strikeRadius: RAILING_RADIUS
+    strikeRadius: RAILING_RADIUS,
+    strikeBuffer: vfxOff.has('strikes') ? undefined : strikeEventBuffer
   })
   if (!vfxOff.has('storm')) group.add(overloadLightning.group)
   const explosionVfx: ExplosionVfx = createExplosionVfx({
@@ -223,6 +230,7 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat,
     overloadLightning,
     lightning,
+    strikeEventBuffer,
     boltAnchors
   })
 
@@ -268,6 +276,7 @@ export function createTeslaCoil(): TeslaCoil {
     state = 'intact'
     group.visible = true
     overloadLightning.reset()
+    strikeEventBuffer.reset()
     explosionVfx.reset()
     screenFlash.reset()
     screenFlashFired = false
@@ -283,6 +292,7 @@ export function createTeslaCoil(): TeslaCoil {
     preDetonationShake = 0
     screenFlashFired = true
     destroyCoilNow()
+    strikeEventBuffer.reset()
     explosionVfx.reset()
     screenFlash.reset()
     group.visible = false
@@ -308,6 +318,7 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat,
     lightning,
     overloadLightning,
+    strikeEventBuffer,
     explosionVfx,
     screenFlash,
     boltAnchors,
@@ -357,6 +368,7 @@ export function createTeslaCoil(): TeslaCoil {
   const dispose = () => {
     lightning.dispose()
     overloadLightning.dispose()
+    strikeEventBuffer.dispose()
     explosionVfx.dispose()
     screenFlash.dispose()
     pedestal.dispose()
