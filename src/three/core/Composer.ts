@@ -18,8 +18,7 @@ import {
   BLOOM_BASE_INTENSITY,
   BLOOM_LUMINANCE_SMOOTHING,
   BLOOM_LUMINANCE_THRESHOLD,
-  BLOOM_RADIUS,
-  VIGNETTE_BASE_DARKNESS
+  BLOOM_RADIUS
 } from './bloomConstants'
 
 // SMAAEffect statically declares the DEPTH attribute, but in COLOR edge mode
@@ -74,7 +73,7 @@ export function createComposer(
 
   const vignette = new VignetteEffect({
     offset: 0.32,
-    darkness: VIGNETTE_BASE_DARKNESS
+    darkness: 0.7
   })
 
   // SMAA and ChromaticAberration are both convolution effects and cannot share
