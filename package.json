@@ -30,6 +30,7 @@
     "@types/react-dom": "^19.0.2",
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.15",
+    "playwright": "^1.49.1",
     "typescript": "^5.7.2"
   }
 }

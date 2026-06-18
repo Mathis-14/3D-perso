@@ -106,8 +106,8 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
           (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.22, dist))
         );
 
-        vec3 wood = uWoodColor.rgb * 0.42 + vec3(0.02, 0.018, 0.024);
-        vec3 stone = uStoneColor.rgb * 0.38 + vec3(0.018, 0.02, 0.028);
+        vec3 wood = uWoodColor.rgb * 0.48 + vec3(0.024, 0.022, 0.028);
+        vec3 stone = uStoneColor.rgb * 0.44 + vec3(0.022, 0.024, 0.03);
 
         float grainFine = sin(xz.x * 18.0) * sin(xz.y * 14.0);
         float grainMed = sin(xz.x * 6.8 + xz.y * 0.6) * sin(xz.y * 5.4);
@@ -116,21 +116,19 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
 
         float speckle = (hash(floor(xz * 48.0)) - 0.5) * 0.018;
 
-        float tileSize = 1.75;
-        vec2 tileUv = xz / tileSize;
-        float tilePatch = 0.5 + 0.5 * sin(tileUv.x * 3.14159) * cos(tileUv.y * 3.14159);
-        vec2 tileFract = fract(tileUv);
-        float joint = min(
-          min(tileFract.x, 1.0 - tileFract.x),
-          min(tileFract.y, 1.0 - tileFract.y)
-        );
-        float tileVar = mix(0.9, 1.05, tilePatch);
-        float tileJoint = 1.0 - 0.12 * smoothstep(0.07, 0.0, joint);
+        // Low-frequency stone slab variation — no tile joints (PR22 moiré fix).
+        float slabSize = 5.5;
+        vec2 slabCell = floor(xz / slabSize);
+        float slabHash = hash(slabCell);
+        float slabVar = mix(0.94, 1.06, slabHash);
+        float macro =
+          0.5 + 0.5 * sin(xz.x * 0.32 + slabHash * 2.1) * sin(xz.y * 0.27 + slabHash * 1.7);
+        float macroVar = mix(0.96, 1.04, macro);
 
         float vignette = 1.0 - 0.28 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
 
         vec3 surface = mix(wood, stone, platformMask * 0.82 + 0.12);
-        surface *= tileVar * tileJoint * edgeAo * vignette;
+        surface *= slabVar * macroVar * edgeAo * vignette;
         surface += vec3(grain + speckle);
 
         gl_FragColor = vec4(clamp(surface, 0.0, 1.0), 1.0);
