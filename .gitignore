@@ -25,5 +25,8 @@ docs/moodboard/baselines/**
 !docs/moodboard/baselines/main-audit-v1/
 !docs/moodboard/baselines/main-audit-v1/**
 docs/moodboard/baselines/main-audit-v1/captures/**
+!docs/moodboard/baselines/bloom-retune-v1/
+!docs/moodboard/baselines/bloom-retune-v1/REPORT.md
+docs/moodboard/baselines/bloom-retune-v1/*.png
 docs/moodboard/baselines/main-audit-v1/worktrees/**
 # End of Selection
