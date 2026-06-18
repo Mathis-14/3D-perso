@@ -89,15 +89,17 @@ Why: game-style emissive on metal reads neon; refs show light-driven brass/steel
 - Strike orange stays in `StrikeEventBuffer` / strike bolt batch — never global accent.
 - Analyzer outputs: `docs/moodboard/analysis/pr23/`.
 
-## Workshop env readability (PR21)
+## Workshop env readability (PR21 + workshop-env-v1)
 
 Why: idle frame must read workshop volume (windows, beams, props), not black void.
 
-- Fog idle density uses `FOG_BASE_DENSITY` (0.038 full) × 0.85 at signal/overload &lt; 0.05.
-- `scene.background` init = `FOG_WORKSHOP`; idle fog color lerps toward `WINDOW_LIGHT`.
-- Shell: ceiling beams + volumetric window shafts; window emissive base full 0.42.
-- Lighting: window PointLights + stronger directionals; see `WorkshopLighting.ts`.
-- Analyzer outputs: `docs/moodboard/analysis/pr21/` (24 ROI agents).
+- Fog: `FOG_BASE_DENSITY` **0.044** full / **0.036** lite; idle effective **×0.85** → **0.037**.
+- `FOG_WORKSHOP` **`#1a2230`**; idle fog color lerp **`WINDOW_LIGHT` @ 0.30**; background idle lerp **0.12**.
+- Shell: window emissive base **0.58**; light shafts opacity **0.14** (height ×0.62, Z +2.2).
+- Lighting: window directionals **0.78** tick floor **≥0.62**; point lights **0.45** at idle.
+- Stage: ambient **0.095**, fill **0.42**, `environmentIntensity` **0.62**.
+- Props: hero crates pulled to periphery z≈4.8–5.2; albedo **`#4a3a2c`**.
+- Screenshot gate: `docs/moodboard/baselines/workshop-env-v1/REPORT.md` — step-01 still **PARTIAL** after v1.
 
 ## Camera (PR15 reverted — signal-based path)
 

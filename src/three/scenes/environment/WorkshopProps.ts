@@ -26,32 +26,33 @@ const CRATE_GEOMETRY = new BoxGeometry(0.6, 0.5, 0.6)
 const PAPER_GEOMETRY = new BoxGeometry(0.35, 0.02, 0.45)
 
 const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -4.5, z: 5.5, scale: 1.0, rotY: 0.3 },
-  { x: 4.5, z: 5.5, scale: 0.95, rotY: -0.4 },
+  { x: -3.6, z: 5.0, scale: 1.0, rotY: 0.3 },
+  { x: 3.6, z: 5.0, scale: 0.95, rotY: -0.4 },
   { x: -6.2, z: 3.8, scale: 1.1, rotY: 0.8 },
   { x: 6.2, z: 3.8, scale: 0.85, rotY: -0.6 },
   { x: -3.2, z: 7.0, scale: 1.15, rotY: 1.1 },
   { x: 3.2, z: 7.0, scale: 0.9, rotY: -1.0 },
   { x: -5.8, z: 6.4, scale: 0.8, rotY: 0.15 },
   { x: 5.8, z: 6.4, scale: 1.05, rotY: -0.2 },
-  { x: -2.4, z: 4.6, scale: 0.75, rotY: 0.5 },
-  { x: 2.4, z: 4.6, scale: 1.2, rotY: -0.7 },
-  { x: -3.6, z: 3.6, scale: 0.88, rotY: 0.35 },
-  { x: 3.4, z: 4.0, scale: 0.95, rotY: -0.45 }
+  { x: -3.2, z: 4.8, scale: 0.75, rotY: 0.5 },
+  { x: 3.2, z: 4.8, scale: 1.2, rotY: -0.7 },
+  { x: -4.0, z: 5.2, scale: 0.88, rotY: 0.35 },
+  { x: 4.0, z: 5.2, scale: 0.95, rotY: -0.45 }
 ]
 
 const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -4.0, z: 5.0, scale: 1.0, rotY: 0.25 },
-  { x: 4.0, z: 5.0, scale: 0.9, rotY: -0.35 },
-  { x: -5.5, z: 4.0, scale: 1.05, rotY: 0.6 },
-  { x: 5.5, z: 4.0, scale: 0.85, rotY: -0.5 }
+  { x: -3.4, z: 5.0, scale: 1.0, rotY: 0.25 },
+  { x: 3.4, z: 5.0, scale: 0.9, rotY: -0.35 },
+  { x: -3.8, z: 4.8, scale: 1.05, rotY: 0.6 },
+  { x: 3.8, z: 4.8, scale: 0.85, rotY: -0.5 }
 ]
 
 function createCrateMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#362a20',
+    color: '#4a3a2c',
     roughness: 0.88,
-    metalness: 0.02
+    metalness: 0.02,
+    envMapIntensity: 0.35
   })
 }
 

@@ -1,0 +1,16 @@
+{
+  "metrics": {
+    "dataUrlLen": 33058,
+    "w": 1440,
+    "h": 900
+  },
+  "probe": {
+    "clipSaved": true,
+    "box": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 900
+    }
+  }
+}

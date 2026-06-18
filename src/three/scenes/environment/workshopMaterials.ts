@@ -25,7 +25,7 @@ export function createWoodWallMaterial(): ShaderMaterial {
 
       void main() {
         float grain = 0.03 * sin(vWorldPos.x * 14.0) * sin(vWorldPos.y * 11.0);
-        vec3 base = uWoodColor + vec3(grain);
+        vec3 base = uWoodColor + vec3(grain * 1.18);
         gl_FragColor = vec4(base, 1.0);
       }
     `
@@ -52,7 +52,7 @@ export function createWindowEmissiveMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: WINDOW_LIGHT,
     emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.48,
+    emissiveIntensity: 0.58,
     roughness: 0.35,
     metalness: 0,
     transparent: true,
@@ -106,8 +106,8 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
           (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.22, dist))
         );
 
-        vec3 wood = uWoodColor.rgb * 0.48 + vec3(0.024, 0.022, 0.028);
-        vec3 stone = uStoneColor.rgb * 0.44 + vec3(0.022, 0.024, 0.03);
+        vec3 wood = uWoodColor.rgb * 0.54 + vec3(0.024, 0.022, 0.028);
+        vec3 stone = uStoneColor.rgb * 0.52 + vec3(0.022, 0.024, 0.03);
 
         float grainFine = sin(xz.x * 18.0) * sin(xz.y * 14.0);
         float grainMed = sin(xz.x * 6.8 + xz.y * 0.6) * sin(xz.y * 5.4);
@@ -125,7 +125,7 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
           0.5 + 0.5 * sin(xz.x * 0.32 + slabHash * 2.1) * sin(xz.y * 0.27 + slabHash * 1.7);
         float macroVar = mix(0.96, 1.04, macro);
 
-        float vignette = 1.0 - 0.28 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
+        float vignette = 1.0 - 0.20 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
 
         vec3 surface = mix(wood, stone, platformMask * 0.82 + 0.12);
         surface *= slabVar * macroVar * edgeAo * vignette;

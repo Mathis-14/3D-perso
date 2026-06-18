@@ -131,22 +131,22 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const shaftMaterial = new MeshBasicMaterial({
     color: WINDOW_LIGHT,
     transparent: true,
-    opacity: 0.04,
+    opacity: 0.14,
     depthWrite: false
   })
-  const shaftHeight = ROOM_HEIGHT * 0.55
+  const shaftHeight = ROOM_HEIGHT * 0.62
   const shaftGeometry = new PlaneGeometry(WINDOW_WIDTH * 0.9, shaftHeight)
   const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
   for (const x of windowXs) {
     const shaft = new Mesh(shaftGeometry, shaftMaterial)
-    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 2.8)
+    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 2.2)
     group.add(shaft)
   }
   trackDispose(geometries, materials, shaftGeometry, shaftMaterial)
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
     const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
-    const base = tier === 'full' ? 0.42 : 0.28
+    const base = tier === 'full' ? 0.58 : 0.38
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion
       ? target
