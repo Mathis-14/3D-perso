@@ -65,6 +65,10 @@ Why: Three.js changes must align to tracked hero frames, not WIP JPGs.
 - Shared geometry anchors: `cross_cutting` (`floor_y`, `torus_y`, radii).
 - Handoff color contract: WebGL clear and DOM `handoffCover` both `#fffaf5` (`step-07`).
 - Atmosphere hard cutoff ≤4.30s before DOM flash at 4.07s (`step-06` → `step-07`).
+- **Floor vs grid:** Workshop wood/stone floor is always the dominant ground read.
+  Neon grid `uGridMix` is driven only by post-detonation `scroll.overload` (step-05
+  peak), capped subtle (~20% alpha). Never wire `manualCharge`, `signal`, or
+  `explosion` into grid/ground-ring mix — see `groundVisualPolicy.ts`.
 
 ## Future Showroom Work
 
