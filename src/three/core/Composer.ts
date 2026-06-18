@@ -14,6 +14,13 @@ import {
   VignetteEffect
 } from 'postprocessing'
 import { Vector2 } from 'three'
+import {
+  BLOOM_BASE_INTENSITY,
+  BLOOM_LUMINANCE_SMOOTHING,
+  BLOOM_LUMINANCE_THRESHOLD,
+  BLOOM_RADIUS,
+  VIGNETTE_BASE_DARKNESS
+} from './bloomConstants'
 
 // SMAAEffect statically declares the DEPTH attribute, but in COLOR edge mode
 // (without predication) it never samples depth. The flag makes the composer
@@ -46,14 +53,12 @@ export function createComposer(
 
   const smaa = new SmaaColorEffect()
 
-  // HDR-tuned: bolt cores sit at luminance ~4, so threshold 1 isolates true
-  // emitters instead of lifting the grid/steel mid-tones.
   const bloom = new BloomEffect({
-    intensity: 0.9,
-    luminanceThreshold: 1.0,
-    luminanceSmoothing: 0.3,
+    intensity: BLOOM_BASE_INTENSITY,
+    luminanceThreshold: BLOOM_LUMINANCE_THRESHOLD,
+    luminanceSmoothing: BLOOM_LUMINANCE_SMOOTHING,
     mipmapBlur: true,
-    radius: 0.8
+    radius: BLOOM_RADIUS
   })
 
   const toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })
@@ -69,7 +74,7 @@ export function createComposer(
 
   const vignette = new VignetteEffect({
     offset: 0.32,
-    darkness: 0.7
+    darkness: VIGNETTE_BASE_DARKNESS
   })
 
   // SMAA and ChromaticAberration are both convolution effects and cannot share

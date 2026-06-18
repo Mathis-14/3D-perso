@@ -9,6 +9,7 @@ import {
 } from './Camera'
 import type { PointerState } from '../interactions'
 import type { Stage } from '../scenes/Stage'
+import { BLOOM_BASE_INTENSITY } from './bloomConstants'
 import {
   BRIGHT_RAMP_END,
   BRIGHT_RAMP_START,
@@ -48,7 +49,6 @@ function smoothBand(v: number, a: number, b: number) {
 
 const FLASH_PEAK_END = 0.16
 
-const BLOOM_BASE_INTENSITY = 0.9
 // Must stay in sync with `.handoffCover` background (#fffaf5) in
 // ImmersiveLanding.module.css — this clear is what the DOM cover fades over.
 const flashClearColor = new Color('#fffaf5')
