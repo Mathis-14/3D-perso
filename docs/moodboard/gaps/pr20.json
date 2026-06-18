@@ -1,0 +1,21 @@
+{
+  "pr": "PR20",
+  "branch": "feat/moodboard-pr20-papers-v2",
+  "base_commit": "a379b9a",
+  "loop": 1,
+  "pipeline": "v5-army-x2",
+  "gaps": [],
+  "closed_count": 0,
+  "target_metrics": {
+    "G4-legible-sheets-min": 15,
+    "G4-eval-age-s": 2.0,
+    "papers-spawn-overload": 0.42,
+    "spawn-delay-max-s": 0.12,
+    "foreground-orbit-min": 0.5,
+    "foreground-orbit-max": 1.2,
+    "foreground-count": 20,
+    "primary_gate": "web-sinceDet-2.0-step-06",
+    "manifest_steps": ["step-06"],
+    "source_of_truth": "v1/step-06-overload-papers.jpg"
+  }
+}
