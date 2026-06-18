@@ -11,6 +11,13 @@ export const BRIGHT_RAMP_END = 5.05
 export const SPHERE_EFFECTIVE_COVERAGE_AT = 4.07
 export const UI_HANDOFF_AT = 4.9
 
+/** Overload smoke ramp from coil rupture through peak hold and pre-flash fade. */
+export const SMOKE_RAMP_START = 0.75
+export const SMOKE_PEAK_START = 1.5
+export const SMOKE_PEAK_END = 3.0
+export const SMOKE_FADE_START = 3.4
+export const SMOKE_FADE_END = 4.05
+
 export const REDUCED_OVERLOAD_END = 0.72
 export const REDUCED_BRIGHT_START = 0.55
 export const REDUCED_BRIGHT_END = 1.15
