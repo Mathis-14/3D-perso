@@ -99,17 +99,16 @@ Why: idle frame must read workshop volume (windows, beams, props), not black voi
 - Lighting: window PointLights + stronger directionals; see `WorkshopLighting.ts`.
 - Analyzer outputs: `docs/moodboard/analysis/pr21/` (24 ROI agents).
 
-## Cinematic camera keyframes (PR15)
+## Camera (PR15 reverted — signal-based path)
 
-Why: MANIFEST `discrepancy-#6-camera` defines click-indexed poses; drift breaks frame QA.
+Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.
 
-- Presets and click anchors live in `cameraConstants.ts` (`WORKSHOP_PRESET`, `VOID_PRESET`,
-  `CHARGE_CLICK_ANCHORS`, `OVERLOAD_PRESET`).
-- `Camera.ts` lerps via `manualCharge` (clicks 0→12), `signal` (workshop fade), `explosion`
-  (click-12 kickback), `overload` (step-05 hold), and `sinceDetonation` (pull-back +0.25Z).
-- QA anchors: `cameraAssertions.ts` / `VOID_CLICK_ANCHORS`. Reduced-motion path stays on
-  `VOID_PRESET` + bright handoff only — do not wire charge-path lerps there.
-- Gap tracker: `docs/moodboard/gaps/pr15.json`.
+- `Camera.ts` uses `VOID_PRESET` — idle `(0, 1.00, 7.20)` FOV 36; signal
+  lerps Z `7.20→6.40`; detonation pull-back +0.25Z; overload settle +0.1Z.
+- Do **not** re-introduce `manualCharge` click-indexed camera anchors without
+  screenshot proof vs `docs/moodboard/MANIFEST.json` step-01–05 acceptance.
+- Reduced-motion path stays on `VOID_PRESET` + bright handoff only.
+- Baseline captures: `docs/moodboard/baselines/main-audit-v1/captures/`.
 
 ## Coil geometry detail (PR24)
 
