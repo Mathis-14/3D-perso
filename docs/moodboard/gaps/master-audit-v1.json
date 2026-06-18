@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "audit_date": "2026-06-17",
+  "program": "main-audit-v1",
+  "checkpoints": [
+    {
+      "id": "head-post-hotfix",
+      "description": "PR15 camera reverted; signal-based Z lerp",
+      "captures_dir": "docs/moodboard/baselines/main-audit-v1/captures/head-post-hotfix"
+    },
+    {
+      "id": "pre-pr15-batch",
+      "commit": "852715d",
+      "captures_dir": "docs/moodboard/baselines/main-audit-v1/captures/pre-pr15-batch"
+    },
+    {
+      "id": "post-b3-golden",
+      "commit": "4f7df85",
+      "captures_dir": "docs/moodboard/baselines/main-audit-v1/captures/post-b3-golden"
+    }
+  ],
+  "mean_score": 2.6,
+  "manifest_verdicts": {
+    "step-01": "PARTIAL",
+    "step-02": "PARTIAL",
+    "step-03": "PARTIAL",
+    "step-04": "PARTIAL",
+    "step-05": "REGRESSION",
+    "step-06": "PARTIAL"
+  },
+  "agents": [
+    { "id": 1, "feature": "camera", "score": 2, "recommendation": "fix", "report": "agents/agent-01-camera.md" },
+    { "id": 2, "feature": "camera-shake", "score": 3, "recommendation": "fix", "report": "agents/agent-02-camera-shake.md" },
+    { "id": 3, "feature": "renderer", "score": 2, "recommendation": "fix", "report": "agents/agent-03-renderer.md" },
+    { "id": 4, "feature": "composer-bloom", "score": 2, "recommendation": "fix", "report": "agents/agent-04-composer-bloom.md" },
+    { "id": 5, "feature": "screen-flash", "score": 3, "recommendation": "keep", "report": "agents/agent-05-screen-flash.md" },
+    { "id": 6, "feature": "palette", "score": 3, "recommendation": "fix", "report": "agents/agent-06-palette.md" },
+    { "id": 7, "feature": "workshop-shell", "score": 2, "recommendation": "fix", "report": "agents/agent-07-workshop-shell.md" },
+    { "id": 8, "feature": "workshop-lighting", "score": 2, "recommendation": "fix", "report": "agents/agent-08-workshop-lighting.md" },
+    { "id": 9, "feature": "workshop-fog", "score": 2, "recommendation": "fix", "report": "agents/agent-09-workshop-fog.md" },
+    { "id": 10, "feature": "workshop-props", "score": 2, "recommendation": "fix", "report": "agents/agent-10-workshop-props.md" },
+    { "id": 11, "feature": "workshop-floor", "score": 2, "recommendation": "fix", "report": "agents/agent-11-workshop-floor.md" },
+    { "id": 12, "feature": "floor-shader-pr22", "score": 2, "recommendation": "fix", "report": "agents/agent-12-floor-shader-pr22.md" },
+    { "id": 13, "feature": "void-grid", "score": 3, "recommendation": "keep", "report": "agents/agent-13-void-grid.md" },
+    { "id": 14, "feature": "ground-policy", "score": 4, "recommendation": "keep", "report": "agents/agent-14-ground-policy.md" },
+    { "id": 15, "feature": "coil-torus", "score": 3, "recommendation": "fix", "report": "agents/agent-15-coil-torus.md" },
+    { "id": 16, "feature": "coil-column", "score": 2, "recommendation": "fix", "report": "agents/agent-16-coil-column.md" },
+    { "id": 17, "feature": "coil-materials", "score": 3, "recommendation": "fix", "report": "agents/agent-17-coil-materials.md" },
+    { "id": 18, "feature": "band-rings", "score": 3, "recommendation": "fix", "report": "agents/agent-18-band-rings.md" },
+    { "id": 19, "feature": "side-pipe", "score": 3, "recommendation": "fix", "report": "agents/agent-19-side-pipe.md" },
+    { "id": 20, "feature": "railing", "score": 3, "recommendation": "fix", "report": "agents/agent-20-railing.md" },
+    { "id": 21, "feature": "charge-arcs", "score": 3, "recommendation": "fix", "report": "agents/agent-21-charge-arcs.md" },
+    { "id": 22, "feature": "ribbon-bolts", "score": 4, "recommendation": "keep", "report": "agents/agent-22-ribbon-bolts.md" },
+    { "id": 23, "feature": "overload-palette", "score": 3, "recommendation": "fix", "report": "agents/agent-23-overload-palette.md" },
+    { "id": 24, "feature": "strike-sparks", "score": 2, "recommendation": "fix", "report": "agents/agent-24-strike-sparks.md" },
+    { "id": 25, "feature": "overload-smoke", "score": 2, "recommendation": "fix", "report": "agents/agent-25-overload-smoke.md" },
+    { "id": 26, "feature": "electrostatic-papers", "score": 2, "recommendation": "fix", "report": "agents/agent-26-electrostatic-papers.md" },
+    { "id": 27, "feature": "explosion-vfx", "score": 3, "recommendation": "fix", "report": "agents/agent-27-explosion-vfx.md" },
+    { "id": 28, "feature": "coil-rupture", "score": 3, "recommendation": "fix", "report": "agents/agent-28-coil-rupture.md" },
+    { "id": 29, "feature": "dom-overlay", "score": 4, "recommendation": "keep", "report": "agents/agent-29-dom-overlay.md" },
+    { "id": 30, "feature": "tier-mobile", "score": 3, "recommendation": "fix", "report": "agents/agent-30-tier-mobile.md" }
+  ],
+  "four_k_blockers": [
+    "no_texture_maps",
+    "generic_env_lighting",
+    "post_bloom_whiteout",
+    "false_green_gap_loops"
+  ],
+  "pr_verdicts": {
+    "PR15": { "action": "reverted", "reason": "aggressive zoom; code-only PASS" },
+    "PR18": { "action": "fix", "reason": "bloom buries VFX at step-05" },
+    "PR19": { "action": "keep_fix", "reason": "smoke wired, not visible in capture" },
+    "PR20": { "action": "keep_fix", "reason": "papers orbit OK, low contrast" },
+    "PR21": { "action": "fix", "reason": "workshop volume not readable" },
+    "PR22": { "action": "fix", "reason": "idle checker moiré; false-green gap" },
+    "PR23": { "action": "keep_tune", "reason": "palette policy sound" },
+    "PR24": { "action": "keep_tune", "reason": "geometry needs textures" }
+  },
+  "ranked_backlog": [
+    { "priority": "P0", "item": "PR22 floor tile moiré", "complexity": "M" },
+    { "priority": "P0", "item": "Composer bloom whiteout", "complexity": "M" },
+    { "priority": "P0", "item": "Workshop volume at idle", "complexity": "L" },
+    { "priority": "P1", "item": "HDR PMREM env map", "complexity": "M" },
+    { "priority": "P1", "item": "Baked normal/AO maps", "complexity": "L" },
+    { "priority": "P1", "item": "Copper band contrast", "complexity": "M" },
+    { "priority": "P2", "item": "Strike pool legibility", "complexity": "M" },
+    { "priority": "P2", "item": "Smoke visibility", "complexity": "M" },
+    { "priority": "P2", "item": "Paper scale/contrast", "complexity": "M" }
+  ],
+  "source_of_truth": "docs/moodboard/MANIFEST.json",
+  "synthesis": "docs/moodboard/baselines/main-audit-v1/SYNTHESIS.md",
+  "report": "docs/moodboard/baselines/main-audit-v1/REPORT.md",
+  "research": "docs/moodboard/research/cinematic-three-v1.md"
+}

@@ -209,6 +209,24 @@ screenshots or equivalent evidence. **Verify, don't block**: keep room for
 ambitious visuals, test the tradeoffs, then report what passed, failed, or
 remains a risk. Do not silently strip spectacle to simplify QA.
 
+Why: Phase D shipped code-only gap PASS without Playwright artifacts; owner
+could not verify visual quality. Rule: screenshots are the ship gate for hero
+visual PRs.
+
+Visual PR merge gates (main-audit-v1 onward):
+
+1. No hero visual PR merges without `docs/moodboard/baselines/{pr}/REPORT.md`
+   plus PNG artifacts (or `main-audit-v1/captures/` for audit runs).
+2. Dual fidelity (A + B) must cite screenshot filenames and MANIFEST step —
+   not JSON `"PASS"` flags alone.
+3. Gap registry entries are insufficient for ship without linked capture files.
+4. Owner UI check remains mandatory for hero changes.
+5. Stop rule: if a PR lowers any MANIFEST step score vs baseline captures in
+   `docs/moodboard/baselines/main-audit-v1/`, revert — do not iterate in place.
+
+Capture harness: `docs/moodboard/baselines/main-audit-v1/capture.mjs` against
+`FIDELITY_URL` (dev server port 3025).
+
 ## Logging
 
 Use structured events with stable `snake_case` event names. For durable

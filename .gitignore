@@ -22,4 +22,8 @@ public/new_gen/
 # WIP moodboard regeneration — canonical spec is docs/moodboard/
 docs/moodboard/baselines/**
 !docs/moodboard/baselines/.gitkeep
+!docs/moodboard/baselines/main-audit-v1/
+!docs/moodboard/baselines/main-audit-v1/**
+docs/moodboard/baselines/main-audit-v1/captures/**
+docs/moodboard/baselines/main-audit-v1/worktrees/**
 # End of Selection
