@@ -108,7 +108,7 @@ Low → high (see `renderOrder` on each mesh):
 
 | Order | Module | Role |
 |------:|--------|------|
-| -2 | `OverloadSmoke` | Under atmosphere smoke planes |
+| -2 | `OverloadSmoke` | Volumetric shader column (8 layers; lite 2): back normal + front additive radial falloff |
 | -1 | `Stage` ground grid | Subtle floor grid overlay |
 | 1 | `WorkshopFloor`, `WorkshopProps` | Opaque workshop ground/props |
 | 8 | `ElectrostaticPapers` | Floating papers before bolts |

@@ -5,8 +5,9 @@ import {
   Group,
   MathUtils,
   Mesh,
-  MeshBasicMaterial,
+  NormalBlending,
   PlaneGeometry,
+  ShaderMaterial,
   Vector3
 } from 'three'
 import {
@@ -28,54 +29,118 @@ export interface OverloadSmoke {
 
 interface SmokeLayer {
   mesh: Mesh
-  material: MeshBasicMaterial
+  material: ShaderMaterial
+  baseX: number
   baseY: number
+  baseZ: number
+  baseRotY: number
   baseScale: number
   driftPhase: number
+  peakOpacity: number
 }
 
 interface OverloadSmokeOptions {
   lite?: boolean
 }
 
-const smokeTint = new Color('#7a96c6')
-const smokeCore = new Color('#b8d4ec')
+const smokeTint = new Color('#6a88b8')
+const smokeCore = new Color('#a8cce8')
+const smokeDeep = new Color('#4a6080')
+
+const SMOKE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const SMOKE_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  varying vec2 vUv;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uFalloff;
+  uniform float uAspect;
+
+  void main() {
+    vec2 centered = vUv - 0.5;
+    centered.x *= uAspect;
+    float dist = length(centered) * 2.0;
+    float core = 1.0 - smoothstep(0.0, uFalloff, dist);
+    core = pow(core, 1.35);
+    float alpha = core * uOpacity;
+    if (alpha < 0.003) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`
+
+function createSmokeMaterial(color: Color, falloff: number, aspect: number, additive: boolean) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: additive ? AdditiveBlending : NormalBlending,
+    uniforms: {
+      uColor: { value: color },
+      uOpacity: { value: 0 },
+      uFalloff: { value: falloff },
+      uAspect: { value: aspect }
+    },
+    vertexShader: SMOKE_VERTEX,
+    fragmentShader: SMOKE_FRAGMENT
+  })
+}
+
+function backLayerCount(layerCount: number) {
+  return layerCount <= 2 ? 1 : 3
+}
 
 export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSmoke {
   const group = new Group()
   group.visible = false
 
-  const layerCount = opts.lite ? 1 : 5
+  const layerCount = opts.lite ? 2 : 8
+  const backCount = backLayerCount(layerCount)
   const layers: SmokeLayer[] = []
 
   for (let i = 0; i < layerCount; i += 1) {
-    const t = layerCount === 1 ? 0.5 : i / (layerCount - 1)
-    const width = MathUtils.lerp(2.8, 5.6, t)
-    const height = MathUtils.lerp(2.2, 4.4, t)
+    const t = i / (layerCount - 1)
+    const isBack = i < backCount
+    const width = MathUtils.lerp(2.6, 6.2, t)
+    const height = MathUtils.lerp(2.4, 5.0, t)
+    const aspect = width / height
     const geometry = new PlaneGeometry(width, height)
-    const material = new MeshBasicMaterial({
-      color: smokeTint.clone().lerp(smokeCore, t * 0.35),
-      transparent: true,
-      opacity: 0,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      side: DoubleSide
-    })
+    const layerColor = isBack
+      ? smokeDeep.clone().lerp(smokeTint, t * 0.45)
+      : smokeTint.clone().lerp(smokeCore, (t - backCount / layerCount) * 1.1)
+    const material = createSmokeMaterial(
+      layerColor,
+      MathUtils.lerp(0.72, 0.94, t),
+      aspect,
+      !isBack
+    )
     const mesh = new Mesh(geometry, material)
     mesh.renderOrder = -2
-    mesh.rotation.y = MathUtils.lerp(-0.42, 0.42, t)
-    mesh.position.set(
-      MathUtils.lerp(-0.35, 0.35, t),
-      MathUtils.lerp(-0.55, 1.35, t),
-      MathUtils.lerp(-0.28, 0.42, t)
-    )
+    const baseRotY = MathUtils.lerp(-0.48, 0.48, t)
+    mesh.rotation.y = baseRotY
+    const baseX = MathUtils.lerp(-0.42, 0.42, t)
+    const baseY = MathUtils.lerp(-0.62, 1.48, t)
+    const baseZ = MathUtils.lerp(-0.34, 0.46, t)
+    mesh.position.set(baseX, baseY, baseZ)
     group.add(mesh)
     layers.push({
       mesh,
       material,
-      baseY: mesh.position.y,
-      baseScale: MathUtils.lerp(0.82, 1.08, t),
-      driftPhase: i * 1.37
+      baseX,
+      baseY,
+      baseZ,
+      baseRotY,
+      baseScale: MathUtils.lerp(0.78, 1.12, t),
+      driftPhase: i * 1.37,
+      peakOpacity: MathUtils.lerp(isBack ? 0.16 : 0.2, isBack ? 0.26 : 0.38, t)
     })
   }
 
@@ -88,8 +153,9 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
     origin.copy(o)
     group.position.copy(origin)
     for (const layer of layers) {
-      layer.material.opacity = 0
-      layer.mesh.position.y = layer.baseY
+      layer.material.uniforms.uOpacity!.value = 0
+      layer.mesh.position.set(layer.baseX, layer.baseY, layer.baseZ)
+      layer.mesh.rotation.y = layer.baseRotY
       layer.mesh.scale.setScalar(layer.baseScale)
     }
   }
@@ -97,7 +163,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
   const reset: OverloadSmoke['reset'] = () => {
     active = false
     group.visible = false
-    for (const layer of layers) layer.material.opacity = 0
+    for (const layer of layers) layer.material.uniforms.uOpacity!.value = 0
   }
 
   const tick: OverloadSmoke['tick'] = (age, bright, sceneDissolved) => {
@@ -109,7 +175,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
 
     if (age < SMOKE_RAMP_START) {
       group.visible = true
-      for (const layer of layers) layer.material.opacity = 0
+      for (const layer of layers) layer.material.uniforms.uOpacity!.value = 0
       return
     }
 
@@ -124,14 +190,24 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
 
     for (let i = 0; i < layers.length; i += 1) {
       const layer = layers[i]!
-      const layerT = layers.length === 1 ? 0.5 : i / (layers.length - 1)
-      const layerDelay = layerT * 0.18
+      const layerT = i / (layers.length - 1)
+      const layerDelay = layerT * 0.2
       const localRamp = smoothstep01(age - layerDelay, SMOKE_RAMP_START, SMOKE_PEAK_START)
-      const opacity = envelope * localRamp * MathUtils.lerp(0.14, 0.28, layerT)
-      layer.material.opacity = opacity
-      layer.mesh.position.y = layer.baseY + swell * MathUtils.lerp(0.12, 0.55, layerT)
-      layer.mesh.position.x = Math.sin(age * 0.42 + layer.driftPhase) * 0.08 * swell
-      layer.mesh.scale.setScalar(layer.baseScale * (1 + swell * 0.22))
+      const opacity = envelope * localRamp * layer.peakOpacity
+      layer.material.uniforms.uOpacity!.value = opacity
+
+      const yLift = swell * MathUtils.lerp(0.14, 0.62, layerT)
+      const drift = swell * MathUtils.lerp(0.06, 0.14, layerT)
+      layer.mesh.position.y = layer.baseY + yLift
+      layer.mesh.position.x = layer.baseX + Math.sin(age * 0.4 + layer.driftPhase) * drift
+      layer.mesh.position.z = layer.baseZ + Math.cos(age * 0.36 + layer.driftPhase * 1.1) * drift * 0.85
+
+      const rotSwell = swell * MathUtils.lerp(0.08, 0.22, layerT)
+      layer.mesh.rotation.y =
+        layer.baseRotY + age * 0.055 * rotSwell + Math.sin(age * 0.14 + layer.driftPhase) * 0.06 * swell
+
+      const scaleSwell = 1 + swell * MathUtils.lerp(0.18, 0.34, layerT)
+      layer.mesh.scale.setScalar(layer.baseScale * scaleSwell)
     }
   }
 
