@@ -1,0 +1,27 @@
+{
+  "pr": "PR22",
+  "branch": "feat/moodboard-pr22-floor",
+  "base_commit": "a379b9a",
+  "loop": 1,
+  "pipeline": "v5-army-x2",
+  "gaps": [],
+  "closed_count": 5,
+  "target_metrics": {
+    "floor-stone-read-min": 0.08,
+    "floor-vignette-edge-max": 0.32,
+    "primary_gate": "step-01-floor",
+    "manifest_steps": [
+      "step-01"
+    ],
+    "source_of_truth": "public/new_gen/generated-image-1.jpg"
+  },
+  "verification": {
+    "dark_worn_palette": "PASS",
+    "platform_edge_ao": "PASS",
+    "multi_scale_grain": "PASS",
+    "dust_speckle": "PASS",
+    "radial_vignette": "PASS",
+    "stone_tile_patches": "PASS",
+    "typecheck": "PASS"
+  }
+}
