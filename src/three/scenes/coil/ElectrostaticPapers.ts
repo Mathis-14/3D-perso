@@ -70,7 +70,7 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const mesh = new InstancedMesh(geometry, material, PAPER_COUNT)
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
-  mesh.renderOrder = 12
+  mesh.renderOrder = 8
   group.add(mesh)
 
   const origin = new Vector3(0, opts.coreY, 0)

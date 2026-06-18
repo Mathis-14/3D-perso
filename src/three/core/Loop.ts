@@ -9,6 +9,7 @@ import {
 } from './Camera'
 import type { PointerState } from '../interactions'
 import type { Stage } from '../scenes/Stage'
+import { BLOOM_BASE_INTENSITY, BLOOM_OVERLOAD_RAMP } from './bloomConstants'
 import {
   BRIGHT_RAMP_END,
   BRIGHT_RAMP_START,
@@ -48,7 +49,6 @@ function smoothBand(v: number, a: number, b: number) {
 
 const FLASH_PEAK_END = 0.16
 
-const BLOOM_BASE_INTENSITY = 0.9
 // Must stay in sync with `.handoffCover` background (#fffaf5) in
 // ImmersiveLanding.module.css — this clear is what the DOM cover fades over.
 const flashClearColor = new Color('#fffaf5')
@@ -217,7 +217,7 @@ export function startLoop(
       applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion, shakeMult)
 
       const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
-      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * 1.45
+      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * BLOOM_OVERLOAD_RAMP
 
       // Chroma: breach ramp + split flash/overload pulses (flash stronger, overload subtler)
       const explosionVisual = scroll.explosion * (1 - scroll.bright)
