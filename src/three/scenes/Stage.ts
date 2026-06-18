@@ -78,7 +78,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   roomEnvironment.dispose()
   pmrem.dispose()
   scene.environment = envTexture
-  scene.environmentIntensity = 0.62
+  scene.environmentIntensity = 0.65
 
   const tier = detectSceneTier()
   const environment = createWorkshopEnvironment(tier)
@@ -86,12 +86,12 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
   scene.add(new AmbientLight(AMBIENT_LIGHT, 0.095))
 
-  const rim = new DirectionalLight(RIM_LIGHT, 0.62)
+  const rim = new DirectionalLight(RIM_LIGHT, 0.58)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  const fill = new DirectionalLight(PRACTICAL_WARM, 0.42)
-  fill.position.set(-2.6, 1.4, 3.2)
+  const fill = new DirectionalLight(PRACTICAL_WARM, 0.48)
+  fill.position.set(-2.6, 2.0, 2.8)
   scene.add(fill)
 
   // floor breathe light: ground bounce, capped so it never fully washes the coil
@@ -172,7 +172,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
     if (scene.background instanceof Color) {
       if (isIdle) {
-        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.12))
+        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.14))
       } else {
         const bgMix = Math.min(1, (scroll.signal - 0.05) / 0.95)
         scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
@@ -182,14 +182,14 @@ export function createStage(renderer: WebGLRenderer): Stage {
     // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
       if (isIdle) {
-        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.30))
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.34))
       } else {
         scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       }
       if (reducedMotion && tier === 'lite') {
-        scene.fog.density = isIdle ? fogBaseDensity * 0.85 : fogBaseDensity
+        scene.fog.density = isIdle ? fogBaseDensity * 0.92 : fogBaseDensity
       } else if (isIdle) {
-        scene.fog.density = fogBaseDensity * 0.85
+        scene.fog.density = fogBaseDensity * 0.92
       } else {
         scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP
       }

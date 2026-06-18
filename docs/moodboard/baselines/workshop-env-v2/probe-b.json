@@ -1,0 +1,84 @@
+{
+  "state": {
+    "charge": null,
+    "phase": null
+  },
+  "rois": {
+    "capture-step01-b-webgl.png": {
+      "upper_third": {
+        "mean": 0.3031,
+        "darkRatio": 0
+      },
+      "back_wall_center": {
+        "mean": 0.3228,
+        "darkRatio": 0
+      },
+      "window_left": {
+        "mean": 0.3167,
+        "darkRatio": 0
+      },
+      "window_right": {
+        "mean": 0.3162,
+        "darkRatio": 0
+      },
+      "floor_mid": {
+        "mean": 0.1574,
+        "darkRatio": 0.0005
+      },
+      "floor_left_periphery": {
+        "mean": 0.1221,
+        "darkRatio": 0.0364
+      },
+      "lower_left_prop": {
+        "mean": 0.1292,
+        "darkRatio": 0.0276
+      },
+      "lower_right_prop": {
+        "mean": 0.1256,
+        "darkRatio": 0.0269
+      },
+      "ceiling_beams": {
+        "mean": 0.2969,
+        "darkRatio": 0
+      }
+    },
+    "step-01-intro-idle.jpg": {
+      "upper_third": {
+        "mean": 0.1673,
+        "darkRatio": 0.1863
+      },
+      "back_wall_center": {
+        "mean": 0.2122,
+        "darkRatio": 0.0143
+      },
+      "window_left": {
+        "mean": 0.2882,
+        "darkRatio": 0
+      },
+      "window_right": {
+        "mean": 0.0823,
+        "darkRatio": 0.5254
+      },
+      "floor_mid": {
+        "mean": 0.158,
+        "darkRatio": 0.3042
+      },
+      "floor_left_periphery": {
+        "mean": 0.0761,
+        "darkRatio": 0.522
+      },
+      "lower_left_prop": {
+        "mean": 0.0938,
+        "darkRatio": 0.4547
+      },
+      "lower_right_prop": {
+        "mean": 0.1027,
+        "darkRatio": 0.4668
+      },
+      "ceiling_beams": {
+        "mean": 0.1466,
+        "darkRatio": 0.1523
+      }
+    }
+  }
+}

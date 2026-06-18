@@ -5,30 +5,23 @@ import { FLOOR_PLANE_D, FLOOR_PLANE_W, PLATFORM_CLEAR_RADIUS } from './stageCons
 
 const FLOOR_VIGNETTE_RADIUS = Math.max(FLOOR_PLANE_W, FLOOR_PLANE_D) * 0.42
 
-export function createWoodWallMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    uniforms: {
-      uWoodColor: { value: WORKSHOP_WOOD }
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorldPos = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      varying vec3 vWorldPos;
-      uniform vec3 uWoodColor;
+export function createWoodWallMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#3a3028',
+    roughness: 0.9,
+    metalness: 0.02,
+    envMapIntensity: 0.42
+  })
+}
 
-      void main() {
-        float grain = 0.03 * sin(vWorldPos.x * 14.0) * sin(vWorldPos.y * 11.0);
-        vec3 base = uWoodColor + vec3(grain * 1.18);
-        gl_FragColor = vec4(base, 1.0);
-      }
-    `
+export function createBeamMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#44382e',
+    roughness: 0.9,
+    metalness: 0.02,
+    emissive: '#2a2218',
+    emissiveIntensity: 0.1,
+    envMapIntensity: 0.42
   })
 }
 
@@ -52,11 +45,11 @@ export function createWindowEmissiveMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: WINDOW_LIGHT,
     emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.58,
+    emissiveIntensity: 0.66,
     roughness: 0.35,
     metalness: 0,
     transparent: true,
-    opacity: 0.88
+    opacity: 0.92
   })
 }
 
@@ -101,31 +94,30 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
         float dist = length(xz);
 
         float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.35, dist);
-        float edgeAo = 1.0 - 0.22 * (
+        float edgeAo = 1.0 - 0.30 * (
           smoothstep(uPlatformRadius - 0.18, uPlatformRadius, dist) *
-          (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.22, dist))
+          (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.28, dist))
         );
 
-        vec3 wood = uWoodColor.rgb * 0.54 + vec3(0.024, 0.022, 0.028);
-        vec3 stone = uStoneColor.rgb * 0.52 + vec3(0.022, 0.024, 0.03);
+        vec3 wood = uWoodColor.rgb * 0.56 + vec3(0.024, 0.022, 0.028);
+        vec3 stone = uStoneColor.rgb * 0.54 + vec3(0.022, 0.024, 0.03);
 
-        float grainFine = sin(xz.x * 18.0) * sin(xz.y * 14.0);
-        float grainMed = sin(xz.x * 6.8 + xz.y * 0.6) * sin(xz.y * 5.4);
-        float grainCoarse = sin((xz.x + xz.y) * 2.6);
-        float grain = 0.016 * grainFine + 0.011 * grainMed + 0.007 * grainCoarse;
+        float grainMed = sin(xz.x * 4.2 + xz.y * 0.6) * sin(xz.y * 3.6);
+        float grainCoarse = sin((xz.x + xz.y) * 1.8);
+        float grain = 0.008 * grainMed + 0.006 * grainCoarse;
 
-        float speckle = (hash(floor(xz * 48.0)) - 0.5) * 0.018;
+        float speckle = (hash(floor(xz * 22.0)) - 0.5) * 0.012;
 
-        // Low-frequency stone slab variation — no tile joints (PR22 moiré fix).
-        float slabSize = 5.5;
+        // Low-frequency stone slab variation — no tile joints (workshop-env-v2 moiré fix).
+        float slabSize = 8.0;
         vec2 slabCell = floor(xz / slabSize);
         float slabHash = hash(slabCell);
-        float slabVar = mix(0.94, 1.06, slabHash);
+        float slabVar = mix(0.97, 1.03, slabHash);
         float macro =
-          0.5 + 0.5 * sin(xz.x * 0.32 + slabHash * 2.1) * sin(xz.y * 0.27 + slabHash * 1.7);
+          0.5 + 0.5 * sin(xz.x * 0.18 + slabHash * 2.1) * sin(xz.y * 0.15 + slabHash * 1.7);
         float macroVar = mix(0.96, 1.04, macro);
 
-        float vignette = 1.0 - 0.20 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
+        float vignette = 1.0 - 0.18 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
 
         vec3 surface = mix(wood, stone, platformMask * 0.82 + 0.12);
         surface *= slabVar * macroVar * edgeAo * vignette;
