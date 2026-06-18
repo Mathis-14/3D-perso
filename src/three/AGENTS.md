@@ -70,6 +70,15 @@ Why: Three.js changes must align to tracked hero frames, not WIP JPGs.
   peak), capped subtle (~20% alpha). Never wire `manualCharge`, `signal`, or
   `explosion` into grid/ground-ring mix — see `groundVisualPolicy.ts`.
 
+## Workshop floor shader (PR22)
+
+Why: step-01 ref shows dark worn wood/stone — not beige tan or neon grid wash.
+
+- Full-tier `createFloorMaterial` in `workshopMaterials.ts`: palette-darkened
+  wood/stone, platform-edge AO (`uPlatformRadius`), multi-scale grain + dust
+  speckle, radial vignette (`uFloorExtent`), sin/cos stone tile patches.
+- Gate: `docs/moodboard/gaps/pr22.json` — `primary_gate` `step-01-floor`.
+
 ## Cinematic color / emissive policy (PR23)
 
 Why: game-style emissive on metal reads neon; refs show light-driven brass/steel.
