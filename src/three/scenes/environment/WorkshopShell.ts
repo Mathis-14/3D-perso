@@ -2,10 +2,12 @@ import {
   BoxGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   PlaneGeometry,
   type Material
 } from 'three'
+import { WINDOW_LIGHT } from '../../palette'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
 import {
@@ -117,9 +119,34 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     addFramedWindow(group, geometries, materials, windowMaterials, 0, liteWidth, WINDOW_HEIGHT)
   }
 
+  const beamY = ROOM_HEIGHT - 1.35
+  const beamGeometry = new BoxGeometry(0.32, 0.24, ROOM_DEPTH * 0.82)
+  for (const x of [-7.5, -2.5, 2.5, 7.5]) {
+    const beam = new Mesh(beamGeometry, woodMaterial)
+    beam.position.set(x, beamY, 0)
+    group.add(beam)
+  }
+  trackDispose(geometries, materials, beamGeometry, woodMaterial)
+
+  const shaftMaterial = new MeshBasicMaterial({
+    color: WINDOW_LIGHT,
+    transparent: true,
+    opacity: 0.04,
+    depthWrite: false
+  })
+  const shaftHeight = ROOM_HEIGHT * 0.55
+  const shaftGeometry = new PlaneGeometry(WINDOW_WIDTH * 0.9, shaftHeight)
+  const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
+  for (const x of windowXs) {
+    const shaft = new Mesh(shaftGeometry, shaftMaterial)
+    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 2.8)
+    group.add(shaft)
+  }
+  trackDispose(geometries, materials, shaftGeometry, shaftMaterial)
+
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
     const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
-    const base = tier === 'full' ? 0.22 : 0.15
+    const base = tier === 'full' ? 0.42 : 0.28
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion
       ? target

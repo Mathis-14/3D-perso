@@ -1,0 +1,34 @@
+{
+  "agent_id": "img21-s01-horizon",
+  "swatches": [
+    {
+      "hex": "#1e2a36",
+      "luminance": 0.158
+    },
+    {
+      "hex": "#2a2a36",
+      "luminance": 0.168
+    },
+    {
+      "hex": "#2a3642",
+      "luminance": 0.205
+    },
+    {
+      "hex": "#1e1e2a",
+      "luminance": 0.121
+    },
+    {
+      "hex": "#12121e",
+      "luminance": 0.074
+    },
+    {
+      "hex": "#1e2a2a",
+      "luminance": 0.155
+    },
+    {
+      "hex": "#36424e",
+      "luminance": 0.252
+    }
+  ],
+  "accent_hex": "#1e2a36"
+}

@@ -80,6 +80,16 @@ Why: game-style emissive on metal reads neon; refs show light-driven brass/steel
 - Strike orange stays in `StrikeEventBuffer` / strike bolt batch — never global accent.
 - Analyzer outputs: `docs/moodboard/analysis/pr23/`.
 
+## Workshop env readability (PR21)
+
+Why: idle frame must read workshop volume (windows, beams, props), not black void.
+
+- Fog idle density uses `FOG_BASE_DENSITY` (0.038 full) × 0.85 at signal/overload &lt; 0.05.
+- `scene.background` init = `FOG_WORKSHOP`; idle fog color lerps toward `WINDOW_LIGHT`.
+- Shell: ceiling beams + volumetric window shafts; window emissive base full 0.42.
+- Lighting: window PointLights + stronger directionals; see `WorkshopLighting.ts`.
+- Analyzer outputs: `docs/moodboard/analysis/pr21/` (24 ROI agents).
+
 ## VFX renderOrder Stack
 
 Why: additive/transparent VFX layers need a stable draw order so smoke sits
