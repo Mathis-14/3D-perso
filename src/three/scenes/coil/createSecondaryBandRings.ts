@@ -8,14 +8,16 @@ import {
   Quaternion,
   RingGeometry,
   SphereGeometry,
+  TorusGeometry,
   Vector3
 } from 'three'
 import {
   BAND_GAP_INNER_R,
   BAND_GAP_OUTER_R,
-  BAND_INNER_R,
+  BAND_MAJOR_R,
   BAND_SEGMENTS,
   BAND_SEGMENTS_LITE,
+  SECONDARY_BAND_TUBE_R,
   LITE_BAND_INDICES,
   RING_OUTER_R,
   RIVET_RADIUS,
@@ -42,11 +44,16 @@ export function createSecondaryBandRings(
   const indices = activeBandIndices(lite)
   const segments = lite ? BAND_SEGMENTS_LITE : BAND_SEGMENTS
 
-  const bandGeom = new RingGeometry(BAND_INNER_R, RING_OUTER_R, segments)
+  const bandGeom = new TorusGeometry(
+    BAND_MAJOR_R,
+    SECONDARY_BAND_TUBE_R,
+    Math.max(8, Math.floor(segments / 6)),
+    segments
+  )
   const gapGeom = new RingGeometry(BAND_GAP_INNER_R, BAND_GAP_OUTER_R, segments)
 
   const insulationMat = new MeshPhysicalMaterial({
-    color: new Color('#141008'),
+    color: new Color('#070504'),
     metalness: 0,
     roughness: 0.78,
     transparent: true,

@@ -46,12 +46,17 @@ export const BAND_Y_OFFSETS = [-0.18, 0, 0.18] as const
 export const RING_OUTER_R = 0.46
 export const BAND_INNER_R = 0.418
 export const BAND_CU_THICKNESS = 0.024
+/** Mid-line radius for extruded copper band torus (copper-bands-v1). */
+export const BAND_MAJOR_R = (BAND_INNER_R + RING_OUTER_R) / 2
+/** Tube radius = half radial annulus width so extruded bands match flat ring coverage. */
+export const SECONDARY_BAND_TUBE_R = (RING_OUTER_R - BAND_INNER_R) / 2
 export const BAND_GAP_HEIGHT = 0.016
 export const BAND_GAP_INNER_R = 0.412
 export const BAND_GAP_OUTER_R = 0.468
 export const BAND_SEGMENTS = 72
 export const BAND_SEGMENTS_LITE = 48
-export const RIVET_RADIUS = 0.005
+/** 2× hero read vs PR24 — agent-18 band-rings audit. */
+export const RIVET_RADIUS = 0.010
 export const RIVETS_PER_BAND = 12
 export const PLATFORM_RIVET_COUNT = 16
 export const RIVET_Y_OFFSET = 0.006
