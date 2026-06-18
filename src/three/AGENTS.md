@@ -111,7 +111,7 @@ Low → high (see `renderOrder` on each mesh):
 | -2 | `OverloadSmoke` | Under atmosphere smoke planes |
 | -1 | `Stage` ground grid | Subtle floor grid overlay |
 | 1 | `WorkshopFloor`, `WorkshopProps` | Opaque workshop ground/props |
-| 8 | `ElectrostaticPapers` | Floating papers before bolts |
+| 8 | `ElectrostaticPapers` | Floating papers before bolts; PR20 storm-forward: spawn `overload>0.42`, 20 foreground sheets @ 0.5–1.2 orbit, burst 0.8–2.5s |
 | 10 | `RibbonBoltBatch` | Ribbon lightning bolts |
 | 16 | `StrikeEventBuffer` | Strike floor pools on top |
 

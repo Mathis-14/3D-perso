@@ -38,11 +38,16 @@ interface PaperInstance {
   spawnDelay: number
   pitch: number
   roll: number
+  burstBias: number
 }
 
 const PAPER_COUNT = 64
-const PAPERS_SPAWN_OVERLOAD = 0.6
+const FOREGROUND_COUNT = 20
+const PAPERS_SPAWN_OVERLOAD = 0.42
 const PAPERS_FADE_START = 3.6
+const SPAWN_DELAY_MAX = 0.12
+const BURST_START = 0.8
+const BURST_END = 2.5
 
 const PAPER_COLOR = '#e8e4dc'
 
@@ -76,16 +81,20 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const origin = new Vector3(0, opts.coreY, 0)
   const papers: PaperInstance[] = []
   for (let i = 0; i < PAPER_COUNT; i += 1) {
+    const foreground = i < FOREGROUND_COUNT
     papers.push({
-      orbitRadius: MathUtils.lerp(0.45, 1.85, Math.random() ** 0.72),
+      orbitRadius: foreground
+        ? MathUtils.lerp(0.5, 1.2, Math.random())
+        : MathUtils.lerp(1.25, 1.95, Math.random() ** 0.65),
       orbitPhase: Math.random() * Math.PI * 2,
       orbitSpeed: MathUtils.lerp(0.8, 2.4, Math.random()),
       yOffset: MathUtils.lerp(-0.35, 0.35, Math.random()),
       flutterPhase: Math.random() * Math.PI * 2,
-      scale: MathUtils.lerp(0.7, 1.15, Math.random()),
-      spawnDelay: Math.random() * 0.35,
+      scale: MathUtils.lerp(0.85, 1.25, Math.random()),
+      spawnDelay: Math.random() * SPAWN_DELAY_MAX,
       pitch: MathUtils.lerp(-0.55, 0.55, Math.random()),
-      roll: MathUtils.lerp(-0.4, 0.4, Math.random())
+      roll: MathUtils.lerp(-0.4, 0.4, Math.random()),
+      burstBias: MathUtils.lerp(0.65, 1.35, Math.random())
     })
   }
 
@@ -136,11 +145,13 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
     }
 
     group.visible = true
-    material.opacity = MathUtils.clamp(0.94 * visibility, 0, 1)
-    material.emissiveIntensity = 0.18 + visibility * 0.28
+    material.opacity = MathUtils.clamp(0.92 * visibility, 0, 1)
+    const emissiveT = MathUtils.clamp(visibility * 1.35, 0.4, 1)
+    material.emissiveIntensity = 0.26 + emissiveT * 0.34
 
     const motionScale = reducedMotion ? 0.45 : 1
     const drift = smoothBand(age, 2.8, PAPERS_FADE_END) * 0.22
+    const burstEnvelope = burstCurve(age, BURST_START, BURST_END)
 
     for (let i = 0; i < papers.length; i += 1) {
       const paper = papers[i]!
@@ -154,12 +165,13 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
 
       const theta =
         paper.orbitPhase + time * paper.orbitSpeed * motionScale + localAge * 0.35
-      const radius = paper.orbitRadius * (1 + drift)
+      const burstPush = burstEnvelope * paper.burstBias * 0.28 * motionScale
+      const radius = paper.orbitRadius * (1 + drift + burstPush)
       const wobble = Math.sin(time * 2.4 + paper.flutterPhase) * 0.08 * motionScale
 
       tmpPos.set(
         Math.cos(theta) * radius,
-        paper.yOffset + wobble,
+        paper.yOffset + wobble + burstPush * 0.12,
         Math.sin(theta) * radius
       )
       tmpPos.add(origin)
@@ -170,7 +182,7 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
       tmpQuat.setFromEuler(tmpEuler)
 
       const instanceFade = MathUtils.clamp(localAge * 4, 0, 1)
-      const scale = paper.scale * instanceFade * visibility
+      const scale = paper.scale * instanceFade
       tmpScale.set(scale, scale, scale)
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
       mesh.setMatrixAt(i, tmpMatrix)
@@ -189,4 +201,10 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
 
 function smoothBand(v: number, a: number, b: number) {
   return MathUtils.smoothstep(MathUtils.clamp((v - a) / (b - a), 0, 1), 0, 1)
+}
+
+/** Peaks mid-window for a subtle outward electrostatic burst. */
+function burstCurve(age: number, start: number, end: number) {
+  const t = smoothBand(age, start, end)
+  return t * (1 - t * 0.35)
 }
