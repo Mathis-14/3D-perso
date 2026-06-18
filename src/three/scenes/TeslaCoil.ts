@@ -166,7 +166,7 @@ export function createTeslaCoil(): TeslaCoil {
   group.add(torusAssembly)
 
   const coreMatInsulation = coreMat.clone()
-  coreMatInsulation.color.set('#141008')
+  coreMatInsulation.color.set('#0a0806')
   const columnCore = createCoilColumnCore(coreMatInsulation)
   const coreGroup = columnCore.group
   group.add(coreGroup)

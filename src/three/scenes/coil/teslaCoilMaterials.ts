@@ -53,15 +53,15 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   })
 
   const copper = new MeshPhysicalMaterial({
-    color: new Color('#c07840'),
+    color: new Color('#c88848'),
     metalness: 1.0,
-    roughness: 0.26,
-    clearcoat: 0.05,
+    roughness: 0.20,
+    clearcoat: 0.08,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0,
-    envMapIntensity: 1.05
+    envMapIntensity: 1.12
   })
 
   const base = new MeshPhysicalMaterial({

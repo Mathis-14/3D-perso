@@ -141,10 +141,21 @@ Loader: `src/three/scenes/coil/createCoilSurfaceMaps.ts` — async on full tier 
 | Set | Path | UV repeat | normalScale | aoMapIntensity |
 |-----|------|-----------|-------------|----------------|
 | Torus brass | `public/textures/coil/torus-brass-*.png` | **(8, 4)** | **(1.2, 0.85)** | **1.00** |
-| Copper bands | `public/textures/coil/copper-band-*.png` | **(6, 1)** | **(1.0, 1.0)** | **1.15** |
+| Copper bands | `public/textures/coil/copper-band-*.png` | **(6, 1)** | **(1.0, 1.0)** | **0.92** |
 | Steel cage | `public/textures/coil/steel-cage-*.png` | **(3, 4)** | **(0.85, 0.85)** | **0.80** |
 
 Regenerate: `node scripts/generate-coil-surface-maps.mjs`. Ship gate: `docs/moodboard/baselines/coil-maps-v1/REPORT.md`.
+
+## Copper band geometry (copper-bands-v1)
+
+Why: flat `RingGeometry` bands were sub-pixel at VOID distance; column read as uniform black pillar (`agent-18-band-rings`).
+
+- Bands: extruded `TorusGeometry` — `BAND_MAJOR_R`, `SECONDARY_BAND_TUBE_R` (half radial annulus width).
+- Gap insulation: **`#0e0a06`** (was `#141008`) for depth vs column core.
+- Rivets: **`RIVET_RADIUS = 0.010`** (2× PR24).
+- Copper roughness: **0.22** (was 0.26) for specular edge lines under HDR IBL.
+- Anchor radii unchanged — `RING_OUTER_R`, `SECONDARY_RING_Y`, bolt targets intact.
+- Ship gate: `docs/moodboard/baselines/copper-bands-v1/REPORT.md` — `bandPeaks ≥ 4`, `copperColumn ≥ 0.22`.
 
 ## Camera (PR15 reverted — signal-based path)
 

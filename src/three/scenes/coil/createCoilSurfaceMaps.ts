@@ -112,7 +112,7 @@ export function applyCoilSurfaceMaps(materials: TeslaCoilMaterials, maps: CoilSu
   materials.copper.normalMap = maps.copperNormal
   materials.copper.aoMap = maps.copperAo
   materials.copper.normalScale = new Vector2(1.0, 1.0)
-  materials.copper.aoMapIntensity = 1.15
+  materials.copper.aoMapIntensity = 0.92
 
   for (const mat of [
     materials.steel,
