@@ -229,9 +229,9 @@ export function startLoop(
           : 0
       const overloadPulse =
         !reducedMotion && scroll.overload > 0.05 && scroll.overload < 0.98
-          ? Math.sin(scroll.overload * Math.PI) * 0.010
+          ? Math.sin(scroll.overload * Math.PI) * 0.006
           : 0
-      const offset = baseOffset + flashPulse * 0.028 + overloadPulse * 0.020
+      const offset = baseOffset + flashPulse * 0.022 + overloadPulse * 0.010
       composer.chroma.offset.set(offset, offset)
     }
 

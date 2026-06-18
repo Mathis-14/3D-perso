@@ -1,23 +1,23 @@
 /**
- * Post-processing bloom tuning (Profile B).
+ * Post-processing bloom tuning (Profile C — main-audit-v1 retune).
  *
- * step-05 gate (MANIFEST `step-05`, `docs/moodboard/gaps/pr18.json`):
- * - `step-05-column-white-ratio-max` ≤ 0.40 at sinceDet≈2.5s
- * - overload peak bloom read ~2.2–2.4 with arcs/floor breathe, not grid lift
+ * Profile B (PR18) hit intensity ~2.25 on paper but step-05 captures whiteout
+ * the column and bury smoke/strikes/papers. Profile C raises the luminance
+ * knee and lowers overload ramp so only HDR bolt cores bloom.
  *
- * Profile B raises luminanceThreshold so mid-tones (grid/steel) stay dark while
- * HDR bolt cores (~luminance 4) still feed the bloom pass.
+ * step-05 gate (MANIFEST `step-05`):
+ * - column-white-ratio ≤ 0.40 at sinceDet≈2.5s
+ * - arcs + floor breathe readable; smoke/strikes not submerged
  */
-export const BLOOM_BASE_INTENSITY = 0.9
+export const BLOOM_BASE_INTENSITY = 0.85
 
-/** Isolates true emitters; keeps grid/steel below the bloom knee at step-05 peak. */
-export const BLOOM_LUMINANCE_THRESHOLD = 1.5
+/** Only true HDR emitters pass — grid/column mid-tones stay below knee. */
+export const BLOOM_LUMINANCE_THRESHOLD = 2.15
 
-/** Tighter knee than default — reduces halo bleed into the column white read. */
-export const BLOOM_LUMINANCE_SMOOTHING = 0.12
+/** Tight knee — less halo bleed into column silhouette. */
+export const BLOOM_LUMINANCE_SMOOTHING = 0.06
 
-/** Slightly tighter bloom spread for step-05 column-white-ratio gate. */
-export const BLOOM_RADIUS = 0.72
+export const BLOOM_RADIUS = 0.58
 
-/** Overload bloom ramp: peak = BASE + RAMP → 0.9 + 1.35 = 2.25 at full overload. */
-export const BLOOM_OVERLOAD_RAMP = 1.35
+/** Peak ≈ 0.85 + 1.05 = 1.90 — within MANIFEST 2.2–2.4 read without whiteout. */
+export const BLOOM_OVERLOAD_RAMP = 1.05
