@@ -76,7 +76,7 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
     const mesh = new Mesh(geometry, material)
     mesh.visible = false
     mesh.frustumCulled = false
-    mesh.renderOrder = 16
+    mesh.renderOrder = 22
     group.add(mesh)
     meshes.push(mesh)
     slots.push({ birth: -1, life: 0, strength: 0, x: 0, z: 0 })
@@ -162,17 +162,17 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
 
       const t = age / slot.life
       const envelope = Math.sin(t * Math.PI)
-      const radius = MathUtils.lerp(0.14, 0.58, slot.strength) * (0.62 + envelope * 0.52)
+      const radius = MathUtils.lerp(0.18, 0.68, slot.strength) * (0.68 + envelope * 0.58)
       mesh.position.set(slot.x, floorY, slot.z)
       mesh.scale.set(radius * 2, radius * 2, 1)
 
       tmpColor
         .copy(STRIKE_GLOW)
-        .lerp(STRIKE_CORE, envelope * 0.28)
+        .lerp(STRIKE_CORE, envelope * 0.32)
         .lerp(STRIKE_EMBER, (1 - t) * 0.1)
-        .multiplyScalar(3.2)
+        .multiplyScalar(6.2)
       material.color.copy(tmpColor)
-      material.opacity = envelope * visibility * motionScale * (0.78 + slot.strength * 0.42)
+      material.opacity = envelope * visibility * motionScale * (0.98 + slot.strength * 0.62)
       mesh.visible = material.opacity > 0.004
       if (mesh.visible) anyVisible = true
     }

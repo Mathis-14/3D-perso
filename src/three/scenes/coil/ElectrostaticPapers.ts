@@ -49,7 +49,7 @@ const SPAWN_DELAY_MAX = 0.12
 const BURST_START = 0.8
 const BURST_END = 2.5
 
-const PAPER_COLOR = '#e8e4dc'
+const PAPER_COLOR = '#f0ece4'
 
 const tmpMatrix = new Matrix4()
 const tmpPos = new Vector3()
@@ -61,12 +61,12 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const group = new Group()
   group.visible = false
 
-  const geometry = new PlaneGeometry(0.42, 0.54)
+  const geometry = new PlaneGeometry(0.52, 0.68)
   const material = new MeshStandardMaterial({
     color: PAPER_COLOR,
     emissive: PAPER_COLOR,
     emissiveIntensity: 0.06,
-    roughness: 0.92,
+    roughness: 0.88,
     metalness: 0,
     transparent: true,
     opacity: 0,
@@ -75,7 +75,7 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const mesh = new InstancedMesh(geometry, material, PAPER_COUNT)
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
-  mesh.renderOrder = 8
+  mesh.renderOrder = 14
   group.add(mesh)
 
   const origin = new Vector3(0, opts.coreY, 0)
@@ -145,9 +145,9 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
     }
 
     group.visible = true
-    material.opacity = MathUtils.clamp(0.92 * visibility, 0, 1)
+    material.opacity = MathUtils.clamp(0.96 * visibility, 0, 1)
     const emissiveT = MathUtils.clamp(visibility * 1.35, 0.4, 1)
-    material.emissiveIntensity = 0.26 + emissiveT * 0.34
+    material.emissiveIntensity = 0.38 + emissiveT * 0.48
 
     const motionScale = reducedMotion ? 0.45 : 1
     const drift = smoothBand(age, 2.8, PAPERS_FADE_END) * 0.22
@@ -182,7 +182,8 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
       tmpQuat.setFromEuler(tmpEuler)
 
       const instanceFade = MathUtils.clamp(localAge * 4, 0, 1)
-      const scale = paper.scale * instanceFade
+      const foregroundBoost = i < FOREGROUND_COUNT ? 1.35 : 1
+      const scale = paper.scale * instanceFade * foregroundBoost
       tmpScale.set(scale, scale, scale)
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale)
       mesh.setMatrixAt(i, tmpMatrix)

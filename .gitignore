@@ -46,5 +46,8 @@ docs/moodboard/baselines/coil-maps-v1/*.png
 !docs/moodboard/baselines/copper-bands-v1/
 !docs/moodboard/baselines/copper-bands-v1/**
 docs/moodboard/baselines/copper-bands-v1/*.png
+!docs/moodboard/baselines/vfx-bloom-v1/
+!docs/moodboard/baselines/vfx-bloom-v1/**
+docs/moodboard/baselines/vfx-bloom-v1/*.png
 docs/moodboard/baselines/main-audit-v1/worktrees/**
 # End of Selection
