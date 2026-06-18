@@ -1,0 +1,13 @@
+{
+  "step05": {
+    "columnWhiteRatio": 0.9131,
+    "smokeColumnRead": 0,
+    "orangeFloorRatio": 0.0382,
+    "orangeHits": 2705,
+    "peripheryOrangeRatio": 0.1329
+  },
+  "step06": {
+    "paperRatio": 0.1445,
+    "paperHits": 17981
+  }
+}

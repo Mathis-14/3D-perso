@@ -157,6 +157,20 @@ Why: flat `RingGeometry` bands were sub-pixel at VOID distance; column read as u
 - Anchor radii unchanged — `RING_OUTER_R`, `SECONDARY_RING_Y`, bolt targets intact.
 - Ship gate: `docs/moodboard/baselines/copper-bands-v1/REPORT.md` — `bandPeaks ≥ 4`, `copperColumn ≥ 0.22`.
 
+## VFX vs bloom (vfx-bloom-v1)
+
+Why: Profile C bloom retune fixed column whiteout but smoke/strikes/papers still submerged at step-05 peak (agents 24–26).
+
+**Do not touch** `bloomConstants.ts` — regression hold on column-white-ratio ≤ 0.40.
+
+| Subsystem | Tuning |
+|-----------|--------|
+| `StrikeEventBuffer` | Higher peak opacity, `renderOrder` 22, color ×4.8 |
+| `OverloadSmoke` | Peak opacity 0.28–0.62, `renderOrder` 3, `revealFade` floor 0.42 |
+| `ElectrostaticPapers` | Larger planes, foreground 1.35× scale, emissive lift |
+
+Ship gate: `docs/moodboard/baselines/vfx-bloom-v1/REPORT.md`.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.

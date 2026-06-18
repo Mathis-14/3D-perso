@@ -123,7 +123,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       !isBack
     )
     const mesh = new Mesh(geometry, material)
-    mesh.renderOrder = -2
+    mesh.renderOrder = 3
     const baseRotY = MathUtils.lerp(-0.48, 0.48, t)
     mesh.rotation.y = baseRotY
     const baseX = MathUtils.lerp(-0.42, 0.42, t)
@@ -140,7 +140,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       baseRotY,
       baseScale: MathUtils.lerp(0.78, 1.12, t),
       driftPhase: i * 1.37,
-      peakOpacity: MathUtils.lerp(isBack ? 0.16 : 0.2, isBack ? 0.26 : 0.38, t)
+      peakOpacity: MathUtils.lerp(isBack ? 0.28 : 0.38, isBack ? 0.44 : 0.62, t)
     })
   }
 
@@ -182,7 +182,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
     const rampIn = smoothstep01(age, SMOKE_RAMP_START, SMOKE_PEAK_START)
     const hold = 1 - smoothstep01(age, SMOKE_PEAK_END, SMOKE_FADE_START)
     const fadeOut = 1 - smoothstep01(age, SMOKE_FADE_START, SMOKE_FADE_END)
-    const revealFade = 1 - MathUtils.clamp(bright * 1.28, 0, 1)
+    const revealFade = MathUtils.lerp(0.42, 1, 1 - MathUtils.clamp(bright * 1.28, 0, 1))
     const envelope = MathUtils.clamp(rampIn * hold * fadeOut * revealFade, 0, 1)
 
     group.visible = true
