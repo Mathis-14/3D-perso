@@ -78,19 +78,19 @@ export function createStage(renderer: WebGLRenderer): Stage {
   roomEnvironment.dispose()
   pmrem.dispose()
   scene.environment = envTexture
-  scene.environmentIntensity = 0.58
+  scene.environmentIntensity = 0.62
 
   const tier = detectSceneTier()
   const environment = createWorkshopEnvironment(tier)
   scene.add(environment.group)
 
-  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.065))
+  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.095))
 
   const rim = new DirectionalLight(RIM_LIGHT, 0.62)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  const fill = new DirectionalLight(PRACTICAL_WARM, 0.34)
+  const fill = new DirectionalLight(PRACTICAL_WARM, 0.42)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 
@@ -171,14 +171,18 @@ export function createStage(renderer: WebGLRenderer): Stage {
     const isIdle = scroll.signal < 0.05 && scroll.overload < 0.05
 
     if (scene.background instanceof Color) {
-      const bgMix = isIdle ? 0 : Math.min(1, (scroll.signal - 0.05) / 0.95)
-      scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
+      if (isIdle) {
+        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.12))
+      } else {
+        const bgMix = Math.min(1, (scroll.signal - 0.05) / 0.95)
+        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
+      }
     }
 
     // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
       if (isIdle) {
-        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.15))
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.30))
       } else {
         scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       }

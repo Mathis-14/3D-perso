@@ -30,6 +30,6 @@ export const WINDOW_Y = 3.2
 export const WINDOW_WIDTH = 3.6
 export const WINDOW_HEIGHT = 2.4
 
-export const FOG_BASE_DENSITY = 0.038
-export const FOG_BASE_DENSITY_LITE = 0.032
+export const FOG_BASE_DENSITY = 0.044
+export const FOG_BASE_DENSITY_LITE = 0.036
 export const FOG_SIGNAL_RAMP = 0.03
