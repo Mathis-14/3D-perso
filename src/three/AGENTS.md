@@ -84,7 +84,7 @@ Low → high (see `renderOrder` on each mesh):
 | 1 | `WorkshopFloor`, `WorkshopProps` | Opaque workshop ground/props |
 | 8 | `ElectrostaticPapers` | Floating papers before bolts |
 | 10 | `RibbonBoltBatch` | Ribbon lightning bolts |
-| 14 | `StrikeEventBuffer` | Strike flash quads on top |
+| 16 | `StrikeEventBuffer` | Strike floor pools on top |
 
 Bump only the affected layer when inserting — do not renumber the whole stack.
 

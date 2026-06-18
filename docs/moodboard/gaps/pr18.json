@@ -1,0 +1,13 @@
+{
+  "pr": "PR18",
+  "branch": "feat/moodboard-pr18-bloom",
+  "base_commit": "4f7df85",
+  "loop": 0,
+  "gaps": [],
+  "closed_count": 0,
+  "target_metrics": {
+    "step-05-column-white-ratio-max": 0.40,
+    "primary_gate": "web-sinceDet-2.5",
+    "manifest_steps": ["step-04", "step-05", "step-06"]
+  }
+}

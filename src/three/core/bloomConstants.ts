@@ -18,3 +18,6 @@ export const BLOOM_LUMINANCE_SMOOTHING = 0.12
 
 /** Slightly tighter bloom spread for step-05 column-white-ratio gate. */
 export const BLOOM_RADIUS = 0.72
+
+/** Overload bloom ramp: peak = BASE + RAMP → 0.9 + 1.35 = 2.25 at full overload. */
+export const BLOOM_OVERLOAD_RAMP = 1.35
