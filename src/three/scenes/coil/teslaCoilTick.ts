@@ -9,8 +9,10 @@ import {
 } from '../lightning/boltTargeting'
 import type { ScreenFlash } from './ScreenFlash'
 import type { OverloadLightning } from './OverloadLightning'
+import type { StrikeEventBuffer } from './StrikeEventBuffer'
 import type { ExplosionVfx } from './ExplosionVfx'
 import type { ElectrostaticPapers } from './ElectrostaticPapers'
+import type { OverloadSmoke } from './OverloadSmoke'
 import type { CoilPedestal } from './createCoilPedestal'
 import type { CoilVisualController } from './teslaCoilVisualState'
 import {
@@ -44,8 +46,10 @@ export interface TeslaCoilTickDeps {
   hotRimMat: MeshBasicMaterial
   lightning: LightningPool
   overloadLightning: OverloadLightning
+  strikeEventBuffer: StrikeEventBuffer
   explosionVfx: ExplosionVfx
   electrostaticPapers: ElectrostaticPapers | null
+  overloadSmoke: OverloadSmoke
   screenFlash: ScreenFlash
   boltAnchors: Parameters<LightningPool['tick']>[2]['anchors']
   poolSlotCount: number
@@ -95,8 +99,10 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       hotRimMat,
       lightning,
       overloadLightning,
+      strikeEventBuffer,
       explosionVfx,
       electrostaticPapers,
+      overloadSmoke,
       screenFlash,
       boltAnchors,
       poolSlotCount,
@@ -150,6 +156,7 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
     if (postFlash && !screenFlashFired()) {
       if (flashEnabled) screenFlash.fire(time)
       overloadLightning.reset()
+      strikeEventBuffer.reset()
       setScreenFlashFired(true)
     }
 
@@ -289,6 +296,15 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       reducedMotion,
       overloadPickCtx
     )
+
+    const strikeVisibility =
+      exploded && detonationAge >= 0 && !sceneDissolved
+        ? (1 - smoothstep01(detonationAge, 3.9, 4.05)) *
+          (1 - clamp01(scroll.bright * 1.28)) *
+          clamp01(scroll.overload)
+        : 0
+    strikeEventBuffer.tick(time, strikeVisibility, reducedMotion)
+
     explosionVfx.tick(
       time,
       dt,
@@ -307,6 +323,7 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       sceneDissolved,
       reducedMotion
     )
+    overloadSmoke.tick(detonationAge, scroll.bright, sceneDissolved)
     screenFlash.tick(time, dt)
 
     group.position.set(0, 0, 0)

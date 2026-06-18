@@ -17,7 +17,7 @@ export function createWorkshopFloor(tier: SceneTier): WorkshopFloor {
   const material = createFloorMaterial(tier)
   const mesh = new Mesh(geometry, material)
   mesh.position.y = FLOOR_SURFACE_Y
-  mesh.renderOrder = 0
+  mesh.renderOrder = 1
   group.add(mesh)
 
   const dispose = () => {

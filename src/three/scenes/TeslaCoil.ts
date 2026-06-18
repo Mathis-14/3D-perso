@@ -23,8 +23,10 @@ import {
 } from './lightning/boltTargeting'
 import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
+import { createStrikeEventBuffer, type StrikeEventBuffer } from './coil/StrikeEventBuffer'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
 import { createElectrostaticPapers, type ElectrostaticPapers } from './coil/ElectrostaticPapers'
+import { createOverloadSmoke, type OverloadSmoke } from './coil/OverloadSmoke'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
 import { createSecondaryBandRings } from './coil/createSecondaryBandRings'
@@ -191,10 +193,16 @@ export function createTeslaCoil(): TeslaCoil {
   })
   if (!vfxOff.has('ambient')) group.add(lightning.group)
 
+  const strikeEventBuffer: StrikeEventBuffer = createStrikeEventBuffer({
+    lite: fxTier !== 'full'
+  })
+  if (!vfxOff.has('strikes')) group.add(strikeEventBuffer.group)
+
   const overloadLightning: OverloadLightning = createOverloadLightning({
     lite: fxTier !== 'full',
     anchors: boltAnchors,
-    strikeRadius: RAILING_RADIUS
+    strikeRadius: RAILING_RADIUS,
+    strikeBuffer: vfxOff.has('strikes') ? undefined : strikeEventBuffer
   })
   if (!vfxOff.has('storm')) group.add(overloadLightning.group)
   const explosionVfx: ExplosionVfx = createExplosionVfx({
@@ -208,6 +216,8 @@ export function createTeslaCoil(): TeslaCoil {
       ? createElectrostaticPapers({ coreY: COIL_CORE_Y })
       : null
   if (electrostaticPapers) group.add(electrostaticPapers.group)
+  const overloadSmoke: OverloadSmoke = createOverloadSmoke({ lite: fxTier !== 'full' })
+  if (!vfxOff.has('smoke')) group.add(overloadSmoke.group)
   const screenFlash: ScreenFlash = createScreenFlash()
   const flashEnabled = !vfxOff.has('flash')
 
@@ -229,6 +239,7 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat,
     overloadLightning,
     lightning,
+    strikeEventBuffer,
     boltAnchors
   })
 
@@ -267,6 +278,7 @@ export function createTeslaCoil(): TeslaCoil {
     overloadLightning.fire(origin, time)
     explosionVfx.fire(origin, time)
     electrostaticPapers?.fire(origin, time)
+    overloadSmoke.fire(origin)
 
     for (const cb of detonateListeners) cb(time)
   }
@@ -275,8 +287,10 @@ export function createTeslaCoil(): TeslaCoil {
     state = 'intact'
     group.visible = true
     overloadLightning.reset()
+    strikeEventBuffer.reset()
     explosionVfx.reset()
     electrostaticPapers?.reset()
+    overloadSmoke.reset()
     screenFlash.reset()
     screenFlashFired = false
     restoreCoilNow()
@@ -291,8 +305,10 @@ export function createTeslaCoil(): TeslaCoil {
     preDetonationShake = 0
     screenFlashFired = true
     destroyCoilNow()
+    strikeEventBuffer.reset()
     explosionVfx.reset()
     electrostaticPapers?.reset()
+    overloadSmoke.reset()
     screenFlash.reset()
     group.visible = false
   }
@@ -317,8 +333,10 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat,
     lightning,
     overloadLightning,
+    strikeEventBuffer,
     explosionVfx,
     electrostaticPapers,
+    overloadSmoke,
     screenFlash,
     boltAnchors,
     poolSlotCount,
@@ -367,8 +385,10 @@ export function createTeslaCoil(): TeslaCoil {
   const dispose = () => {
     lightning.dispose()
     overloadLightning.dispose()
+    strikeEventBuffer.dispose()
     explosionVfx.dispose()
     electrostaticPapers?.dispose()
+    overloadSmoke.dispose()
     screenFlash.dispose()
     pedestal.dispose()
     railing.dispose()

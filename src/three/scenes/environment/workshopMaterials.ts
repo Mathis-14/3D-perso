@@ -43,7 +43,7 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
   if (tier === 'lite') {
     return new MeshStandardMaterial({
       color: WORKSHOP_STONE,
-      roughness: 0.95,
+      roughness: 0.88,
       metalness: 0.02
     })
   }
@@ -67,11 +67,11 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
 
       void main() {
         float dist = length(vWorldPos.xz);
-        float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.4, dist);
-        vec3 wood = vec3(0.10, 0.08, 0.06);
-        vec3 stone = vec3(0.16, 0.15, 0.13);
-        float grain = 0.04 * sin(vWorldPos.x * 12.0) * sin(vWorldPos.z * 9.0);
-        vec3 base = mix(wood + grain, stone, platformMask * 0.65);
+        float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.35, dist);
+        vec3 wood = vec3(0.14, 0.11, 0.08);
+        vec3 stone = vec3(0.22, 0.20, 0.17);
+        float grain = 0.05 * sin(vWorldPos.x * 12.0) * sin(vWorldPos.z * 9.0);
+        vec3 base = mix(wood + grain, stone, (1.0 - platformMask) * 0.55 + platformMask * 0.85);
         gl_FragColor = vec4(base, 1.0);
       }
     `
