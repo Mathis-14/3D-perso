@@ -11,6 +11,7 @@ import {
 import type { StrikeEventSink } from '../lightning/boltTargeting'
 import { STRIKE_CORE, STRIKE_EMBER, STRIKE_GLOW } from '../../palette'
 import { FLOOR_SURFACE_Y } from '../environment/stageConstants'
+import { RAILING_RADIUS } from './teslaCoilConstants'
 
 export interface StrikeEventBuffer extends StrikeEventSink {
   group: Group
@@ -28,6 +29,25 @@ interface PoolSlot {
 }
 
 const tmpColor = new Color()
+
+function biasStrikeToRailingPeriphery(
+  x: number,
+  z: number,
+  strength: number,
+  rng: () => number = Math.random
+): { x: number; z: number } {
+  const r = Math.hypot(x, z)
+  const angle = r > 1e-5 ? Math.atan2(z, x) : rng() * Math.PI * 2
+  const rimTarget = RAILING_RADIUS * MathUtils.lerp(0.76, 0.97, strength)
+  const centerWeight = MathUtils.clamp(1 - r / (RAILING_RADIUS * 0.92), 0, 1)
+  const pushT = centerWeight * MathUtils.lerp(0.55, 0.82, strength)
+  const biasedR = MathUtils.lerp(r, rimTarget, pushT)
+  const jitter = (rng() - 0.5) * RAILING_RADIUS * 0.04
+  return {
+    x: Math.cos(angle) * (biasedR + jitter),
+    z: Math.sin(angle) * (biasedR + jitter)
+  }
+}
 
 export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEventBuffer {
   const group = new Group()
@@ -55,6 +75,7 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
     const mesh = new Mesh(geometry, material)
     mesh.visible = false
     mesh.frustumCulled = false
+    mesh.renderOrder = 14
     group.add(mesh)
     meshes.push(mesh)
     slots.push({ birth: -1, life: 0, strength: 0, x: 0, z: 0 })
@@ -78,11 +99,16 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
     if (idx < 0) return
 
     const slot = slots[idx]!
-    slot.birth = event.time
-    slot.life = MathUtils.lerp(0.18, 0.55, MathUtils.clamp(event.strength, 0, 1))
+    slot.life = MathUtils.lerp(0.8, 1.2, MathUtils.clamp(event.strength, 0, 1))
+    slot.birth = event.time - Math.random() * slot.life * 0.18
     slot.strength = event.strength
-    slot.x = event.position.x
-    slot.z = event.position.z
+    const biased = biasStrikeToRailingPeriphery(
+      event.position.x,
+      event.position.z,
+      event.strength
+    )
+    slot.x = biased.x
+    slot.z = biased.z
     group.visible = true
   }
 
@@ -135,14 +161,16 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
 
       const t = age / slot.life
       const envelope = Math.sin(t * Math.PI)
-      const radius = MathUtils.lerp(0.12, 0.48, slot.strength) * (0.55 + envelope * 0.45)
+      const radius = MathUtils.lerp(0.14, 0.58, slot.strength) * (0.62 + envelope * 0.52)
       mesh.position.set(slot.x, floorY, slot.z)
       mesh.scale.set(radius * 2, radius * 2, 1)
 
-      const colorT = 0.25 + t * 0.55
-      tmpColor.copy(STRIKE_EMBER).lerp(STRIKE_GLOW, colorT).lerp(STRIKE_CORE, envelope * 0.35)
+      tmpColor
+        .copy(STRIKE_GLOW)
+        .lerp(STRIKE_CORE, envelope * 0.28)
+        .lerp(STRIKE_EMBER, (1 - t) * 0.1)
       material.color.copy(tmpColor)
-      material.opacity = envelope * visibility * motionScale * (0.35 + slot.strength * 0.55)
+      material.opacity = envelope * visibility * motionScale * (0.78 + slot.strength * 0.42)
       mesh.visible = material.opacity > 0.004
       if (mesh.visible) anyVisible = true
     }
