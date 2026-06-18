@@ -1,0 +1,30 @@
+{
+  "pr": "PR21",
+  "branch": "feat/moodboard-pr21-env",
+  "base_commit": "0fb264f",
+  "loop": 1,
+  "pipeline": "v5-army-x2",
+  "gaps": [],
+  "closed_count": 7,
+  "target_metrics": {
+    "void-black-ratio-max": 0.35,
+    "window-glow-luminance-min": 0.12,
+    "prop-silhouette-count-min": 4,
+    "floor-stone-read-min": 0.08,
+    "primary_gate": "web-click-0-step-01-env",
+    "manifest_steps": [
+      "step-01",
+      "step-03"
+    ],
+    "source_of_truth": "public/new_gen/generated-image-1.jpg"
+  },
+  "verification": {
+    "fog_density": "PASS",
+    "ceiling_beams": "PASS",
+    "volumetric_shafts": "PASS",
+    "window_point_lights": "PASS",
+    "wood_grain_shader": "PASS",
+    "fog_workshop_bg": "PASS",
+    "analyzers_24": "PASS"
+  }
+}

@@ -29,7 +29,8 @@ import {
   FOG_WORKSHOP,
   PRACTICAL_WARM,
   RIM_LIGHT,
-  SCENE_BG
+  SCENE_BG,
+  WINDOW_LIGHT
 } from '../palette'
 import { createWorkshopEnvironment } from './environment/createWorkshopEnvironment'
 import { detectSceneTier } from './environment/detectSceneTier'
@@ -62,10 +63,11 @@ export interface Stage {
 // scratch for per-frame lerps — never allocate Colors inside tick
 const scratchAccent = new Color()
 const scratchFog = new Color()
+const scratchBg = new Color()
 
 export function createStage(renderer: WebGLRenderer): Stage {
   const scene = new Scene()
-  scene.background = SCENE_BG.clone()
+  scene.background = FOG_WORKSHOP.clone()
   scene.fog = new FogExp2(FOG_WORKSHOP.getHex(), FOG_BASE_DENSITY)
 
   // IBL: the metals (metalness ~1) read near-black without an environment.
@@ -76,19 +78,19 @@ export function createStage(renderer: WebGLRenderer): Stage {
   roomEnvironment.dispose()
   pmrem.dispose()
   scene.environment = envTexture
-  scene.environmentIntensity = 0.48
+  scene.environmentIntensity = 0.58
 
   const tier = detectSceneTier()
   const environment = createWorkshopEnvironment(tier)
   scene.add(environment.group)
 
-  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.045))
+  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.065))
 
-  const rim = new DirectionalLight(RIM_LIGHT, 0.58)
+  const rim = new DirectionalLight(RIM_LIGHT, 0.62)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  const fill = new DirectionalLight(PRACTICAL_WARM, 0.3)
+  const fill = new DirectionalLight(PRACTICAL_WARM, 0.34)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 
@@ -166,11 +168,24 @@ export function createStage(renderer: WebGLRenderer): Stage {
     groundRing.material.uniforms.uSignal!.value = ground.ringSignal
     groundRing.material.uniforms.uColor!.value.copy(arcAccent)
 
+    const isIdle = scroll.signal < 0.05 && scroll.overload < 0.05
+
+    if (scene.background instanceof Color) {
+      const bgMix = isIdle ? 0 : Math.min(1, (scroll.signal - 0.05) / 0.95)
+      scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
+    }
+
     // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
-      scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
+      if (isIdle) {
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.15))
+      } else {
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
+      }
       if (reducedMotion && tier === 'lite') {
-        scene.fog.density = fogBaseDensity
+        scene.fog.density = isIdle ? fogBaseDensity * 0.85 : fogBaseDensity
+      } else if (isIdle) {
+        scene.fog.density = fogBaseDensity * 0.85
       } else {
         scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP
       }

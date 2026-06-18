@@ -1,0 +1,34 @@
+{
+  "agent_id": "img21-s01-window-l",
+  "swatches": [
+    {
+      "hex": "#1e2a36",
+      "luminance": 0.158
+    },
+    {
+      "hex": "#2a3642",
+      "luminance": 0.205
+    },
+    {
+      "hex": "#2a424e",
+      "luminance": 0.242
+    },
+    {
+      "hex": "#364e5a",
+      "luminance": 0.289
+    },
+    {
+      "hex": "#1e2a2a",
+      "luminance": 0.155
+    },
+    {
+      "hex": "#1e3642",
+      "luminance": 0.195
+    },
+    {
+      "hex": "#36424e",
+      "luminance": 0.252
+    }
+  ],
+  "accent_hex": "#1e2a36"
+}

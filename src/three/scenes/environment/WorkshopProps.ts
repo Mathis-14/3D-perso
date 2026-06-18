@@ -35,7 +35,9 @@ const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: numb
   { x: -5.8, z: 6.4, scale: 0.8, rotY: 0.15 },
   { x: 5.8, z: 6.4, scale: 1.05, rotY: -0.2 },
   { x: -2.4, z: 4.6, scale: 0.75, rotY: 0.5 },
-  { x: 2.4, z: 4.6, scale: 1.2, rotY: -0.7 }
+  { x: 2.4, z: 4.6, scale: 1.2, rotY: -0.7 },
+  { x: -3.6, z: 3.6, scale: 0.88, rotY: 0.35 },
+  { x: 3.4, z: 4.0, scale: 0.95, rotY: -0.45 }
 ]
 
 const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
@@ -47,7 +49,7 @@ const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: numb
 
 function createCrateMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#2a2018',
+    color: '#362a20',
     roughness: 0.88,
     metalness: 0.02
   })
@@ -94,7 +96,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
   if (tier === 'full') {
     const paperMaterial = createPaperMaterial()
-    const paperCount = 6
+    const paperCount = 8
     const papers = new InstancedMesh(PAPER_GEOMETRY, paperMaterial, paperCount)
     materials.add(paperMaterial)
     papers.renderOrder = 1

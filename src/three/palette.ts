@@ -26,10 +26,10 @@ export const STRIKE_LIGHT = new Color('#ff9a40')
 export const STRIKE_EMBER = new Color('#ff6b1a')
 
 // Workshop shell — img-s01-env / img-s01-floor sampled, warm wood + cool window practicals.
-export const WORKSHOP_WOOD = new Color('#1e1610')
-export const WORKSHOP_STONE = new Color('#302820')
-export const WINDOW_LIGHT = new Color('#8aacc8')
-export const FOG_WORKSHOP = new Color('#101018')
+export const WORKSHOP_WOOD = new Color('#2c241c')
+export const WORKSHOP_STONE = new Color('#3a3228')
+export const WINDOW_LIGHT = new Color('#9eb8d4')
+export const FOG_WORKSHOP = new Color('#141820')
 export const PRACTICAL_WARM = new Color('#d4c4a8')
 
 const HEAT_0 = new Color('#160300')

@@ -1,0 +1,34 @@
+{
+  "agent_id": "img21-s03-coil",
+  "swatches": [
+    {
+      "hex": "#426696",
+      "luminance": 0.384
+    },
+    {
+      "hex": "#364e7e",
+      "luminance": 0.299
+    },
+    {
+      "hex": "#365a8a",
+      "luminance": 0.337
+    },
+    {
+      "hex": "#4e72a2",
+      "luminance": 0.431
+    },
+    {
+      "hex": "#2a2a36",
+      "luminance": 0.168
+    },
+    {
+      "hex": "#425a8a",
+      "luminance": 0.347
+    },
+    {
+      "hex": "#2a364e",
+      "luminance": 0.209
+    }
+  ],
+  "accent_hex": "#426696"
+}

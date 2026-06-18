@@ -1,0 +1,34 @@
+{
+  "agent_id": "img21-s03-backwall",
+  "swatches": [
+    {
+      "hex": "#121e2a",
+      "luminance": 0.111
+    },
+    {
+      "hex": "#1e2a42",
+      "luminance": 0.161
+    },
+    {
+      "hex": "#06121e",
+      "luminance": 0.064
+    },
+    {
+      "hex": "#1e2a36",
+      "luminance": 0.158
+    },
+    {
+      "hex": "#364e7e",
+      "luminance": 0.299
+    },
+    {
+      "hex": "#1e364e",
+      "luminance": 0.199
+    },
+    {
+      "hex": "#121e36",
+      "luminance": 0.114
+    }
+  ],
+  "accent_hex": "#121e2a"
+}

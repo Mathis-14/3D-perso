@@ -1,0 +1,34 @@
+{
+  "agent_id": "img21-s01-coil-base",
+  "swatches": [
+    {
+      "hex": "#060606",
+      "luminance": 0.024
+    },
+    {
+      "hex": "#1e1e1e",
+      "luminance": 0.118
+    },
+    {
+      "hex": "#1e2a2a",
+      "luminance": 0.155
+    },
+    {
+      "hex": "#121212",
+      "luminance": 0.071
+    },
+    {
+      "hex": "#2a2a36",
+      "luminance": 0.168
+    },
+    {
+      "hex": "#1e1e2a",
+      "luminance": 0.121
+    },
+    {
+      "hex": "#2a3636",
+      "luminance": 0.202
+    }
+  ],
+  "accent_hex": "#060606"
+}
