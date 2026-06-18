@@ -45,7 +45,6 @@ const PAPERS_SPAWN_OVERLOAD = 0.6
 const PAPERS_FADE_START = 3.6
 
 const PAPER_COLOR = '#e8e4dc'
-const FIELD_EDGE_COLOR = '#c8d8ff'
 
 const tmpMatrix = new Matrix4()
 const tmpPos = new Vector3()
@@ -57,11 +56,11 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const group = new Group()
   group.visible = false
 
-  const geometry = new PlaneGeometry(0.28, 0.36)
+  const geometry = new PlaneGeometry(0.42, 0.54)
   const material = new MeshStandardMaterial({
     color: PAPER_COLOR,
-    emissive: FIELD_EDGE_COLOR,
-    emissiveIntensity: 0.08,
+    emissive: PAPER_COLOR,
+    emissiveIntensity: 0.22,
     roughness: 0.92,
     metalness: 0,
     transparent: true,
@@ -71,7 +70,7 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const mesh = new InstancedMesh(geometry, material, PAPER_COUNT)
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
-  mesh.renderOrder = 2
+  mesh.renderOrder = 12
   group.add(mesh)
 
   const origin = new Vector3(0, opts.coreY, 0)
@@ -128,8 +127,8 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
 
     const spawnFade = smoothBand(age, 0, 0.25)
     const lifeFade = 1 - smoothBand(age, PAPERS_FADE_START, PAPERS_FADE_END)
-    const brightFade = 1 - MathUtils.clamp(bright * 1.2, 0, 1)
-    const visibility = spawnFade * lifeFade * brightFade
+    const chaosBoost = 1 + MathUtils.clamp(bright * 0.35, 0, 0.35)
+    const visibility = spawnFade * lifeFade * chaosBoost
 
     if (visibility <= 0.001) {
       reset()
@@ -137,8 +136,8 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
     }
 
     group.visible = true
-    material.opacity = 0.88 * visibility
-    material.emissiveIntensity = 0.06 + visibility * 0.12
+    material.opacity = MathUtils.clamp(0.94 * visibility, 0, 1)
+    material.emissiveIntensity = 0.18 + visibility * 0.28
 
     const motionScale = reducedMotion ? 0.45 : 1
     const drift = smoothBand(age, 2.8, PAPERS_FADE_END) * 0.22
