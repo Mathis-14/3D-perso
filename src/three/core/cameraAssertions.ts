@@ -1,14 +1,18 @@
+import { CHARGE_CLICK_ANCHORS, WORKSHOP_PRESET } from './cameraConstants'
+
 export const CAMERA_EPSILON = { z: 0.08, y: 0.02, x: 0.03, fov: 0.6 } as const
 
 export const VOID_CLICK_ANCHORS = {
-  0: { x: 0, y: 1.0, z: 7.2, fov: 36, lookAt: [0, 0.4, 0] as const },
-  6: { x: 0, y: 1.05, z: 6.4, fov: 37, lookAt: [0, 0.4, 0] as const },
-  12: { x: 0, y: 1.05, z: 6.85, fov: 37, lookAt: [0, 0.4, 0] as const }
+  idle: WORKSHOP_PRESET,
+  0: CHARGE_CLICK_ANCHORS[0],
+  3: CHARGE_CLICK_ANCHORS[3],
+  6: CHARGE_CLICK_ANCHORS[6],
+  12: CHARGE_CLICK_ANCHORS[12]
 } as const
 
 export function assertCameraPose(
   pose: { x: number; y: number; z: number; fov: number },
-  anchor: (typeof VOID_CLICK_ANCHORS)[keyof typeof VOID_CLICK_ANCHORS]
+  anchor: { x: number; y: number; z: number; fov: number }
 ): boolean {
   return (
     Math.abs(pose.x - anchor.x) <= CAMERA_EPSILON.x &&
