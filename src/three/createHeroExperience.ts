@@ -7,6 +7,7 @@ import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
 import { detectSceneTier } from './scenes/environment/detectSceneTier'
 import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvironment'
+import { loadCoilSurfaceMaps } from './scenes/coil/createCoilSurfaceMaps'
 import { mountArcQA } from './scenes/lightning/arcQA'
 
 export function createHeroExperience(canvas: HTMLCanvasElement) {
@@ -44,6 +45,10 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
         } else {
           environment.dispose()
         }
+      })
+
+      void loadCoilSurfaceMaps(renderer, 'full').then((maps) => {
+        if (!disposed && maps) stage?.applyCoilSurfaceMaps(maps)
       })
     }
     composer = createComposer(renderer, stage.scene, camera)
