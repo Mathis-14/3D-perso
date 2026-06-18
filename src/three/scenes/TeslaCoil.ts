@@ -28,6 +28,9 @@ import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
 import { createElectrostaticPapers, type ElectrostaticPapers } from './coil/ElectrostaticPapers'
 import { createOverloadSmoke, type OverloadSmoke } from './coil/OverloadSmoke'
 import { createCoilPedestal } from './coil/createCoilPedestal'
+import { createCoilColumnCore } from './coil/createCoilColumnCore'
+import { createCoilSidePipe } from './coil/createCoilSidePipe'
+import { createCoilTorusDetail } from './coil/createCoilTorusDetail'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
 import { createSecondaryBandRings } from './coil/createSecondaryBandRings'
 import { createCoilVisualController } from './coil/teslaCoilVisualState'
@@ -145,21 +148,23 @@ export function createTeslaCoil(): TeslaCoil {
   hotRim.instanceMatrix.needsUpdate = true
   torusAssembly.add(hotRim)
 
+  const torusDetail = createCoilTorusDetail(torusMat, platformMat)
+  torusAssembly.add(torusDetail.group)
+
   group.add(torusAssembly)
 
-  const coreGroup = new Group()
-  const wedgeGeom = new CylinderGeometry(COIL_CORE_RADIUS, COIL_CORE_RADIUS, COIL_HEIGHT, 16, 1, false, 0, Math.PI / 2)
-  for (let i = 0; i < 4; i += 1) {
-    const wedge = new Mesh(wedgeGeom, coreMat)
-    wedge.position.y = COIL_CORE_Y
-    wedge.rotation.y = i * (Math.PI / 2)
-    coreGroup.add(wedge)
-  }
+  const coreMatInsulation = coreMat.clone()
+  coreMatInsulation.color.set('#141008')
+  const columnCore = createCoilColumnCore(coreMatInsulation)
+  const coreGroup = columnCore.group
   group.add(coreGroup)
 
   const pedestal = createCoilPedestal(fxTier !== 'full')
   group.add(pedestal.platformGroup)
   group.add(pedestal.barrelGroup)
+
+  const sidePipe = createCoilSidePipe(fxTier !== 'full')
+  pedestal.platformGroup.add(sidePipe.group)
 
   const bandRings = createSecondaryBandRings(copperMat, fxTier !== 'full')
   const { bandStackGroup } = bandRings
@@ -393,16 +398,19 @@ export function createTeslaCoil(): TeslaCoil {
     pedestal.dispose()
     railing.dispose()
     bandRings.dispose()
+    columnCore.dispose()
+    torusDetail.dispose()
+    sidePipe.dispose()
     topPlateGeom.dispose()
     torusGeom.dispose()
     finialGeom.dispose()
     rimPointGeom.dispose()
-    wedgeGeom.dispose()
     platformMat.dispose()
     torusMat.dispose()
     railingMat.dispose()
     finialMat.dispose()
     coreMat.dispose()
+    coreMatInsulation.dispose()
     copperMat.dispose()
     hotRimMat.dispose()
   }

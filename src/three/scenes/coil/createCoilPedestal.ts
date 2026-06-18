@@ -8,8 +8,10 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Quaternion,
+  SphereGeometry,
   TorusGeometry,
-  Vector3
+  Vector3,
+  BoxGeometry
 } from 'three'
 import { WORKSHOP_WOOD } from '../../palette'
 import {
@@ -23,6 +25,7 @@ import {
   PLATFORM_LOWER_H,
   PLATFORM_LOWER_R,
   PLATFORM_LOWER_Y,
+  PLATFORM_RIVET_COUNT,
   PLATFORM_UPPER_H,
   PLATFORM_UPPER_R,
   PLATFORM_UPPER_Y,
@@ -109,6 +112,42 @@ export function createCoilPedestal(lite: boolean): CoilPedestal {
   const woodCap = new Mesh(woodCapGeom, woodCapMat)
   woodCap.position.y = PLATFORM_WOOD_CAP_Y
   platformGroup.add(woodCap)
+
+  if (!lite) {
+    const rivetGeom = new SphereGeometry(0.008, 6, 4)
+    const rivets = new InstancedMesh(rivetGeom, ironBandMat, PLATFORM_RIVET_COUNT)
+    const rm = new Matrix4()
+    const rq = new Quaternion()
+    const rs = new Vector3(1, 1, 1)
+    for (let i = 0; i < PLATFORM_RIVET_COUNT; i += 1) {
+      const a = (i / PLATFORM_RIVET_COUNT) * Math.PI * 2
+      rm.compose(
+        new Vector3(
+          Math.cos(a) * (PLATFORM_UPPER_R - 0.04),
+          PLATFORM_UPPER_Y + PLATFORM_UPPER_H / 2 + 0.01,
+          Math.sin(a) * (PLATFORM_UPPER_R - 0.04)
+        ),
+        rq,
+        rs
+      )
+      rivets.setMatrixAt(i, rm)
+    }
+    rivets.instanceMatrix.needsUpdate = true
+    platformGroup.add(rivets)
+
+    const strapGeom = new BoxGeometry(0.05, 0.48, 0.04)
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+      const strap = new Mesh(strapGeom, ironBandMat)
+      strap.position.set(
+        Math.cos(a) * (BARREL_RADIUS - 0.06),
+        BARREL_Y,
+        Math.sin(a) * (BARREL_RADIUS - 0.06)
+      )
+      strap.rotation.y = -a
+      barrelGroup.add(strap)
+    }
+  }
 
   const staveCount = lite ? STAVE_COUNT_LITE : STAVE_COUNT
   const staveGeom = new CylinderGeometry(

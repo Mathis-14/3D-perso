@@ -90,6 +90,15 @@ Why: idle frame must read workshop volume (windows, beams, props), not black voi
 - Lighting: window PointLights + stronger directionals; see `WorkshopLighting.ts`.
 - Analyzer outputs: `docs/moodboard/analysis/pr21/` (24 ROI agents).
 
+## Coil geometry detail (PR24)
+
+Why: ref shows copper band stack, riveted base, torus seams — not smooth grey wedges.
+
+- Column: thin insulation core (`COIL_INNER_RADIUS`) + visible copper rings outside (`createSecondaryBandRings`).
+- Torus: seam rivets + groove rings (`createCoilTorusDetail`).
+- Base: platform rivets, corner straps, side pipe (`createCoilSidePipe`).
+- Ticket: MANIFEST `discrepancy-#2-coil-geometry`.
+
 ## VFX renderOrder Stack
 
 Why: additive/transparent VFX layers need a stable draw order so smoke sits

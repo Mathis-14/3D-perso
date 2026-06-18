@@ -11,6 +11,8 @@ export const BASE_PLATE_Y = FLOOR_Y + LEG_HEIGHT + BASE_PLATE_THICKNESS / 2
 export const COIL_HEIGHT = 1.85
 export const COIL_CORE_Y = BASE_PLATE_Y + BASE_PLATE_THICKNESS / 2 + COIL_HEIGHT / 2
 export const COIL_CORE_RADIUS = 0.42
+/** Visual insulation column — smaller than bolt anchor radius so copper bands read outside. */
+export const COIL_INNER_RADIUS = 0.30
 
 export const TOP_PLATE_THICKNESS = 0.04
 export const TOP_PLATE_Y = COIL_CORE_Y + COIL_HEIGHT / 2 + TOP_PLATE_THICKNESS / 2
@@ -41,16 +43,17 @@ export const BAND_RADIUS = 0.84
 export const BAND_TUBE_R = 0.022
 export const BAND_Y_OFFSETS = [-0.18, 0, 0.18] as const
 
-export const RING_OUTER_R = 0.44
-export const BAND_INNER_R = 0.402
-export const BAND_CU_THICKNESS = 0.02
-export const BAND_GAP_HEIGHT = 0.018
-export const BAND_GAP_INNER_R = 0.396
-export const BAND_GAP_OUTER_R = 0.446
-export const BAND_SEGMENTS = 64
+export const RING_OUTER_R = 0.46
+export const BAND_INNER_R = 0.418
+export const BAND_CU_THICKNESS = 0.024
+export const BAND_GAP_HEIGHT = 0.016
+export const BAND_GAP_INNER_R = 0.412
+export const BAND_GAP_OUTER_R = 0.468
+export const BAND_SEGMENTS = 72
 export const BAND_SEGMENTS_LITE = 48
-export const RIVET_RADIUS = 0.004
-export const RIVETS_PER_BAND = 4
+export const RIVET_RADIUS = 0.005
+export const RIVETS_PER_BAND = 12
+export const PLATFORM_RIVET_COUNT = 16
 export const RIVET_Y_OFFSET = 0.006
 export const LITE_BAND_INDICES = [0, 2, 4, 5] as const
 export const SECONDARY_RING_Y = [
