@@ -21,10 +21,10 @@ function clamp01(v: number) {
 
 export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   const steel = new MeshPhysicalMaterial({
-    color: new Color('#5c5040'),
+    color: new Color('#484038'),
     metalness: 1.0,
-    roughness: 0.42,
-    clearcoat: 0,
+    roughness: 0.48,
+    clearcoat: 0.08,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
@@ -32,29 +32,31 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   })
 
   const finial = new MeshPhysicalMaterial({
-    color: new Color('#aeb4bd'),
+    color: new Color('#9ca4b0'),
     metalness: 1.0,
-    roughness: 0.22,
-    clearcoat: 0,
+    roughness: 0.28,
+    clearcoat: 0.12,
     transparent: true,
-    opacity: 1
+    opacity: 1,
+    emissive: new Color('#000000'),
+    emissiveIntensity: 0
   })
 
   const core = new MeshPhysicalMaterial({
-    color: new Color('#241a12'),
+    color: new Color('#2a1e16'),
     metalness: 0.0,
-    roughness: 0.62,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.35,
+    roughness: 0.68,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.4,
     transparent: true,
     opacity: 1
   })
 
   const copper = new MeshPhysicalMaterial({
-    color: new Color('#b87333'),
+    color: new Color('#c07840'),
     metalness: 1.0,
-    roughness: 0.22,
-    clearcoat: 0,
+    roughness: 0.26,
+    clearcoat: 0.05,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
@@ -62,9 +64,9 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   })
 
   const base = new MeshPhysicalMaterial({
-    color: new Color('#3d2b1f'),
+    color: new Color('#3a281c'),
     metalness: 0.0,
-    roughness: 0.85,
+    roughness: 0.88,
     clearcoat: 0,
     transparent: true,
     opacity: 1,
@@ -75,11 +77,12 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   const platform = steel.clone()
 
   const torus = new MeshPhysicalMaterial({
-    color: new Color('#8a7352'),
+    color: new Color('#917a58'),
     metalness: 1.0,
-    roughness: 0.45,
-    clearcoat: 0,
-    anisotropy: 0.6,
+    roughness: 0.38,
+    clearcoat: 0.15,
+    clearcoatRoughness: 0.35,
+    anisotropy: 0.75,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
@@ -87,10 +90,10 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   })
 
   const cageSteel = new MeshPhysicalMaterial({
-    color: new Color('#2a2a2a'),
+    color: new Color('#363430'),
     metalness: 1.0,
-    roughness: 0.65,
-    clearcoat: 0,
+    roughness: 0.58,
+    clearcoat: 0.06,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
@@ -103,7 +106,7 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
   const hotRim = new MeshBasicMaterial({
     color: HOT_RIM.clone(),
     transparent: true,
-    opacity: 0.4,
+    opacity: 0.22,
     depthWrite: false
   })
 
@@ -133,6 +136,6 @@ export function applyCopperHeat(
   heatColor(t, out)
   material.emissive
     .copy(out)
-    .multiplyScalar(t * (0.3 + overload * 0.9 + detonationFlash * 0.6))
-  material.emissiveIntensity = 1
+    .multiplyScalar(t * (0.22 + overload * 0.65 + detonationFlash * 0.45))
+  material.emissiveIntensity = 0.85 + t * 0.35
 }

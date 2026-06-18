@@ -60,7 +60,7 @@ export function createElectrostaticPapers(opts: { coreY: number }): Electrostati
   const material = new MeshStandardMaterial({
     color: PAPER_COLOR,
     emissive: PAPER_COLOR,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.06,
     roughness: 0.92,
     metalness: 0,
     transparent: true,

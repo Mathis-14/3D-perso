@@ -1,0 +1,46 @@
+{
+  "agent_id": "img-s04-strikes",
+  "swatches": [
+    {
+      "hex": "#423636",
+      "hsl": {
+        "h": 0,
+        "s": 24,
+        "l": 10
+      },
+      "luminance": 0.222,
+      "weight": 0.333
+    },
+    {
+      "hex": "#362a1e",
+      "hsl": {
+        "h": 30,
+        "s": 16,
+        "l": 29
+      },
+      "luminance": 0.171,
+      "weight": 0.333
+    },
+    {
+      "hex": "#2a1e1e",
+      "hsl": {
+        "h": 0,
+        "s": 14,
+        "l": 17
+      },
+      "luminance": 0.128,
+      "weight": 0.167
+    },
+    {
+      "hex": "#36362a",
+      "hsl": {
+        "h": 60,
+        "s": 19,
+        "l": 12
+      },
+      "luminance": 0.208,
+      "weight": 0.167
+    }
+  ],
+  "accent_hex": "#423636"
+}

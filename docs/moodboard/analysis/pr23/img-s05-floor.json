@@ -1,0 +1,76 @@
+{
+  "agent_id": "img-s05-floor",
+  "swatches": [
+    {
+      "hex": "#1e1e2a",
+      "hsl": {
+        "h": 240,
+        "s": 14,
+        "l": 17
+      },
+      "luminance": 0.121,
+      "weight": 0.075
+    },
+    {
+      "hex": "#2a2a36",
+      "hsl": {
+        "h": 240,
+        "s": 19,
+        "l": 12
+      },
+      "luminance": 0.168,
+      "weight": 0.065
+    },
+    {
+      "hex": "#363642",
+      "hsl": {
+        "h": 240,
+        "s": 24,
+        "l": 10
+      },
+      "luminance": 0.215,
+      "weight": 0.059
+    },
+    {
+      "hex": "#2a2a42",
+      "hsl": {
+        "h": 240,
+        "s": 21,
+        "l": 22
+      },
+      "luminance": 0.172,
+      "weight": 0.042
+    },
+    {
+      "hex": "#42424e",
+      "hsl": {
+        "h": 240,
+        "s": 28,
+        "l": 8
+      },
+      "luminance": 0.262,
+      "weight": 0.041
+    },
+    {
+      "hex": "#36364e",
+      "hsl": {
+        "h": 240,
+        "s": 26,
+        "l": 18
+      },
+      "luminance": 0.219,
+      "weight": 0.036
+    },
+    {
+      "hex": "#4e4e5a",
+      "hsl": {
+        "h": 240,
+        "s": 33,
+        "l": 7
+      },
+      "luminance": 0.309,
+      "weight": 0.032
+    }
+  ],
+  "accent_hex": "#1e1e2a"
+}

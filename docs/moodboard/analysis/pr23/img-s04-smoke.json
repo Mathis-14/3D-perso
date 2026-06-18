@@ -1,0 +1,76 @@
+{
+  "agent_id": "img-s04-smoke",
+  "swatches": [
+    {
+      "hex": "#8aaede",
+      "hsl": {
+        "h": 214,
+        "s": 71,
+        "l": 56
+      },
+      "luminance": 0.666,
+      "weight": 0.03
+    },
+    {
+      "hex": "#7296c6",
+      "hsl": {
+        "h": 214,
+        "s": 61,
+        "l": 42
+      },
+      "luminance": 0.572,
+      "weight": 0.025
+    },
+    {
+      "hex": "#7296d2",
+      "hsl": {
+        "h": 218,
+        "s": 64,
+        "l": 52
+      },
+      "luminance": 0.575,
+      "weight": 0.025
+    },
+    {
+      "hex": "#96aede",
+      "hsl": {
+        "h": 220,
+        "s": 73,
+        "l": 52
+      },
+      "luminance": 0.676,
+      "weight": 0.024
+    },
+    {
+      "hex": "#2a4266",
+      "hsl": {
+        "h": 216,
+        "s": 28,
+        "l": 42
+      },
+      "luminance": 0.249,
+      "weight": 0.024
+    },
+    {
+      "hex": "#5a7eae",
+      "hsl": {
+        "h": 214,
+        "s": 52,
+        "l": 34
+      },
+      "luminance": 0.478,
+      "weight": 0.022
+    },
+    {
+      "hex": "#668aba",
+      "hsl": {
+        "h": 214,
+        "s": 56,
+        "l": 38
+      },
+      "luminance": 0.525,
+      "weight": 0.022
+    }
+  ],
+  "accent_hex": "#8aaede"
+}
