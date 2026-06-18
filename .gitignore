@@ -31,5 +31,8 @@ docs/moodboard/baselines/bloom-retune-v1/*.png
 !docs/moodboard/baselines/workshop-env-v1/
 !docs/moodboard/baselines/workshop-env-v1/**
 docs/moodboard/baselines/workshop-env-v1/*.png
+!docs/moodboard/baselines/workshop-env-v2/
+!docs/moodboard/baselines/workshop-env-v2/**
+docs/moodboard/baselines/workshop-env-v2/*.png
 docs/moodboard/baselines/main-audit-v1/worktrees/**
 # End of Selection

@@ -89,17 +89,19 @@ Why: game-style emissive on metal reads neon; refs show light-driven brass/steel
 - Strike orange stays in `StrikeEventBuffer` / strike bolt batch — never global accent.
 - Analyzer outputs: `docs/moodboard/analysis/pr23/`.
 
-## Workshop env readability (PR21 + workshop-env-v1)
+## Workshop env readability (PR21 + workshop-env-v2)
 
 Why: idle frame must read workshop volume (windows, beams, props), not black void.
 
-- Fog: `FOG_BASE_DENSITY` **0.044** full / **0.036** lite; idle effective **×0.85** → **0.037**.
-- `FOG_WORKSHOP` **`#1a2230`**; idle fog color lerp **`WINDOW_LIGHT` @ 0.30**; background idle lerp **0.12**.
-- Shell: window emissive base **0.58**; light shafts opacity **0.14** (height ×0.62, Z +2.2).
-- Lighting: window directionals **0.78** tick floor **≥0.62**; point lights **0.45** at idle.
-- Stage: ambient **0.095**, fill **0.42**, `environmentIntensity` **0.62**.
-- Props: hero crates pulled to periphery z≈4.8–5.2; albedo **`#4a3a2c`**.
-- Screenshot gate: `docs/moodboard/baselines/workshop-env-v1/REPORT.md` — step-01 still **PARTIAL** after v1.
+- Fog: `FOG_BASE_DENSITY` **0.046** full / **0.038** lite; idle effective **×0.92** → **0.042**.
+- `FOG_WORKSHOP` **`#1a2230`**; idle fog color lerp **`WINDOW_LIGHT` @ 0.34**; background idle lerp **0.14**.
+- Shell: windows **4.0×3.0**, 3×2 mullion grid; window emissive base **0.66**; pane opacity **0.92**; light shafts opacity **0.17** (height ×0.68, Z +1.8); fog-coupled cap **0.18**.
+- Walls/beams: **`MeshStandardMaterial`** walls `#3a3028`; beams `#44382e` emissive **`#2a2218` @ 0.10**; cross-section **0.38×0.28**.
+- Lighting: window directionals **0.88** tick floor **≥0.78** (× flicker 0.92); point lights **0.52** range **16**; prop rim **`PRACTICAL_WARM` @ 0.22** at `(±3.2, 1.6, 4.4)`.
+- Stage: ambient **0.095**, fill **0.48** at `(-2.6, 2.0, 2.8)`, rim **0.58**, `environmentIntensity` **0.65**.
+- Floor shader: no `grainFine`; `grainMed` **4.2/3.6**; `slabSize` **8.0**; edge AO peak **0.30**.
+- Props: hero crates z **4.5–4.8**, scale **1.18–1.28**; albedo **`#5a4838`**, emissive **`#1a1410` @ 0.08**; papers on hero indices **0–5**.
+- Screenshot gate: `docs/moodboard/baselines/workshop-env-v2/REPORT.md` — pending fidelity sign-off.
 
 ## Camera (PR15 reverted — signal-based path)
 

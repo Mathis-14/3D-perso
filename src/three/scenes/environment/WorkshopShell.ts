@@ -21,6 +21,7 @@ import {
   WINDOW_Y
 } from './stageConstants'
 import {
+  createBeamMaterial,
   createMullionMaterial,
   createWindowEmissiveMaterial,
   createWindowFrameMaterial,
@@ -63,29 +64,41 @@ function addFramedWindow(
   group.add(frame)
   trackDispose(geometries, materials, frameGeometry, frameMaterial)
 
-  const paneGeometry = new PlaneGeometry(width * 0.92, height * 0.92)
-  const pane = new Mesh(paneGeometry, windowMaterial)
-  pane.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.02)
-  group.add(pane)
-  trackDispose(geometries, materials, paneGeometry, windowMaterial)
+  const paneInsetW = (width * 0.92) / 3
+  const paneInsetH = (height * 0.92) / 2
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      const paneGeometry = new PlaneGeometry(paneInsetW * 0.94, paneInsetH * 0.94)
+      const pane = new Mesh(paneGeometry, windowMaterial)
+      const colOffset = (col - 1) * (width * 0.92) / 3
+      const rowOffset = (row === 0 ? 0.25 : -0.25) * height * 0.92
+      pane.position.set(x + colOffset, WINDOW_Y + rowOffset, BACK_WALL_Z + 0.02)
+      group.add(pane)
+      trackDispose(geometries, materials, paneGeometry, windowMaterial)
+    }
+  }
 
   const mullionMaterial = createMullionMaterial()
-  const hMullionGeometry = new BoxGeometry(width * 0.92, 0.08, 0.12)
+  const barW = 0.06
+  const hMullionGeometry = new BoxGeometry(width * 0.92, barW, 0.12)
   const hMullion = new Mesh(hMullionGeometry, mullionMaterial)
   hMullion.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.06)
   group.add(hMullion)
   trackDispose(geometries, materials, hMullionGeometry, mullionMaterial)
 
-  const vMullionGeometry = new BoxGeometry(0.08, height * 0.92, 0.12)
-  const vMullion = new Mesh(vMullionGeometry, mullionMaterial)
-  vMullion.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.06)
-  group.add(vMullion)
-  trackDispose(geometries, materials, vMullionGeometry, mullionMaterial)
+  for (const colOffset of [-width / 3, width / 3]) {
+    const vMullionGeometry = new BoxGeometry(barW, height * 0.92, 0.12)
+    const vMullion = new Mesh(vMullionGeometry, mullionMaterial)
+    vMullion.position.set(x + colOffset, WINDOW_Y, BACK_WALL_Z + 0.06)
+    group.add(vMullion)
+    trackDispose(geometries, materials, vMullionGeometry, mullionMaterial)
+  }
 }
 
 export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const group = new Group()
   const woodMaterial = createWoodWallMaterial()
+  const beamMaterial = createBeamMaterial()
   const geometries = new Set<{ dispose: () => void }>()
   const materials = new Set<Material>()
   const windowMaterials: MeshPhysicalMaterial[] = []
@@ -120,33 +133,34 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   }
 
   const beamY = ROOM_HEIGHT - 1.35
-  const beamGeometry = new BoxGeometry(0.32, 0.24, ROOM_DEPTH * 0.82)
+  const beamGeometry = new BoxGeometry(0.38, 0.28, ROOM_DEPTH * 0.82)
   for (const x of [-7.5, -2.5, 2.5, 7.5]) {
-    const beam = new Mesh(beamGeometry, woodMaterial)
+    const beam = new Mesh(beamGeometry, beamMaterial)
     beam.position.set(x, beamY, 0)
     group.add(beam)
   }
-  trackDispose(geometries, materials, beamGeometry, woodMaterial)
+  trackDispose(geometries, materials, beamGeometry, beamMaterial)
 
+  const shaftBaseOpacity = 0.17
   const shaftMaterial = new MeshBasicMaterial({
     color: WINDOW_LIGHT,
     transparent: true,
-    opacity: 0.14,
+    opacity: shaftBaseOpacity,
     depthWrite: false
   })
-  const shaftHeight = ROOM_HEIGHT * 0.62
+  const shaftHeight = ROOM_HEIGHT * 0.68
   const shaftGeometry = new PlaneGeometry(WINDOW_WIDTH * 0.9, shaftHeight)
   const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
   for (const x of windowXs) {
     const shaft = new Mesh(shaftGeometry, shaftMaterial)
-    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 2.2)
+    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 1.8)
     group.add(shaft)
   }
   trackDispose(geometries, materials, shaftGeometry, shaftMaterial)
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
     const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
-    const base = tier === 'full' ? 0.58 : 0.38
+    const base = tier === 'full' ? 0.66 : 0.38
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion
       ? target
@@ -155,6 +169,10 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     for (const material of windowMaterials) {
       material.emissiveIntensity = intensity
     }
+
+    const isIdle = scroll.signal < 0.05 && scroll.overload < 0.05
+    const fogDensity = isIdle ? 0.046 * 0.92 : 0.046
+    shaftMaterial.opacity = Math.min(0.18, shaftBaseOpacity * (1 + fogDensity * 6))
   }
 
   const dispose = () => {
