@@ -46,17 +46,9 @@ export function createSecondaryBandRings(
   const gapGeom = new RingGeometry(BAND_GAP_INNER_R, BAND_GAP_OUTER_R, segments)
 
   const insulationMat = new MeshPhysicalMaterial({
-    color: new Color('#1a1410'),
+    color: new Color('#141008'),
     metalness: 0,
-    roughness: 0.75,
-    transparent: true,
-    opacity: 1
-  })
-
-  const rivetMat = new MeshPhysicalMaterial({
-    color: new Color('#3a3530'),
-    metalness: 0.6,
-    roughness: 0.55,
+    roughness: 0.78,
     transparent: true,
     opacity: 1
   })
@@ -67,6 +59,14 @@ export function createSecondaryBandRings(
     band.position.y = SECONDARY_RING_Y[i]!
     bandStackGroup.add(band)
   }
+
+  const rivetMat = new MeshPhysicalMaterial({
+    color: new Color('#4a4038'),
+    metalness: 0.75,
+    roughness: 0.45,
+    transparent: true,
+    opacity: 1
+  })
 
   for (let j = 0; j < indices.length - 1; j += 1) {
     const ya = SECONDARY_RING_Y[indices[j]!]!
