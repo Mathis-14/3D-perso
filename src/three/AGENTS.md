@@ -70,6 +70,16 @@ Why: Three.js changes must align to tracked hero frames, not WIP JPGs.
   peak), capped subtle (~20% alpha). Never wire `manualCharge`, `signal`, or
   `explosion` into grid/ground-ring mix — see `groundVisualPolicy.ts`.
 
+## Cinematic color / emissive policy (PR23)
+
+Why: game-style emissive on metal reads neon; refs show light-driven brass/steel.
+
+- All hero colors live in `palette.ts` — sampled from `public/new_gen/` per PR23 analysis.
+- **Copper only** gets sustained Planckian emissive via `applyCopperHeat`.
+- Platform/torus/railing/finial: **zero baseline emissive**; brief flash lerp on detonation/overload only.
+- Strike orange stays in `StrikeEventBuffer` / strike bolt batch — never global accent.
+- Analyzer outputs: `docs/moodboard/analysis/pr23/`.
+
 ## VFX renderOrder Stack
 
 Why: additive/transparent VFX layers need a stable draw order so smoke sits

@@ -207,24 +207,11 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
     const speckSuppress =
       exploded && !reducedMotion ? 1 - smoothstep01(scroll.overload, 0.06, 0.42) : 1
     hotRimMat.opacity =
-      (0.18 + idlePulse * 0.12 + intensity * 0.7 + mCharge * 0.52) * rimAlive * speckSuppress
+      (0.1 + idlePulse * 0.06 + intensity * 0.35 + mCharge * 0.28) * rimAlive * speckSuppress
 
     const detonationFlash =
       exploded ? Math.max(0, 1 - (time - detonationTime()) * 1.2) : 0
     if (!visual.coilDestroyed) {
-      const surge = Math.max(detonationFlash, scroll.overload * 0.8)
-      const induction = intensity * 0.06 + mCharge * 0.14 + scroll.overload * 0.3
-      heatColor(surge * 0.85, tmpHeat)
-      const flashMix = surge * 0.8
-      setPhysicalMaterialEmissive(platformMat, currentAccent, induction, 1)
-      platformMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(torusMat, currentAccent, induction * 1.2, 1)
-      torusMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(railingMat, currentAccent, induction * 1.1, 1)
-      railingMat.emissive.lerp(tmpHeat, flashMix)
-      setPhysicalMaterialEmissive(finialMat, currentAccent, induction, 1)
-      finialMat.emissive.lerp(tmpHeat, flashMix)
-
       const copperT = clamp01(
         intensity * COPPER_HEAT_INTENSITY_WEIGHT +
           mCharge * COPPER_HEAT_CHARGE_WEIGHT +
@@ -233,15 +220,37 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
       )
       applyCopperHeat(copperMat, copperT, scroll.overload, detonationFlash, tmpCopperHeat)
 
-      const baseDrive = clamp01(intensity * 0.6 + mCharge * 0.8)
-      pedestal.platformMat.emissive.setRGB(baseDrive * 0.05, baseDrive * 0.14, baseDrive * 0.32)
-      pedestal.platformMat.emissive.lerp(tmpHeat, detonationFlash * 0.7)
-      pedestal.platformMat.emissiveIntensity =
-        intensity * 0.3 + detonationFlash * 0.6 + mCharge * 0.45
-      pedestal.barrelWoodMat.emissive.setRGB(baseDrive * 0.04, baseDrive * 0.08, baseDrive * 0.12)
-      pedestal.barrelWoodMat.emissive.lerp(tmpHeat, detonationFlash * 0.5)
-      pedestal.barrelWoodMat.emissiveIntensity =
-        intensity * 0.2 + detonationFlash * 0.4 + mCharge * 0.3
+      // Cinematic metal: scene lights + IBL carry the read; emissive only on flash spikes.
+      const flashOnly = Math.max(detonationFlash, scroll.overload * 0.12 * (1 - scroll.bright))
+      const clearMetalEmissive = () => {
+        platformMat.emissive.setRGB(0, 0, 0)
+        platformMat.emissiveIntensity = 0
+        torusMat.emissive.setRGB(0, 0, 0)
+        torusMat.emissiveIntensity = 0
+        railingMat.emissive.setRGB(0, 0, 0)
+        railingMat.emissiveIntensity = 0
+        finialMat.emissive.setRGB(0, 0, 0)
+        finialMat.emissiveIntensity = 0
+      }
+
+      if (flashOnly > 0.025) {
+        heatColor(flashOnly * 0.75, tmpHeat)
+        const flashScalar = flashOnly * 0.26
+        setPhysicalMaterialEmissive(platformMat, currentAccent, flashScalar * 0.55, 0.75)
+        platformMat.emissive.lerp(tmpHeat, flashOnly * 0.35)
+        setPhysicalMaterialEmissive(torusMat, currentAccent, flashScalar * 0.42, 0.65)
+        torusMat.emissive.lerp(tmpHeat, flashOnly * 0.28)
+        setPhysicalMaterialEmissive(railingMat, currentAccent, flashScalar * 0.32, 0.55)
+        setPhysicalMaterialEmissive(finialMat, currentAccent, flashScalar * 0.22, 0.45)
+      } else {
+        clearMetalEmissive()
+      }
+
+      const baseDrive = clamp01(intensity * 0.35 + mCharge * 0.45)
+      pedestal.platformMat.emissive.setRGB(baseDrive * 0.015, baseDrive * 0.03, baseDrive * 0.05)
+      pedestal.platformMat.emissiveIntensity = baseDrive * 0.18 + detonationFlash * 0.45
+      pedestal.barrelWoodMat.emissive.setRGB(0, 0, 0)
+      pedestal.barrelWoodMat.emissiveIntensity = 0
     }
 
     if (destructionComplete) {
@@ -329,7 +338,7 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
     group.position.set(0, 0, 0)
 
     tmpBoltColor.copy(BOLT_EDGE)
-    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.40 + scroll.overload * 0.62))
+    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.32 + scroll.overload * 0.72))
     lightning.setColor(tmpBoltColor)
     lightning.tick(time, profile, pickCtx)
   }

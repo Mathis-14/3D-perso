@@ -1,0 +1,76 @@
+{
+  "agent_id": "img-s05-column",
+  "swatches": [
+    {
+      "hex": "#4e668a",
+      "hsl": {
+        "h": 216,
+        "s": 42,
+        "l": 28
+      },
+      "luminance": 0.39,
+      "weight": 0.035
+    },
+    {
+      "hex": "#5a7296",
+      "hsl": {
+        "h": 216,
+        "s": 47,
+        "l": 25
+      },
+      "luminance": 0.437,
+      "weight": 0.031
+    },
+    {
+      "hex": "#425a7e",
+      "hsl": {
+        "h": 216,
+        "s": 38,
+        "l": 31
+      },
+      "luminance": 0.343,
+      "weight": 0.023
+    },
+    {
+      "hex": "#4e4e66",
+      "hsl": {
+        "h": 240,
+        "s": 35,
+        "l": 13
+      },
+      "luminance": 0.313,
+      "weight": 0.019
+    },
+    {
+      "hex": "#424e72",
+      "hsl": {
+        "h": 225,
+        "s": 35,
+        "l": 27
+      },
+      "luminance": 0.306,
+      "weight": 0.018
+    },
+    {
+      "hex": "#667eae",
+      "hsl": {
+        "h": 220,
+        "s": 54,
+        "l": 31
+      },
+      "luminance": 0.488,
+      "weight": 0.017
+    },
+    {
+      "hex": "#4e5a7e",
+      "hsl": {
+        "h": 225,
+        "s": 40,
+        "l": 24
+      },
+      "luminance": 0.353,
+      "weight": 0.017
+    }
+  ],
+  "accent_hex": "#4e668a"
+}

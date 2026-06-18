@@ -31,7 +31,7 @@ export function createWindowEmissiveMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: WINDOW_LIGHT,
     emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.36,
     roughness: 0.35,
     metalness: 0,
     transparent: true,
@@ -68,9 +68,9 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       void main() {
         float dist = length(vWorldPos.xz);
         float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.35, dist);
-        vec3 wood = vec3(0.14, 0.11, 0.08);
-        vec3 stone = vec3(0.22, 0.20, 0.17);
-        float grain = 0.05 * sin(vWorldPos.x * 12.0) * sin(vWorldPos.z * 9.0);
+        vec3 wood = vec3(0.18, 0.13, 0.09);
+        vec3 stone = vec3(0.28, 0.24, 0.20);
+        float grain = 0.04 * sin(vWorldPos.x * 14.0) * sin(vWorldPos.z * 11.0);
         vec3 base = mix(wood + grain, stone, (1.0 - platformMask) * 0.55 + platformMask * 0.85);
         gl_FragColor = vec4(base, 1.0);
       }

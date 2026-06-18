@@ -1,0 +1,76 @@
+{
+  "agent_id": "img-s06-storm",
+  "swatches": [
+    {
+      "hex": "#c6def6",
+      "hsl": {
+        "h": 210,
+        "s": 87,
+        "l": 73
+      },
+      "luminance": 0.857,
+      "weight": 0.045
+    },
+    {
+      "hex": "#eaf6102",
+      "hsl": {
+        "h": 210,
+        "s": 96,
+        "l": 133
+      },
+      "luminance": 0.958,
+      "weight": 0.043
+    },
+    {
+      "hex": "#bad2f6",
+      "hsl": {
+        "h": 216,
+        "s": 85,
+        "l": 77
+      },
+      "luminance": 0.814,
+      "weight": 0.034
+    },
+    {
+      "hex": "#728aba",
+      "hsl": {
+        "h": 220,
+        "s": 59,
+        "l": 34
+      },
+      "luminance": 0.535,
+      "weight": 0.033
+    },
+    {
+      "hex": "#667eae",
+      "hsl": {
+        "h": 220,
+        "s": 54,
+        "l": 31
+      },
+      "luminance": 0.488,
+      "weight": 0.028
+    },
+    {
+      "hex": "#8aa2de",
+      "hsl": {
+        "h": 223,
+        "s": 71,
+        "l": 56
+      },
+      "luminance": 0.632,
+      "weight": 0.024
+    },
+    {
+      "hex": "#d2ea102",
+      "hsl": {
+        "h": 210,
+        "s": 92,
+        "l": 114
+      },
+      "luminance": 0.904,
+      "weight": 0.023
+    }
+  ],
+  "accent_hex": "#c6def6"
+}

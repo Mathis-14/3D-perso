@@ -76,22 +76,19 @@ export function createStage(renderer: WebGLRenderer): Stage {
   roomEnvironment.dispose()
   pmrem.dispose()
   scene.environment = envTexture
-  scene.environmentIntensity = 0.3
+  scene.environmentIntensity = 0.48
 
   const tier = detectSceneTier()
   const environment = createWorkshopEnvironment(tier)
   scene.add(environment.group)
 
-  // ambient: very low, just to keep darks readable (IBL carries the rest)
-  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.03))
+  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.045))
 
-  // key rim from behind-right, cold — dim so the cage stays dark steel
-  const rim = new DirectionalLight(RIM_LIGHT, 0.45)
+  const rim = new DirectionalLight(RIM_LIGHT, 0.58)
   rim.position.set(3.4, 2.2, -2.6)
   scene.add(rim)
 
-  // fill from front-left, warm practical — very low
-  const fill = new DirectionalLight(PRACTICAL_WARM, 0.2)
+  const fill = new DirectionalLight(PRACTICAL_WARM, 0.3)
   fill.position.set(-2.6, 1.4, 3.2)
   scene.add(fill)
 

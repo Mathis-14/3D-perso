@@ -1,0 +1,31 @@
+{
+  "palette.ts": {
+    "ACCENT_ARC": "#5a6672",
+    "ACCENT_SURGE": "#4e668a",
+    "ACCENT_OVERLOAD": "#c6def6",
+    "BOLT_EDGE": "#5a6672",
+    "BOLT_CORE": "#f4f8ff",
+    "WINDOW_LIGHT": "#1e2a36",
+    "WORKSHOP_WOOD": "#1e2a36",
+    "WORKSHOP_STONE": "#121212",
+    "STRIKE_GLOW": "#423636",
+    "STRIKE_LIGHT": "#ff9a40"
+  },
+  "teslaCoilMaterials": {
+    "torus": "#1e2a36",
+    "copper": "#2a3642",
+    "steel": "#5c5040"
+  },
+  "floor_shader": {
+    "wood": "#121212",
+    "stone": "#3a342c"
+  },
+  "OverloadSmoke": {
+    "smokeTint": "#8aaede",
+    "smokeCore": "#4e668a"
+  },
+  "emissive_policy": {
+    "platform_torus_railing": "zero baseline; detonationFlash lerp only \u22640.35",
+    "copper": "heatColor Planckian only"
+  }
+}

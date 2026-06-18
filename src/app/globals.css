@@ -38,9 +38,9 @@
   --rule: rgba(244, 244, 245, 0.10);
   --rule-hi: rgba(244, 244, 245, 0.18);
 
-  --accent: #4da3ff;
-  --accent-soft: rgba(77, 163, 255, 0.16);
-  --accent-glow: #b8e8ff;
+  --accent: #5a88b8;
+  --accent-soft: rgba(90, 136, 184, 0.16);
+  --accent-glow: #d8ecf8;
 
   --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;

@@ -38,8 +38,8 @@ interface OverloadSmokeOptions {
   lite?: boolean
 }
 
-const smokeTint = new Color('#8aa4c8')
-const smokeCore = new Color('#c8dcf0')
+const smokeTint = new Color('#7a96c6')
+const smokeCore = new Color('#b8d4ec')
 
 export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSmoke {
   const group = new Group()
