@@ -8,7 +8,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  PMREMGenerator,
   PointLight,
   RingGeometry,
   Scene,
@@ -17,7 +16,6 @@ import {
   Vector3,
   type WebGLRenderer
 } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
 import { createTeslaCoil, type TeslaCoil } from './TeslaCoil'
@@ -33,6 +31,10 @@ import {
   WINDOW_LIGHT
 } from '../palette'
 import { createWorkshopEnvironment } from './environment/createWorkshopEnvironment'
+import {
+  createInitialStageEnvironmentMap,
+  type StageEnvironmentMap
+} from './environment/createStageEnvironment'
 import { detectSceneTier } from './environment/detectSceneTier'
 import { computeGroundVisualState } from './environment/groundVisualPolicy'
 import {
@@ -47,6 +49,7 @@ import {
 
 export interface Stage {
   scene: Scene
+  setStageEnvironment: (environment: StageEnvironmentMap) => void
   tick: (
     time: number,
     scroll: ScrollState,
@@ -70,17 +73,19 @@ export function createStage(renderer: WebGLRenderer): Stage {
   scene.background = FOG_WORKSHOP.clone()
   scene.fog = new FogExp2(FOG_WORKSHOP.getHex(), FOG_BASE_DENSITY)
 
-  // IBL: the metals (metalness ~1) read near-black without an environment.
-  // Low intensity keeps the dark mood; reflections give the forms back.
-  const pmrem = new PMREMGenerator(renderer)
-  const roomEnvironment = new RoomEnvironment()
-  const envTexture = pmrem.fromScene(roomEnvironment, 0.04).texture
-  roomEnvironment.dispose()
-  pmrem.dispose()
-  scene.environment = envTexture
-  scene.environmentIntensity = 0.65
-
+  // IBL: authored HDR on full tier (async upgrade); RoomEnvironment on lite / placeholder.
   const tier = detectSceneTier()
+  let stageEnvironment = createInitialStageEnvironmentMap(renderer, tier)
+  scene.environment = stageEnvironment.texture
+  scene.environmentIntensity = stageEnvironment.intensity
+
+  const setStageEnvironment: Stage['setStageEnvironment'] = (next) => {
+    stageEnvironment.dispose()
+    stageEnvironment = next
+    scene.environment = next.texture
+    scene.environmentIntensity = next.intensity
+  }
+
   const environment = createWorkshopEnvironment(tier)
   scene.add(environment.group)
 
@@ -209,7 +214,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
   const dispose = () => {
     scene.environment = null
-    envTexture.dispose()
+    stageEnvironment.dispose()
     environment.dispose()
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
@@ -222,6 +227,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
   return {
     scene,
+    setStageEnvironment,
     tick,
     renderOverlay: teslaCoil.renderOverlay,
     killIntroForFlashHandoff,

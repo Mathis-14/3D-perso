@@ -10,7 +10,7 @@ export function createWoodWallMaterial(): MeshStandardMaterial {
     color: '#3a3028',
     roughness: 0.9,
     metalness: 0.02,
-    envMapIntensity: 0.42
+    envMapIntensity: 0.36
   })
 }
 
@@ -21,7 +21,7 @@ export function createBeamMaterial(): MeshStandardMaterial {
     metalness: 0.02,
     emissive: '#2a2218',
     emissiveIntensity: 0.1,
-    envMapIntensity: 0.42
+    envMapIntensity: 0.36
   })
 }
 

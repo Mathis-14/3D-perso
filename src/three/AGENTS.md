@@ -98,11 +98,39 @@ Why: idle frame must read workshop volume (windows, beams, props), not black voi
 - Shell: windows **4.0×3.0**, 3×2 mullion grid; window emissive base **0.66**; pane opacity **0.92**; light shafts opacity **0.17** (height ×0.68, Z +1.8); fog-coupled cap **0.18**.
 - Walls/beams: **`MeshStandardMaterial`** walls `#3a3028`; beams `#44382e` emissive **`#2a2218` @ 0.10**; cross-section **0.38×0.28**.
 - Lighting: window directionals **0.88** tick floor **≥0.78** (× flicker 0.92); point lights **0.52** range **16**; prop rim **`PRACTICAL_WARM` @ 0.28** at `(±3.4, 1.8, 4.0)`, range **6.0**, fade **`0.28 → 0`** by `signal 0.15`.
-- Stage: ambient **0.088**, fill **0.48** at `(-2.6, 2.0, 2.8)`, rim **0.58**, `environmentIntensity` **0.65**.
+- Stage: ambient **0.088**, fill **0.48** at `(-2.6, 2.0, 2.8)`, rim **0.58**; IBL intensities → **IBL tier (hdr-pmrem-v1)** below.
 - Floor shader: no `grainFine`; `grainMed` **4.2/3.6**; `slabSize` **8.0**; edge AO peak **0.30**.
 - Props: hero instanced z **3.6–4.1**, scale **1.40–1.42**; proxy silhouettes at **z 1.4–2.2**, **|x| 3.2–4.4** (VOID FOV constraint — props at |x|>5 @ z>3 were off-frustum).
 - Proxies (full): **6×** hard-edged boxes (`flatShading`, `#8a7058`); prop rim **0.38/0.32** @ `(±3.5, 1.8, 2.0)`; prop fill directional **0.18**.
 - Ship gate: `docs/moodboard/baselines/workshop-env-v3/REPORT.md` — `propPeaks.total ≥ 2` via silhouette probe.
+
+## IBL tier (hdr-pmrem-v1)
+
+Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).
+
+Factory: `src/three/scenes/environment/createStageEnvironment.ts`. Full tier async-upgrades from placeholder in `createHeroExperience.ts`; dispose on swap/teardown.
+
+| Tier | Source | PMREM | `scene.environmentIntensity` |
+|------|--------|-------|------------------------------|
+| **full** | `public/env/workshop-studio-1k.hdr` (1k CC0, Poly Haven `brown_photostudio_02`) | `fromEquirectangular` → **256³** | **0.56** |
+| **lite** | `RoomEnvironment` fallback | `fromScene(σ 0.04)` | **0.60** |
+| **full boot placeholder** | `RoomEnvironment` until HDR resolves | `fromScene(σ 0.04)` | **0.65** |
+
+Per-material `envMapIntensity` (HDR retune — hold metals implicit **1.0** unless probe fails):
+
+| Material | Target |
+|----------|--------|
+| Torus / copper | **1.12 / 1.05** |
+| Steel / cage / finial | **0.90 / 0.85 / 0.80** |
+| Wood wall / beam | **0.36** |
+| Crate instanced | **0.42** |
+| Paper | **0.34** |
+| Proxy crate | **0.46** |
+
+- Do **not** set `scene.background` to env — keep `FOG_WORKSHOP` + fog.
+- `renderer.toneMapping = NoToneMapping` — ACES stays in composer only.
+- Asset cite: `public/env/README.md`.
+- Ship gate: `docs/moodboard/baselines/hdr-pmrem-v1/REPORT.md` — torus lum **80–92**, `propPeaks.total ≥ 2`, step-03 arc legibility.
 
 ## Camera (PR15 reverted — signal-based path)
 
