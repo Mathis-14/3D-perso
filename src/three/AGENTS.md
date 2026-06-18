@@ -70,6 +70,24 @@ Why: Three.js changes must align to tracked hero frames, not WIP JPGs.
   peak), capped subtle (~20% alpha). Never wire `manualCharge`, `signal`, or
   `explosion` into grid/ground-ring mix — see `groundVisualPolicy.ts`.
 
+## VFX renderOrder Stack
+
+Why: additive/transparent VFX layers need a stable draw order so smoke sits
+behind atmosphere, papers read before bolts, and strike flashes stay on top.
+
+Low → high (see `renderOrder` on each mesh):
+
+| Order | Module | Role |
+|------:|--------|------|
+| -2 | `OverloadSmoke` | Under atmosphere smoke planes |
+| -1 | `Stage` ground grid | Subtle floor grid overlay |
+| 1 | `WorkshopFloor`, `WorkshopProps` | Opaque workshop ground/props |
+| 8 | `ElectrostaticPapers` | Floating papers before bolts |
+| 10 | `RibbonBoltBatch` | Ribbon lightning bolts |
+| 14 | `StrikeEventBuffer` | Strike flash quads on top |
+
+Bump only the affected layer when inserting — do not renumber the whole stack.
+
 ## Future Showroom Work
 
 The target is a pinned interactive lab/workbench stage behind scrolling

@@ -62,6 +62,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       side: DoubleSide
     })
     const mesh = new Mesh(geometry, material)
+    mesh.renderOrder = -2
     mesh.rotation.y = MathUtils.lerp(-0.42, 0.42, t)
     mesh.position.set(
       MathUtils.lerp(-0.35, 0.35, t),
