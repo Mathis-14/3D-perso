@@ -84,7 +84,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   const environment = createWorkshopEnvironment(tier)
   scene.add(environment.group)
 
-  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.095))
+  scene.add(new AmbientLight(AMBIENT_LIGHT, 0.088))
 
   const rim = new DirectionalLight(RIM_LIGHT, 0.58)
   rim.position.set(3.4, 2.2, -2.6)
@@ -172,7 +172,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
     if (scene.background instanceof Color) {
       if (isIdle) {
-        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.14))
+        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.12))
       } else {
         const bgMix = Math.min(1, (scroll.signal - 0.05) / 0.95)
         scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
@@ -182,14 +182,14 @@ export function createStage(renderer: WebGLRenderer): Stage {
     // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
       if (isIdle) {
-        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.34))
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.30))
       } else {
         scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       }
       if (reducedMotion && tier === 'lite') {
-        scene.fog.density = isIdle ? fogBaseDensity * 0.92 : fogBaseDensity
+        scene.fog.density = isIdle ? fogBaseDensity * 0.85 : fogBaseDensity
       } else if (isIdle) {
-        scene.fog.density = fogBaseDensity * 0.92
+        scene.fog.density = fogBaseDensity * 0.85
       } else {
         scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP
       }
