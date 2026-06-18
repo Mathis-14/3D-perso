@@ -25,6 +25,7 @@ import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createStrikeEventBuffer, type StrikeEventBuffer } from './coil/StrikeEventBuffer'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
+import { createElectrostaticPapers, type ElectrostaticPapers } from './coil/ElectrostaticPapers'
 import { createOverloadSmoke, type OverloadSmoke } from './coil/OverloadSmoke'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createWorkshopRailing } from './coil/createWorkshopRailing'
@@ -210,6 +211,11 @@ export function createTeslaCoil(): TeslaCoil {
     disable: vfxOff
   })
   group.add(explosionVfx.group)
+  const electrostaticPapers: ElectrostaticPapers | null =
+    fxTier === 'full' && !vfxOff.has('papers')
+      ? createElectrostaticPapers({ coreY: COIL_CORE_Y })
+      : null
+  if (electrostaticPapers) group.add(electrostaticPapers.group)
   const overloadSmoke: OverloadSmoke = createOverloadSmoke({ lite: fxTier !== 'full' })
   if (!vfxOff.has('smoke')) group.add(overloadSmoke.group)
   const screenFlash: ScreenFlash = createScreenFlash()
@@ -271,6 +277,7 @@ export function createTeslaCoil(): TeslaCoil {
     const origin = new Vector3(0, COIL_CORE_Y, 0)
     overloadLightning.fire(origin, time)
     explosionVfx.fire(origin, time)
+    electrostaticPapers?.fire(origin, time)
     overloadSmoke.fire(origin)
 
     for (const cb of detonateListeners) cb(time)
@@ -282,6 +289,7 @@ export function createTeslaCoil(): TeslaCoil {
     overloadLightning.reset()
     strikeEventBuffer.reset()
     explosionVfx.reset()
+    electrostaticPapers?.reset()
     overloadSmoke.reset()
     screenFlash.reset()
     screenFlashFired = false
@@ -299,6 +307,7 @@ export function createTeslaCoil(): TeslaCoil {
     destroyCoilNow()
     strikeEventBuffer.reset()
     explosionVfx.reset()
+    electrostaticPapers?.reset()
     overloadSmoke.reset()
     screenFlash.reset()
     group.visible = false
@@ -326,6 +335,7 @@ export function createTeslaCoil(): TeslaCoil {
     overloadLightning,
     strikeEventBuffer,
     explosionVfx,
+    electrostaticPapers,
     overloadSmoke,
     screenFlash,
     boltAnchors,
@@ -377,6 +387,7 @@ export function createTeslaCoil(): TeslaCoil {
     overloadLightning.dispose()
     strikeEventBuffer.dispose()
     explosionVfx.dispose()
+    electrostaticPapers?.dispose()
     overloadSmoke.dispose()
     screenFlash.dispose()
     pedestal.dispose()
