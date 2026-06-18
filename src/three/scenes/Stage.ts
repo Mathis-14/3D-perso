@@ -19,6 +19,7 @@ import {
 import type { PointerState } from '../interactions'
 import type { ScrollState } from '../core/Loop'
 import { createTeslaCoil, type TeslaCoil } from './TeslaCoil'
+import type { CoilSurfaceMapSet } from './coil/createCoilSurfaceMaps'
 import {
   ACCENT_ARC,
   ACCENT_OVERLOAD,
@@ -50,6 +51,7 @@ import {
 export interface Stage {
   scene: Scene
   setStageEnvironment: (environment: StageEnvironmentMap) => void
+  applyCoilSurfaceMaps: (maps: CoilSurfaceMapSet) => void
   tick: (
     time: number,
     scroll: ScrollState,
@@ -84,6 +86,13 @@ export function createStage(renderer: WebGLRenderer): Stage {
     stageEnvironment = next
     scene.environment = next.texture
     scene.environmentIntensity = next.intensity
+  }
+
+  let coilSurfaceMaps: CoilSurfaceMapSet | null = null
+  const applyCoilSurfaceMaps: Stage['applyCoilSurfaceMaps'] = (maps) => {
+    coilSurfaceMaps?.dispose()
+    coilSurfaceMaps = maps
+    teslaCoil.applyCoilSurfaceMaps(maps)
   }
 
   const environment = createWorkshopEnvironment(tier)
@@ -215,6 +224,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   const dispose = () => {
     scene.environment = null
     stageEnvironment.dispose()
+    coilSurfaceMaps?.dispose()
     environment.dispose()
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
@@ -228,6 +238,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
   return {
     scene,
     setStageEnvironment,
+    applyCoilSurfaceMaps,
     tick,
     renderOverlay: teslaCoil.renderOverlay,
     killIntroForFlashHandoff,

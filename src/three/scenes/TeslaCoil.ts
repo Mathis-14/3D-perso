@@ -60,6 +60,10 @@ import {
   TORUS_Y
 } from './coil/teslaCoilConstants'
 import {
+  applyCoilSurfaceMaps as bindCoilSurfaceMaps,
+  type CoilSurfaceMapSet
+} from './coil/createCoilSurfaceMaps'
+import {
   applyCopperHeat,
   createTeslaCoilMaterials
 } from './coil/teslaCoilMaterials'
@@ -72,6 +76,7 @@ const tmpCopperHeat = new Color()
 
 export interface TeslaCoil {
   group: Group
+  applyCoilSurfaceMaps: (maps: CoilSurfaceMapSet) => void
   tick: (
     time: number,
     scroll: ScrollState,
@@ -103,6 +108,13 @@ export function createTeslaCoil(): TeslaCoil {
   const fxTier = detectFxTier()
 
   const mats = createTeslaCoilMaterials()
+  let coilMaps: CoilSurfaceMapSet | null = null
+
+  const applyCoilSurfaceMaps: TeslaCoil['applyCoilSurfaceMaps'] = (maps) => {
+    coilMaps = maps
+    bindCoilSurfaceMaps(mats, maps)
+  }
+
   const {
     platform: platformMat,
     torus: torusMat,
@@ -415,5 +427,14 @@ export function createTeslaCoil(): TeslaCoil {
     hotRimMat.dispose()
   }
 
-  return { group, tick, renderOverlay, killIntroForFlashHandoff, onDetonate, shakeAmount, dispose }
+  return {
+    group,
+    applyCoilSurfaceMaps,
+    tick,
+    renderOverlay,
+    killIntroForFlashHandoff,
+    onDetonate,
+    shakeAmount,
+    dispose
+  }
 }

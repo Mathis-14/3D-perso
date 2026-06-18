@@ -132,6 +132,20 @@ Per-material `envMapIntensity` (HDR retune — hold metals implicit **1.0** unle
 - Asset cite: `public/env/README.md`.
 - Ship gate: `docs/moodboard/baselines/hdr-pmrem-v1/REPORT.md` — torus lum **80–92**, `propPeaks.total ≥ 2`, step-03 arc legibility.
 
+## Coil surface maps (coil-maps-v1)
+
+Why: procedural metals read flat without micro-normal/AO breakup; biggest material ROI without glTF migration.
+
+Loader: `src/three/scenes/coil/createCoilSurfaceMaps.ts` — async on full tier only; lite skips maps.
+
+| Set | Path | UV repeat | normalScale | aoMapIntensity |
+|-----|------|-----------|-------------|----------------|
+| Torus brass | `public/textures/coil/torus-brass-*.png` | **(8, 4)** | **(1.2, 0.85)** | **1.00** |
+| Copper bands | `public/textures/coil/copper-band-*.png` | **(6, 1)** | **(1.0, 1.0)** | **1.15** |
+| Steel cage | `public/textures/coil/steel-cage-*.png` | **(3, 4)** | **(0.85, 0.85)** | **0.80** |
+
+Regenerate: `node scripts/generate-coil-surface-maps.mjs`. Ship gate: `docs/moodboard/baselines/coil-maps-v1/REPORT.md`.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.
