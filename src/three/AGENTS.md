@@ -171,6 +171,14 @@ Why: Profile C bloom retune fixed column whiteout but smoke/strikes/papers still
 
 Ship gate: `docs/moodboard/baselines/vfx-bloom-v1/REPORT.md`.
 
+## Smoke column shell (smoke-shell-v1)
+
+Why: additive plane layers alone stayed arc-submerged at step-05 peak (`vfx-bloom-v1` PARTIAL smoke gate).
+
+- `OverloadSmoke`: open `CylinderGeometry` shell (`BackSide`, normal blend), peak opacity **0.68** full / **0.52** lite.
+- Plane layers switched to **NormalBlending** (was additive front).
+- Ship gate: `docs/moodboard/baselines/smoke-shell-v1/REPORT.md` — `smokeColumnRead ≥ 0.012`.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.
