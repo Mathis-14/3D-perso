@@ -1,0 +1,10 @@
+{
+  "coilTorus": 0.291,
+  "copperColumn": 0.1671,
+  "upperThird": 0.2849,
+  "propPeaks": {
+    "lower_left": 6,
+    "lower_right": 15,
+    "total": 21
+  }
+}

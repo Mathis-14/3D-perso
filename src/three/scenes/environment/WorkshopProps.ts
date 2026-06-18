@@ -79,7 +79,7 @@ function createCrateMaterial(): MeshStandardMaterial {
     metalness: 0.02,
     emissive: '#1a1410',
     emissiveIntensity: 0.08,
-    envMapIntensity: 0.48
+    envMapIntensity: 0.42
   })
 }
 
@@ -91,7 +91,7 @@ function createProxyCrateMaterial(): MeshStandardMaterial {
     flatShading: true,
     emissive: '#2a2218',
     emissiveIntensity: 0.14,
-    envMapIntensity: 0.38
+    envMapIntensity: 0.46
   })
 }
 
@@ -101,7 +101,8 @@ function createPaperMaterial(): MeshStandardMaterial {
     emissive: '#e8e4dc',
     emissiveIntensity: 0.04,
     roughness: 0.92,
-    metalness: 0
+    metalness: 0,
+    envMapIntensity: 0.34
   })
 }
 

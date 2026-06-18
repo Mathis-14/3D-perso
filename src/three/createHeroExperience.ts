@@ -5,6 +5,8 @@ import { createRenderer } from './core/Renderer'
 import { createResizeHandler } from './core/Resize'
 import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
+import { detectSceneTier } from './scenes/environment/detectSceneTier'
+import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvironment'
 import { mountArcQA } from './scenes/lightning/arcQA'
 
 export function createHeroExperience(canvas: HTMLCanvasElement) {
@@ -15,8 +17,13 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
   let pointer: ReturnType<typeof createPointerState> | undefined
   let stopResize: (() => void) | undefined
   let loop: ReturnType<typeof startLoop> | undefined
+  let disposed = false
+
+  let hdrLoadGeneration = 0
 
   const dispose = () => {
+    disposed = true
+    hdrLoadGeneration += 1
     loop?.stop()
     stopResize?.()
     pointer?.dispose()
@@ -29,6 +36,16 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
     renderer = createRenderer(canvas)
     camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
     stage = createStage(renderer)
+    if (detectSceneTier() === 'full') {
+      const generation = hdrLoadGeneration
+      void loadHdrStageEnvironmentMap(renderer).then((environment) => {
+        if (!disposed && generation === hdrLoadGeneration) {
+          stage?.setStageEnvironment(environment)
+        } else {
+          environment.dispose()
+        }
+      })
+    }
     composer = createComposer(renderer, stage.scene, camera)
     pointer = createPointerState(canvas)
     stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)

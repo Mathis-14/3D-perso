@@ -60,7 +60,8 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
-    emissiveIntensity: 0
+    emissiveIntensity: 0,
+    envMapIntensity: 1.05
   })
 
   const base = new MeshPhysicalMaterial({
@@ -86,8 +87,12 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
-    emissiveIntensity: 0
+    emissiveIntensity: 0,
+    envMapIntensity: 1.12
   })
+
+  steel.envMapIntensity = 0.9
+  finial.envMapIntensity = 0.8
 
   const cageSteel = new MeshPhysicalMaterial({
     color: new Color('#363430'),
@@ -97,7 +102,8 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
-    emissiveIntensity: 0
+    emissiveIntensity: 0,
+    envMapIntensity: 0.85
   })
 
   const ringSteel = cageSteel.clone()
