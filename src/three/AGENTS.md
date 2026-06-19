@@ -195,6 +195,30 @@ Lite smoke shell peak **0.58**; plane opacity ×**1.08** on lite tier.
 
 Ship gate: `docs/moodboard/baselines/mobile-lite-v1/REPORT.md`.
 
+## Coil realism program (coil-realism-v1)
+
+Why: flat hex albedo + orange railing clone blocked step-01–03 material read; torus lum PARTIAL ~70/255 (bar 80–92).
+
+**Color source:** `public/new_gen/generated-image-1.jpg` (idle brass/copper/wood) + `generated-image-3.jpg` (railing). Map albedos tuned to PR23 `WORKSHOP_WOOD` / torus `#917a58` / copper `#c88848`.
+
+Master plan: `docs/moodboard/research/coil-realism-v1/MASTER-PLAN.md`. **Design lock:** `DESIGN-LOCK.md` — no anchor drift.
+
+Loader: `createCoilSurfaceMaps.ts` — albedo + roughness + normal + AO; pedestal wood/iron; railing decoupled from copper.
+
+| Set | Path | Size | UV repeat (full) |
+|-----|------|------|------------------|
+| Torus brass | `torus-brass-{albedo,roughness,normal,ao}.png` | **1024²** | **(12, 6)** |
+| Copper bands | `copper-band-*` | **1024²** | **(6, 1)** |
+| Steel / railing | `steel-cage-*` | **512²** | **(3, 4)** |
+| Pedestal wood | `pedestal-wood-{albedo,normal,roughness}.png` | **512²** | **(4, 1)** |
+| Pedestal iron | `pedestal-iron-*` | **512²** | **(6, 1)** |
+
+Torus: `clearcoat 0.12`, `anisotropy 0.15`, `envMapIntensity 1.16`. Copper: `anisotropy 0.32`. Railing uses `cageSteel` clone + steel maps (not copper).
+
+Regenerate: `node scripts/generate-coil-surface-maps.mjs`. Lite tier skips all maps.
+
+Ship gate: `docs/moodboard/baselines/coil-realism-v1/REPORT.md` — torusLum **80–92**, bandPeaks **≥4**, copperColumn **≥0.22**, railingOrange **≤0.08**.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.
