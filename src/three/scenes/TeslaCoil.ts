@@ -61,6 +61,9 @@ import {
 } from './coil/teslaCoilConstants'
 import {
   applyCoilSurfaceMaps as bindCoilSurfaceMaps,
+  applyPedestalSurfaceMaps,
+  applyRailingSurfaceMaps,
+  applySidePipeMaterials,
   type CoilSurfaceMapSet
 } from './coil/createCoilSurfaceMaps'
 import {
@@ -109,11 +112,7 @@ export function createTeslaCoil(): TeslaCoil {
 
   const mats = createTeslaCoilMaterials()
   let coilMaps: CoilSurfaceMapSet | null = null
-
-  const applyCoilSurfaceMaps: TeslaCoil['applyCoilSurfaceMaps'] = (maps) => {
-    coilMaps = maps
-    bindCoilSurfaceMaps(mats, maps)
-  }
+  let applyCoilSurfaceMaps: TeslaCoil['applyCoilSurfaceMaps'] = () => undefined
 
   const {
     platform: platformMat,
@@ -166,7 +165,7 @@ export function createTeslaCoil(): TeslaCoil {
   group.add(torusAssembly)
 
   const coreMatInsulation = coreMat.clone()
-  coreMatInsulation.color.set('#0a0806')
+  coreMatInsulation.color.set('#060504')
   const columnCore = createCoilColumnCore(coreMatInsulation)
   const coreGroup = columnCore.group
   group.add(coreGroup)
@@ -175,16 +174,25 @@ export function createTeslaCoil(): TeslaCoil {
   group.add(pedestal.platformGroup)
   group.add(pedestal.barrelGroup)
 
-  const sidePipe = createCoilSidePipe(fxTier !== 'full')
+  const sidePipe = createCoilSidePipe(fxTier !== 'full', copperMat)
   pedestal.platformGroup.add(sidePipe.group)
 
   const bandRings = createSecondaryBandRings(copperMat, fxTier !== 'full')
   const { bandStackGroup } = bandRings
   group.add(bandStackGroup)
 
-  const railing = createWorkshopRailing(fxTier !== 'full', copperMat)
+  const railing = createWorkshopRailing(fxTier !== 'full', mats.cageSteel)
   const { railingGroup, railingMat } = railing
   group.add(railingGroup)
+
+  applyCoilSurfaceMaps = (maps) => {
+    coilMaps = maps
+    bindCoilSurfaceMaps(mats, maps)
+    applyRailingSurfaceMaps(railingMat, maps)
+    applyPedestalSurfaceMaps(pedestal, maps)
+    applySidePipeMaterials(sidePipe.pipeMat, sidePipe.valveMat, maps)
+  }
+  if (coilMaps) applyCoilSurfaceMaps(coilMaps)
 
   const vfxOff = disabledVfx()
 
