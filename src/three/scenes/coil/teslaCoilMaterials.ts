@@ -61,7 +61,9 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
     opacity: 1,
     emissive: new Color('#000000'),
     emissiveIntensity: 0,
-    envMapIntensity: 1.12
+    envMapIntensity: 1.12,
+    anisotropy: 0.32,
+    anisotropyRotation: Math.PI / 2
   })
 
   const base = new MeshPhysicalMaterial({
@@ -81,9 +83,9 @@ export function createTeslaCoilMaterials(): TeslaCoilMaterials {
     color: new Color('#917a58'),
     metalness: 1.0,
     roughness: 0.38,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.35,
-    anisotropy: 0.75,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.18,
+    anisotropy: 0.15,
     transparent: true,
     opacity: 1,
     emissive: new Color('#000000'),
