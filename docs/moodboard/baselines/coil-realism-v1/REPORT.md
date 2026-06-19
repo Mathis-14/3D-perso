@@ -7,6 +7,8 @@
 
 ## Verdict: **SHIP (incremental)**
 
+**Full comparison:** [COMPARISON.md](./COMPARISON.md) — new_gen vs WebGL vs master-plan gates.
+
 | Gate | Target | Result | Status |
 |------|--------|--------|--------|
 | coilTorus (torusLum) | 0.314–0.361 | **0.3946** (~101/255) | **PARTIAL** (slightly high vs cap 92) |
