@@ -56,4 +56,7 @@ docs/moodboard/baselines/smoke-shell-v1/*.png
 !docs/moodboard/baselines/mobile-lite-v1/**
 docs/moodboard/baselines/mobile-lite-v1/*.png
 docs/moodboard/baselines/main-audit-v1/worktrees/**
+!docs/moodboard/research/coil-realism-v1/
+!docs/moodboard/research/coil-realism-v1/**
+docs/moodboard/research/coil-realism-v1/captures/*.png
 # End of Selection
