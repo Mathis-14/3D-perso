@@ -1,9 +1,9 @@
 # REPORT — Coil Realism Research & Master Plan v1
 
-**Verdict:** SHIP (docs program — awaiting owner sign-off for implementation)  
-**Branch:** `docs/coil-realism-v1`  
-**Commits:** 4 (phases 1–4)  
-**Scope:** docs/research only — no `src/` changes
+**Verdict:** SHIP — docs merged (#47); implementation merged (#48)  
+**Docs branch:** `docs/coil-realism-v1`  
+**Implementation:** `fix/coil-realism-v1` → PR #48  
+**Visual reference:** `public/new_gen/` (see baseline `COMPARISON.md`)
 
 ## Pipeline execution summary
 
@@ -43,17 +43,23 @@ See [MASTER-PLAN.md](./MASTER-PLAN.md) for full scope.
 
 ## Owner sign-off checklist
 
-- [ ] **Approve ranked PR list** (1–7)
-- [ ] **Approve texture budget** (~920KB PNG v1 per TEXTURE-BUDGET.md)
-- [ ] **Approve design-lock** (DESIGN-LOCK.md)
+- [x] **Approve ranked PR list** (1–7; 1–6 landed, 7 optional)
+- [x] **Approve texture budget** (~920KB PNG v1 per TEXTURE-BUDGET.md)
+- [x] **Approve design-lock** (DESIGN-LOCK.md)
 - [ ] **Authorize KTX2 PR7** separately (needs dep approval)
-- [ ] **Comment on PR** to start `fix/coil-albedo-v1` implementation
+- [x] **Implementation PR #48** merged after COMPARISON.md review
 
-**Status:** AWAITING OWNER
+**Status:** IMPLEMENTED (incremental)
 
-## Next step (post sign-off)
+## Implementation evidence
 
-Branch `fix/coil-albedo-v1` from `main` → v5 ARMY + 4 verify subagents → implementation PR #1.
+- Baseline: `docs/moodboard/baselines/coil-realism-v1/`
+- Comparison: `COMPARISON.md` (new_gen vs WebGL vs plan gates)
+- Probe: `probe-coil.json`
+
+## Next step
+
+Torus warmth/exposure tune; step-03 arc bounce (lightning track); optional KTX2.
 
 ## Risks disclosed
 

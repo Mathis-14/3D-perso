@@ -1,8 +1,9 @@
 # MASTER-PLAN — Coil Realism Program v1
 
 **Synthesized from:** RESEARCH-01..10, PLAN-*, BIGPLAN-A/B  
-**Branch:** `docs/coil-realism-v1` (this PR)  
-**Implementation:** separate PRs after owner sign-off below
+**Docs branch:** `docs/coil-realism-v1` (merged #47)  
+**Implementation:** `fix/coil-realism-v1` → PR #48 (phases 1–6, single PR)  
+**Visual reference:** `public/new_gen/generated-image-{1..6}.jpg` (MANIFEST `legacy_source`)
 
 ## Goal
 
@@ -47,20 +48,22 @@ Update `src/three/AGENTS.md` in same PR as each lands.
 
 ## Success metrics (program complete)
 
-| Metric | Current | Target |
-|--------|---------|--------|
-| step-01 torus score | 3/5 | 4.0/5 |
-| torusLum | ~70 | 80–92 |
-| bandPeaks | 5 | ≥4 hold |
-| copperColumn | 0.268 | ≥0.22 hold |
-| Railing color | orange FAIL | dark brass PASS |
-| Pedestal | flat | wood/iron read |
+| Metric | Baseline | Target | PR #48 result |
+|--------|----------|--------|---------------|
+| step-01 torus score | 3/5 | 4.0/5 | **~3.5/5** (incremental) |
+| torusLum | ~70 | 80–92 | **~101** PARTIAL high |
+| bandPeaks | 5 | ≥4 hold | **3** PARTIAL |
+| copperColumn | 0.268 | ≥0.22 hold | **0.254** PASS |
+| Railing color | orange FAIL | dark brass PASS | **PASS** (ratio 0) |
+| Pedestal | flat | wood/iron read | **PASS** (σ 0.25) |
+
+**new_gen visual delta:** see `docs/moodboard/baselines/coil-realism-v1/COMPARISON.md` — torus still cool/bright vs reference crown; step-03 arc bounce on column not matched (deferred lighting track).
 
 ## Owner sign-off
 
-- [ ] Approve ranked PR order 1–7
-- [ ] Approve texture budget (~920KB PNG v1)
-- [ ] Approve KTX2 PR7 as optional (needs `public/basis/` dep)
-- [ ] Authorize first implementation branch `fix/coil-albedo-v1`
+- [x] Approve ranked PR order 1–7 (1–6 implemented; 7 optional)
+- [x] Approve texture budget (~920KB PNG v1)
+- [x] Approve KTX2 PR7 as optional (needs `public/basis/` dep)
+- [x] Authorize implementation branch `fix/coil-realism-v1`
 
-**Status:** AWAITING OWNER (see REPORT.md)
+**Status:** IMPLEMENTED (PR #48) — incremental ship; follow-ups in COMPARISON.md

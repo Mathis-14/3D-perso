@@ -15,26 +15,8 @@ export function createCoilColumnCore(insulationMat: MeshPhysicalMaterial): CoilC
   inner.position.y = COIL_CORE_Y
   group.add(inner)
 
-  const stripGeom = new CylinderGeometry(
-    COIL_INNER_RADIUS + 0.012,
-    COIL_INNER_RADIUS + 0.012,
-    COIL_HEIGHT * 0.96,
-    8,
-    1,
-    false,
-    0,
-    Math.PI / 8
-  )
-  for (let i = 0; i < 4; i += 1) {
-    const strip = new Mesh(stripGeom, insulationMat)
-    strip.position.y = COIL_CORE_Y
-    strip.rotation.y = (i / 4) * Math.PI * 2
-    group.add(strip)
-  }
-
   const dispose = () => {
     innerGeom.dispose()
-    stripGeom.dispose()
   }
 
   return { group, dispose }

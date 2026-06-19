@@ -29,24 +29,31 @@ export interface WorkshopRailing {
   dispose: () => void
 }
 
-export function createWorkshopRailing(lite: boolean, copperMat?: MeshPhysicalMaterial): WorkshopRailing {
+/** Dark brass/iron railing — decoupled from copper (coil-realism-v1). */
+export function createWorkshopRailing(
+  lite: boolean,
+  steelMat?: MeshPhysicalMaterial
+): WorkshopRailing {
   const railingGroup = new Group()
   const postCount = lite ? POST_COUNT_LITE : POST_COUNT
 
   const railingMat =
-    copperMat?.clone() ??
+    steelMat?.clone() ??
     new MeshPhysicalMaterial({
-      color: new Color('#b87333'),
+      color: new Color('#4a3c30'),
       metalness: 1.0,
-      roughness: 0.32,
-      clearcoat: 0.2,
-      clearcoatRoughness: 0.25,
+      roughness: 0.55,
+      clearcoat: 0.06,
+      clearcoatRoughness: 0.35,
       transparent: true,
-      opacity: 1
+      opacity: 1,
+      envMapIntensity: 0.85
     })
-  if (copperMat) {
-    railingMat.color.set('#b87333')
-    railingMat.roughness = 0.32
+  if (steelMat) {
+    railingMat.color.set('#4a3c30')
+    railingMat.roughness = 0.55
+    railingMat.metalness = 1.0
+    railingMat.envMapIntensity = 0.85
   }
 
   const postGeom = new CylinderGeometry(POST_R, POST_R, POST_H, 6)
@@ -91,7 +98,7 @@ export function createWorkshopRailing(lite: boolean, copperMat?: MeshPhysicalMat
     postGeom.dispose()
     railGeom.dispose()
     finialGeom.dispose()
-    if (!copperMat) railingMat.dispose()
+    if (!steelMat) railingMat.dispose()
   }
 
   return { railingGroup, railingMat, dispose }

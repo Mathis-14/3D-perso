@@ -10,30 +10,53 @@ import { BARREL_Y, PLATFORM_UPPER_Y } from './teslaCoilConstants'
 
 export interface CoilSidePipe {
   group: Group
+  pipeMat: MeshPhysicalMaterial
+  valveMat: MeshPhysicalMaterial
   dispose: () => void
 }
 
 /** Industrial pipe + valve silhouette on base (ref step-01 left fitting). */
-export function createCoilSidePipe(lite: boolean): CoilSidePipe {
+export function createCoilSidePipe(lite: boolean, copperMat?: MeshPhysicalMaterial): CoilSidePipe {
   const group = new Group()
-  if (lite) {
-    return { group, dispose: () => undefined }
+
+  const pipeMat =
+    copperMat?.clone() ??
+    new MeshPhysicalMaterial({
+      color: new Color('#c88848'),
+      metalness: 1.0,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 1,
+      envMapIntensity: 1.05
+    })
+  const valveMat =
+    copperMat?.clone() ??
+    new MeshPhysicalMaterial({
+      color: new Color('#d09858'),
+      metalness: 1.0,
+      roughness: 0.16,
+      transparent: true,
+      opacity: 1,
+      envMapIntensity: 1.08
+    })
+  if (copperMat) {
+    valveMat.roughness = 0.16
+    valveMat.envMapIntensity = 1.08
   }
 
-  const pipeMat = new MeshPhysicalMaterial({
-    color: new Color('#2a2824'),
-    metalness: 0.92,
-    roughness: 0.48,
-    transparent: true,
-    opacity: 1
-  })
-  const valveMat = new MeshPhysicalMaterial({
-    color: new Color('#3a3630'),
-    metalness: 0.88,
-    roughness: 0.42,
-    transparent: true,
-    opacity: 1
-  })
+  if (lite) {
+    return {
+      group,
+      pipeMat,
+      valveMat,
+      dispose: () => {
+        if (!copperMat) {
+          pipeMat.dispose()
+          valveMat.dispose()
+        }
+      }
+    }
+  }
 
   const runGeom = new CylinderGeometry(0.045, 0.045, 0.55, 12)
   const run = new Mesh(runGeom, pipeMat)
@@ -61,9 +84,11 @@ export function createCoilSidePipe(lite: boolean): CoilSidePipe {
     elbowGeom.dispose()
     valveGeom.dispose()
     flangeGeom.dispose()
-    pipeMat.dispose()
-    valveMat.dispose()
+    if (!copperMat) {
+      pipeMat.dispose()
+      valveMat.dispose()
+    }
   }
 
-  return { group, dispose }
+  return { group, pipeMat, valveMat, dispose }
 }
