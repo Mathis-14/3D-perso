@@ -1,6 +1,10 @@
 import { Group } from 'three'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
+import {
+  applyWorkshopSurfaceMaps,
+  type WorkshopSurfaceMapSet
+} from './createWorkshopSurfaceMaps'
 import { createWorkshopFloor } from './WorkshopFloor'
 import { createWorkshopLighting } from './WorkshopLighting'
 import { createWorkshopProps } from './WorkshopProps'
@@ -9,6 +13,7 @@ import { createWorkshopShell } from './WorkshopShell'
 export interface WorkshopEnvironment {
   group: Group
   tier: SceneTier
+  applyWorkshopSurfaceMaps: (maps: WorkshopSurfaceMapSet) => void
   tick: (time: number, scroll: ScrollState, reducedMotion: boolean) => void
   dispose: () => void
 }
@@ -25,17 +30,37 @@ export function createWorkshopEnvironment(tier: SceneTier): WorkshopEnvironment 
   group.add(props.group)
   group.add(lighting.group)
 
+  let workshopMaps: WorkshopSurfaceMapSet | null = null
+
+  const applyWorkshopSurfaceMapsImpl: WorkshopEnvironment['applyWorkshopSurfaceMaps'] = (maps) => {
+    workshopMaps?.dispose()
+    workshopMaps = maps
+    applyWorkshopSurfaceMaps(maps, {
+      woodMaterials: shell.woodMaterials,
+      crateMaterials: props.crateMaterials
+    })
+  }
+
   const tick: WorkshopEnvironment['tick'] = (time, scroll, reducedMotion) => {
     shell.tickWindowIntensity(time, scroll, reducedMotion)
     lighting.tick(time, scroll, reducedMotion)
+    floor.tick(scroll)
+    props.tick(scroll)
   }
 
   const dispose = () => {
+    workshopMaps?.dispose()
     shell.dispose()
     floor.dispose()
     props.dispose()
     lighting.dispose()
   }
 
-  return { group, tier, tick, dispose }
+  return {
+    group,
+    tier,
+    applyWorkshopSurfaceMaps: applyWorkshopSurfaceMapsImpl,
+    tick,
+    dispose
+  }
 }

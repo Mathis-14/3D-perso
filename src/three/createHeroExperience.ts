@@ -8,12 +8,14 @@ import { createStage } from './scenes/Stage'
 import { detectSceneTier } from './scenes/environment/detectSceneTier'
 import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvironment'
 import { loadCoilSurfaceMaps } from './scenes/coil/createCoilSurfaceMaps'
+import { loadWorkshopSurfaceMaps } from './scenes/environment/createWorkshopSurfaceMaps'
 import { mountArcQA } from './scenes/lightning/arcQA'
 
 declare global {
   interface Window {
     __heroCoilMapsReady?: boolean
     __heroStageEnvReady?: boolean
+    __heroWorkshopMapsReady?: boolean
   }
 }
 
@@ -65,6 +67,19 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
           }
         }
       })
+
+      void loadWorkshopSurfaceMaps(renderer, 'full').then((maps) => {
+        if (!disposed && maps) {
+          stage?.applyWorkshopSurfaceMaps(maps)
+        }
+        if (!disposed && typeof window !== 'undefined') {
+          window.__heroWorkshopMapsReady = true
+        }
+      })
+    } else if (typeof window !== 'undefined') {
+      window.__heroStageEnvReady = true
+      window.__heroCoilMapsReady = true
+      window.__heroWorkshopMapsReady = true
     }
     composer = createComposer(renderer, stage.scene, camera)
     pointer = createPointerState(canvas)
