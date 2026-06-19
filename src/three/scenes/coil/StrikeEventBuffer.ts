@@ -11,6 +11,7 @@ import {
 import type { StrikeEventSink } from '../lightning/boltTargeting'
 import { STRIKE_CORE, STRIKE_EMBER, STRIKE_GLOW } from '../../palette'
 import { FLOOR_SURFACE_Y } from '../environment/stageConstants'
+import { LITE_STRIKE_OPACITY_BOOST } from '../../core/liteTierConstants'
 import { RAILING_RADIUS } from './teslaCoilConstants'
 
 export interface StrikeEventBuffer extends StrikeEventSink {
@@ -56,6 +57,7 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
   const lite = opts.lite ?? false
   const capacity = lite ? 8 : 16
   const floorY = FLOOR_SURFACE_Y
+  const strikeOpacityBoost = lite ? LITE_STRIKE_OPACITY_BOOST : 1
 
   const geometry = new CircleGeometry(1, 20)
   geometry.rotateX(-Math.PI / 2)
@@ -172,7 +174,8 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
         .lerp(STRIKE_EMBER, (1 - t) * 0.1)
         .multiplyScalar(6.2)
       material.color.copy(tmpColor)
-      material.opacity = envelope * visibility * motionScale * (0.98 + slot.strength * 0.62)
+      material.opacity =
+        envelope * visibility * motionScale * (0.98 + slot.strength * 0.62) * strikeOpacityBoost
       mesh.visible = material.opacity > 0.004
       if (mesh.visible) anyVisible = true
     }

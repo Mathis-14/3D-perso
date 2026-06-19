@@ -179,6 +179,22 @@ Why: additive plane layers alone stayed arc-submerged at step-05 peak (`vfx-bloo
 - Plane layers switched to **NormalBlending** (was additive front).
 - Ship gate: `docs/moodboard/baselines/smoke-shell-v1/REPORT.md` — `smokeColumnRead ≥ 0.012`.
 
+## Mobile lite tier (mobile-lite-v1)
+
+Why: lite viewport (`<800px`) shared desktop bloom/chroma — VFX submerged on mobile peak (agent-30).
+
+Constants: `src/three/core/liteTierConstants.ts` — applied in `Loop.ts` when `viewport.width < FX_TIER_WIDTH_PX`.
+
+| Constant | Value | Effect |
+|----------|-------|--------|
+| `LITE_BLOOM_OVERLOAD_SCALE` | **0.78** | Lower overload bloom ramp |
+| `LITE_CHROMA_SCALE` | **0.62** | Less chromatic aberration |
+| `LITE_STRIKE_OPACITY_BOOST` | **1.12** | Strike pool legibility |
+
+Lite smoke shell peak **0.58**; plane opacity ×**1.08** on lite tier.
+
+Ship gate: `docs/moodboard/baselines/mobile-lite-v1/REPORT.md`.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.

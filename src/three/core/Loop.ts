@@ -11,6 +11,11 @@ import type { PointerState } from '../interactions'
 import type { Stage } from '../scenes/Stage'
 import { BLOOM_BASE_INTENSITY, BLOOM_OVERLOAD_RAMP } from './bloomConstants'
 import {
+  isLiteViewport,
+  LITE_BLOOM_OVERLOAD_SCALE,
+  LITE_CHROMA_SCALE
+} from './liteTierConstants'
+import {
   BRIGHT_RAMP_END,
   BRIGHT_RAMP_START,
   OVERLOAD_HOLD_END,
@@ -217,7 +222,9 @@ export function startLoop(
       applyCameraShake(camera, stage.shakeAmount(), time, reducedMotion, shakeMult)
 
       const ob = reducedMotion ? scroll.overload * 0.38 : scroll.overload
-      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * BLOOM_OVERLOAD_RAMP
+      const liteViewport = isLiteViewport(viewport.width)
+      const bloomRamp = BLOOM_OVERLOAD_RAMP * (liteViewport ? LITE_BLOOM_OVERLOAD_SCALE : 1)
+      composer.bloom.intensity = BLOOM_BASE_INTENSITY + ob * bloomRamp
 
       // Chroma: breach ramp + split flash/overload pulses (flash stronger, overload subtler)
       const explosionVisual = scroll.explosion * (1 - scroll.bright)
@@ -231,7 +238,8 @@ export function startLoop(
         !reducedMotion && scroll.overload > 0.05 && scroll.overload < 0.98
           ? Math.sin(scroll.overload * Math.PI) * 0.006
           : 0
-      const offset = baseOffset + flashPulse * 0.022 + overloadPulse * 0.010
+      const chromaScale = liteViewport ? LITE_CHROMA_SCALE : 1
+      const offset = (baseOffset + flashPulse * 0.022 + overloadPulse * 0.010) * chromaScale
       composer.chroma.offset.set(offset, offset)
     }
 

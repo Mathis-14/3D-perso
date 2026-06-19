@@ -234,15 +234,17 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
     group.visible = true
     const swell = smoothstep01(age, SMOKE_RAMP_START, SMOKE_PEAK_END)
 
-    const shellPeak = opts.lite ? 0.52 : 0.68
+    const shellPeak = opts.lite ? 0.58 : 0.68
     shellMat.uniforms.uOpacity!.value = envelope * shellPeak
+
+    const liteOpacity = opts.lite ? 1.08 : 1
 
     for (let i = 0; i < layers.length; i += 1) {
       const layer = layers[i]!
       const layerT = i / (layers.length - 1)
       const layerDelay = layerT * 0.2
       const localRamp = smoothstep01(age - layerDelay, SMOKE_RAMP_START, SMOKE_PEAK_START)
-      const opacity = envelope * localRamp * layer.peakOpacity
+      const opacity = envelope * localRamp * layer.peakOpacity * liteOpacity
       layer.material.uniforms.uOpacity!.value = opacity
 
       const yLift = swell * MathUtils.lerp(0.14, 0.62, layerT)
