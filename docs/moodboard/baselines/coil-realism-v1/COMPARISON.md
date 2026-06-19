@@ -73,8 +73,8 @@ Fixed ROIs (torus crown, column, pedestal, railing). `warmRatio` = pixels with R
 
 ## Follow-ups (post-merge)
 
-1. **Torus warmth + exposure** — lower `envMapIntensity` / tint env toward brass; target crown lum 0.31–0.36 vs new_gen shadowed read
-2. **Copper warmRatio** — albedo OK; verify map bind + reduce cool IBL on column
+1. **Torus warmth + exposure** — probe ROI ~0.26 on current HDR capture path (was 0.39 in PR #48 session); capture now waits `__heroStageEnvReady` + `__heroCoilMapsReady`. Visual tune: torus `#fff8f0`, copper `#ffb868`.
+2. **Copper warmRatio** — warm multiply on mapped copper/pipe (`#ffb868`, env 1.14)
 3. **Step-03 arc bounce** — separate track (lightning pool → column/rail), not coil-map PR per DESIGN-LOCK
 4. **bandPeaks ≥ 4** — copper band geometry (P1 #6), not maps alone
 

@@ -198,6 +198,7 @@ export function applyCoilSurfaceMaps(materials: TeslaCoilMaterials, maps: CoilSu
   materials.torus.clearcoatRoughness = 0.18
   materials.torus.anisotropy = 0.15
   materials.torus.anisotropyRotation = 0
+  materials.torus.color.set('#fff8f0')
   materials.torus.envMapIntensity = 1.16
 
   bindMetalPbr(materials.copper, maps.copperAlbedo, maps.copperRoughness, maps.copperNormal, maps.copperAo, {
@@ -205,8 +206,10 @@ export function applyCoilSurfaceMaps(materials: TeslaCoilMaterials, maps: CoilSu
     aoIntensity: 0.92,
     repeat: new Vector2(6, 1)
   })
+  materials.copper.color.set('#ffb868')
   materials.copper.anisotropy = 0.32
   materials.copper.anisotropyRotation = Math.PI / 2
+  materials.copper.envMapIntensity = 1.14
 
   for (const mat of [
     materials.steel,
@@ -280,6 +283,9 @@ export function applySidePipeMaterials(
     aoIntensity: 0.88,
     repeat: new Vector2(2, 2)
   })
+  pipeMat.color.set('#ffb868')
+  pipeMat.envMapIntensity = 1.14
   valveMat.roughness = 0.16
-  valveMat.envMapIntensity = 1.08
+  valveMat.color.set('#ffb868')
+  valveMat.envMapIntensity = 1.14
 }
