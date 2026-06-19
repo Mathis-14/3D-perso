@@ -219,6 +219,10 @@ Regenerate: `node scripts/generate-coil-surface-maps.mjs`. Lite tier skips all m
 
 Ship gate: `docs/moodboard/baselines/coil-realism-v1/REPORT.md` — torusLum **80–92**, bandPeaks **≥4**, copperColumn **≥0.22**, railingOrange **≤0.08**.
 
+Capture must wait `window.__heroStageEnvReady` + `window.__heroCoilMapsReady` before screenshot (`capture.mjs`).
+
+**Post-merge track (`fix/coil-warmth-v1`):** copper warm multiply `#ffb868`; subtle torus `#fff8f0`; step-03 arc bounce remains separate.
+
 ## Camera (PR15 reverted — signal-based path)
 
 Why: PR15 click keyframes caused aggressive zoom; reverted to signal Z lerp.

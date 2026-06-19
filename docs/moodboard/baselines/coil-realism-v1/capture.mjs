@@ -24,6 +24,12 @@ async function boot(page, domHidden) {
   await page.goto(URL, { waitUntil: 'networkidle' })
   await page.waitForFunction(() => window.__arcQA != null, null, { timeout: 90000 })
   await page.evaluate(() => window.__arcQA?.reset())
+  await page
+    .waitForFunction(() => window.__heroStageEnvReady === true, null, { timeout: 90000 })
+    .catch(() => {})
+  await page
+    .waitForFunction(() => window.__heroCoilMapsReady === true, null, { timeout: 90000 })
+    .catch(() => {})
   if (domHidden) await page.addStyleTag({ content: DOM_HIDE_CSS })
   await page.waitForTimeout(6500)
 }

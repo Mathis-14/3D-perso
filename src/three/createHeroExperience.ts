@@ -10,6 +10,13 @@ import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvi
 import { loadCoilSurfaceMaps } from './scenes/coil/createCoilSurfaceMaps'
 import { mountArcQA } from './scenes/lightning/arcQA'
 
+declare global {
+  interface Window {
+    __heroCoilMapsReady?: boolean
+    __heroStageEnvReady?: boolean
+  }
+}
+
 export function createHeroExperience(canvas: HTMLCanvasElement) {
   let renderer: ReturnType<typeof createRenderer> | undefined
   let camera: ReturnType<typeof createCamera> | undefined
@@ -42,13 +49,21 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
       void loadHdrStageEnvironmentMap(renderer).then((environment) => {
         if (!disposed && generation === hdrLoadGeneration) {
           stage?.setStageEnvironment(environment)
+          if (typeof window !== 'undefined') {
+            window.__heroStageEnvReady = true
+          }
         } else {
           environment.dispose()
         }
       })
 
       void loadCoilSurfaceMaps(renderer, 'full').then((maps) => {
-        if (!disposed && maps) stage?.applyCoilSurfaceMaps(maps)
+        if (!disposed && maps) {
+          stage?.applyCoilSurfaceMaps(maps)
+          if (typeof window !== 'undefined') {
+            window.__heroCoilMapsReady = true
+          }
+        }
       })
     }
     composer = createComposer(renderer, stage.scene, camera)
