@@ -1,6 +1,8 @@
 import {
   AdditiveBlending,
+  BackSide,
   Color,
+  CylinderGeometry,
   DoubleSide,
   Group,
   MathUtils,
@@ -55,6 +57,38 @@ const SMOKE_VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `
+
+const SMOKE_SHELL_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  varying vec2 vUv;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+
+  void main() {
+    float v = abs(vUv.y - 0.5) * 2.0;
+    float vertical = 1.0 - smoothstep(0.68, 1.0, v);
+    float rim = 1.0 - smoothstep(0.0, 0.22, abs(vUv.x - 0.5) * 2.0);
+    float alpha = vertical * mix(0.55, 1.0, rim) * uOpacity;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`
+
+function createShellMaterial(color: Color) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: BackSide,
+    blending: NormalBlending,
+    uniforms: {
+      uColor: { value: color },
+      uOpacity: { value: 0 }
+    },
+    vertexShader: SMOKE_VERTEX,
+    fragmentShader: SMOKE_SHELL_FRAGMENT
+  })
+}
 
 const SMOKE_FRAGMENT = /* glsl */ `
   precision highp float;
@@ -120,7 +154,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       layerColor,
       MathUtils.lerp(0.72, 0.94, t),
       aspect,
-      !isBack
+      false
     )
     const mesh = new Mesh(geometry, material)
     mesh.renderOrder = 3
@@ -144,6 +178,15 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
     })
   }
 
+  const shellHeight = opts.lite ? 1.85 : 2.15
+  const shellRadius = opts.lite ? 0.58 : 0.68
+  const shellGeom = new CylinderGeometry(shellRadius, shellRadius * 1.04, shellHeight, 32, 1, true)
+  const shellColor = smokeDeep.clone().lerp(smokeTint, 0.42)
+  const shellMat = createShellMaterial(shellColor)
+  const shellMesh = new Mesh(shellGeom, shellMat)
+  shellMesh.renderOrder = 4
+  group.add(shellMesh)
+
   let active = false
   const origin = new Vector3()
 
@@ -158,12 +201,14 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
       layer.mesh.rotation.y = layer.baseRotY
       layer.mesh.scale.setScalar(layer.baseScale)
     }
+    shellMat.uniforms.uOpacity!.value = 0
   }
 
   const reset: OverloadSmoke['reset'] = () => {
     active = false
     group.visible = false
     for (const layer of layers) layer.material.uniforms.uOpacity!.value = 0
+    shellMat.uniforms.uOpacity!.value = 0
   }
 
   const tick: OverloadSmoke['tick'] = (age, bright, sceneDissolved) => {
@@ -176,6 +221,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
     if (age < SMOKE_RAMP_START) {
       group.visible = true
       for (const layer of layers) layer.material.uniforms.uOpacity!.value = 0
+      shellMat.uniforms.uOpacity!.value = 0
       return
     }
 
@@ -187,6 +233,9 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
 
     group.visible = true
     const swell = smoothstep01(age, SMOKE_RAMP_START, SMOKE_PEAK_END)
+
+    const shellPeak = opts.lite ? 0.52 : 0.68
+    shellMat.uniforms.uOpacity!.value = envelope * shellPeak
 
     for (let i = 0; i < layers.length; i += 1) {
       const layer = layers[i]!
@@ -212,6 +261,8 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
   }
 
   const dispose = () => {
+    shellGeom.dispose()
+    shellMat.dispose()
     for (const layer of layers) {
       layer.mesh.geometry.dispose()
       layer.material.dispose()
