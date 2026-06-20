@@ -49,17 +49,23 @@ const scratchEmissive = new Color()
 const PAPER_GEOMETRY = new BoxGeometry(0.35, 0.02, 0.45)
 const CRATE_HEIGHT = 0.5
 
-/** Midground depth row — pushed behind hero band (z ≥ 4.2). */
+/** props-v2 silhouette band (z ≤ 4.1) + perimeter depth (z ≥ 6.4). */
 const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -4.8, z: 4.6, scale: 1.2, rotY: 0.35 },
-  { x: 4.8, z: 4.6, scale: 1.15, rotY: -0.4 },
-  { x: -3.0, z: 5.2, scale: 1.1, rotY: 0.7 },
-  { x: 3.0, z: 5.4, scale: 1.05, rotY: -0.65 },
-  { x: -6.0, z: 6.2, scale: 0.95, rotY: 0.5 },
-  { x: 6.0, z: 6.0, scale: 0.9, rotY: -0.55 },
-  { x: -3.2, z: 7.0, scale: 1.0, rotY: 1.0 },
-  { x: 3.2, z: 7.0, scale: 0.88, rotY: -0.9 }
+  { x: -3.2, z: 3.6, scale: 1.42, rotY: 0.4 },
+  { x: 3.4, z: 3.7, scale: 1.4, rotY: -0.48 },
+  { x: -6.2, z: 3.8, scale: 1.1, rotY: 0.8 },
+  { x: 6.2, z: 3.8, scale: 0.85, rotY: -0.6 },
+  { x: -3.8, z: 3.9, scale: 1.41, rotY: 0.62 },
+  { x: 3.6, z: 3.8, scale: 1.42, rotY: -0.35 },
+  { x: -4.0, z: 4.1, scale: 1.3, rotY: 0.55 },
+  { x: 4.0, z: 4.0, scale: 1.32, rotY: -0.45 },
+  { x: -3.2, z: 7.0, scale: 1.15, rotY: 1.1 },
+  { x: 3.2, z: 7.0, scale: 0.9, rotY: -1.0 },
+  { x: -5.8, z: 6.4, scale: 0.8, rotY: 0.15 },
+  { x: 5.8, z: 6.4, scale: 1.05, rotY: -0.2 }
 ]
+
+const MID_SILHOUETTE_Z = 4.25
 
 const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
   { x: -3.4, z: 4.4, scale: 1.18, rotY: 0.25 },
@@ -111,6 +117,29 @@ const ROPE_HERO_ANCHORS: Array<{ x: number; z: number; yScale: number }> = [
 function heroTopY(proxy: (typeof FULL_PROXY_LAYOUT)[number]): number {
   const h = CRATE_HEIGHT * proxy.sy
   return FLOOR_SURFACE_Y + proxy.yOffset + h + 0.02
+}
+
+function fillInstancedCrates(
+  group: Group,
+  layout: Array<{ x: number; z: number; scale: number; rotY: number }>,
+  geometry: BufferGeometry,
+  material: MeshStandardMaterial
+): InstancedMesh | null {
+  if (layout.length === 0) return null
+  const mesh = new InstancedMesh(geometry, material, layout.length)
+  layout.forEach((crate, index) => {
+    tmpScale.set(crate.scale, crate.scale * 0.95, crate.scale)
+    tmpPosition.set(crate.x, FLOOR_SURFACE_Y + (CRATE_HEIGHT * tmpScale.y) / 2, crate.z)
+    tmpMatrix.identity()
+    tmpMatrix.makeRotationY(crate.rotY)
+    tmpMatrix.scale(tmpScale)
+    tmpMatrix.setPosition(tmpPosition)
+    mesh.setMatrixAt(index, tmpMatrix)
+  })
+  mesh.instanceMatrix.needsUpdate = true
+  mesh.renderOrder = 2
+  group.add(mesh)
+  return mesh
 }
 
 function addHeroCrate(
@@ -210,19 +239,12 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
   const depthGeometry = buildDepthCrateGeometry()
   crateGeometries.add(depthGeometry)
-  const depthCrates = new InstancedMesh(depthGeometry, depthWoodMaterial, layout.length)
 
-  layout.forEach((crate, index) => {
-    tmpScale.set(crate.scale, crate.scale * 0.95, crate.scale)
-    tmpPosition.set(crate.x, FLOOR_SURFACE_Y + (CRATE_HEIGHT * tmpScale.y) / 2, crate.z)
-    tmpMatrix.identity()
-    tmpMatrix.makeRotationY(crate.rotY)
-    tmpMatrix.scale(tmpScale)
-    tmpMatrix.setPosition(tmpPosition)
-    depthCrates.setMatrixAt(index, tmpMatrix)
-  })
-  depthCrates.instanceMatrix.needsUpdate = true
-  group.add(depthCrates)
+  if (tier === 'full') {
+    fillInstancedCrates(group, FULL_CRATE_LAYOUT, depthGeometry, heroWoodMaterial)
+  } else {
+    fillInstancedCrates(group, layout, depthGeometry, heroWoodMaterial)
+  }
 
   if (tier === 'full') {
     for (const proxy of FULL_PROXY_LAYOUT) {
@@ -366,9 +388,11 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
   const tick: WorkshopProps['tick'] = (scroll) => {
     const boost = computeWindowBoost(scroll)
-    heroWoodMaterial.emissive.copy(scratchEmissive.set('#3a2818').lerp(new Color('#8a6040'), boost * 0.45))
-    heroWoodMaterial.emissiveIntensity = 0.1 + boost * 0.2
-    heroWoodMaterial.envMapIntensity = 0.4 + boost * 0.08
+    heroWoodMaterial.emissive.copy(scratchEmissive.set('#4a3828').lerp(new Color('#9a6848'), boost * 0.5))
+    heroWoodMaterial.emissiveIntensity = 0.14 + boost * 0.22
+    heroWoodMaterial.envMapIntensity = 0.44 + boost * 0.08
+    depthWoodMaterial.emissiveIntensity = 0.08 + boost * 0.1
+    depthWoodMaterial.envMapIntensity = 0.36 + boost * 0.06
     ironMaterial.emissiveIntensity = 0.025 + boost * 0.045
   }
 

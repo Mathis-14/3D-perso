@@ -65,12 +65,12 @@ export const createWindowEmissiveMaterial = createFrostedWindowMaterial
 
 export function createCrateWoodMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#5a4838',
-    roughness: 0.91,
+    color: '#e8d4c0',
+    roughness: 0.88,
     metalness: 0.02,
     emissive: '#3a2818',
-    emissiveIntensity: 0.1,
-    envMapIntensity: 0.4
+    emissiveIntensity: 0.12,
+    envMapIntensity: 0.46
   })
 }
 
@@ -79,9 +79,9 @@ export function createDepthCrateWoodMaterial(): MeshStandardMaterial {
     color: '#4a3c30',
     roughness: 0.93,
     metalness: 0.02,
-    emissive: '#1a1410',
-    emissiveIntensity: 0.06,
-    envMapIntensity: 0.32
+    emissive: '#2a2018',
+    emissiveIntensity: 0.1,
+    envMapIntensity: 0.36
   })
 }
 

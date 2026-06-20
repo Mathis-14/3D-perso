@@ -50,6 +50,13 @@ function configureMap(
   texture.needsUpdate = true
 }
 
+function cloneMap(source: Texture, repeat: Vector2): Texture {
+  const tex = source.clone()
+  tex.repeat.copy(repeat)
+  tex.needsUpdate = true
+  return tex
+}
+
 function bindWoodMaps(
   mat: MeshStandardMaterial,
   albedo: Texture,
@@ -58,16 +65,13 @@ function bindWoodMaps(
   repeat: Vector2,
   opts: { warmTint?: boolean; normalScale?: number } = {}
 ) {
-  mat.map = albedo
-  mat.normalMap = normal
-  mat.aoMap = ao
+  mat.map = cloneMap(albedo, repeat)
+  mat.normalMap = cloneMap(normal, repeat)
+  mat.aoMap = cloneMap(ao, repeat)
   mat.color.set(opts.warmTint ? '#e8d4c0' : '#ffffff')
   const ns = opts.normalScale ?? 0.85
   mat.normalScale.set(ns, ns)
   mat.aoMapIntensity = opts.warmTint ? 0.92 : 0.72
-  albedo.repeat.copy(repeat)
-  normal.repeat.copy(repeat)
-  ao.repeat.copy(repeat)
 }
 
 function bindStoneMaps(
@@ -77,15 +81,12 @@ function bindStoneMaps(
   ao: Texture,
   repeat: Vector2
 ) {
-  mat.map = albedo
-  mat.normalMap = normal
-  mat.aoMap = ao
+  mat.map = cloneMap(albedo, repeat)
+  mat.normalMap = cloneMap(normal, repeat)
+  mat.aoMap = cloneMap(ao, repeat)
   mat.color.set('#ffffff')
   mat.normalScale.set(0.45, 0.45)
   mat.aoMapIntensity = 0.68
-  albedo.repeat.copy(repeat)
-  normal.repeat.copy(repeat)
-  ao.repeat.copy(repeat)
 }
 
 function bindFloorMaps(
@@ -99,24 +100,13 @@ function bindFloorMaps(
 ): void {
   const woodRepeat = new Vector2(2.2, 2.2)
   const stoneRepeat = new Vector2(1.6, 1.6)
-  for (const [tex, repeat] of [
-    [woodAlbedo, woodRepeat],
-    [woodNormal, woodRepeat],
-    [woodAo, woodRepeat],
-    [stoneAlbedo, stoneRepeat],
-    [stoneNormal, stoneRepeat],
-    [stoneAo, stoneRepeat]
-  ] as const) {
-    tex.repeat.copy(repeat)
-    tex.needsUpdate = true
-  }
   mat.uniforms.uHasMaps!.value = 1
-  mat.uniforms.uWoodAlbedo!.value = woodAlbedo
-  mat.uniforms.uWoodNormal!.value = woodNormal
-  mat.uniforms.uWoodAo!.value = woodAo
-  mat.uniforms.uStoneAlbedo!.value = stoneAlbedo
-  mat.uniforms.uStoneNormal!.value = stoneNormal
-  mat.uniforms.uStoneAo!.value = stoneAo
+  mat.uniforms.uWoodAlbedo!.value = cloneMap(woodAlbedo, woodRepeat)
+  mat.uniforms.uWoodNormal!.value = cloneMap(woodNormal, woodRepeat)
+  mat.uniforms.uWoodAo!.value = cloneMap(woodAo, woodRepeat)
+  mat.uniforms.uStoneAlbedo!.value = cloneMap(stoneAlbedo, stoneRepeat)
+  mat.uniforms.uStoneNormal!.value = cloneMap(stoneNormal, stoneRepeat)
+  mat.uniforms.uStoneAo!.value = cloneMap(stoneAo, stoneRepeat)
 }
 
 export function applyWorkshopSurfaceMaps(

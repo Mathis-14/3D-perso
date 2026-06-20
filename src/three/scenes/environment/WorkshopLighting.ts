@@ -112,7 +112,7 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
 
     const propRimFade = 0.48 + 0.52 * Math.max(0, 1 - scroll.signal / 0.5)
     const rimIntensities =
-      tier === 'full' ? [0.38, 0.34, 0.3, 0.28, 0.32, 0.34] : [0.28]
+      tier === 'full' ? [0.42, 0.38, 0.34, 0.32, 0.36, 0.38] : [0.28]
     propRimLights.forEach((light, index) => {
       const base = rimIntensities[index] ?? 0.28
       light.intensity = base * propRimFade * liteScale

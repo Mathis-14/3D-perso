@@ -38,12 +38,12 @@
 
 | Metric | Target | Result |
 |--------|--------|--------|
-| `propPeaks.total` | ≥ 2 | **0** (noir scan line; row Δ ~0.032) |
+| `propPeaks.total` | ≥ 2 | **0** (noir scan line; row Δ ~0.033) |
 | `crateLeft.sigma` | ≥ 0.035 | **0.0082** |
 | `crateRight.sigma` | ≥ 0.035 | **0.0104** |
-| `lower_left_row.delta` | — | **0.0322** |
-| `lower_right_row.delta` | — | **0.0361** |
-| `platform.delta` | ≥ 0.12 | **0.2124** |
+| `lower_left_row.delta` | — | **0.0330** |
+| `lower_right_row.delta` | — | **0.0350** |
+| `platform.delta` | ≥ 0.12 | **0.2105** |
 | `floorCenter.sigma` | — | **0.0719** (platform/floor variation up vs v2) |
 
 Artifacts (local, gitignored PNG): `click00-step-01-webgl.png`, `click00-step-01-full.png`, `ref-step-01-intro-idle.jpg`, `probe-bands.json`, `probe-clutter.json`, `probe-platform.json`.
