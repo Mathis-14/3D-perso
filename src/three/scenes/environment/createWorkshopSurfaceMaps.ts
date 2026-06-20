@@ -8,6 +8,7 @@ import {
   TextureLoader,
   Vector2,
   type MeshStandardMaterial,
+  type ShaderMaterial,
   type WebGLRenderer
 } from 'three'
 import type { SceneTier } from './detectSceneTier'
@@ -29,6 +30,8 @@ export interface WorkshopMapTargets {
   brickMaterials: MeshStandardMaterial[]
   beamMaterials: MeshStandardMaterial[]
   crateMaterials: MeshStandardMaterial[]
+  depthCrateMaterials?: MeshStandardMaterial[]
+  floorMaterial?: ShaderMaterial
 }
 
 function configureMap(
@@ -52,14 +55,16 @@ function bindWoodMaps(
   albedo: Texture,
   normal: Texture,
   ao: Texture,
-  repeat: Vector2
+  repeat: Vector2,
+  opts: { warmTint?: boolean; normalScale?: number } = {}
 ) {
   mat.map = albedo
   mat.normalMap = normal
   mat.aoMap = ao
-  mat.color.set('#ffffff')
-  mat.normalScale.set(0.55, 0.55)
-  mat.aoMapIntensity = 0.72
+  mat.color.set(opts.warmTint ? '#e8d4c0' : '#ffffff')
+  const ns = opts.normalScale ?? 0.85
+  mat.normalScale.set(ns, ns)
+  mat.aoMapIntensity = opts.warmTint ? 0.92 : 0.72
   albedo.repeat.copy(repeat)
   normal.repeat.copy(repeat)
   ao.repeat.copy(repeat)
@@ -83,6 +88,37 @@ function bindStoneMaps(
   ao.repeat.copy(repeat)
 }
 
+function bindFloorMaps(
+  mat: ShaderMaterial,
+  woodAlbedo: Texture,
+  woodNormal: Texture,
+  woodAo: Texture,
+  stoneAlbedo: Texture,
+  stoneNormal: Texture,
+  stoneAo: Texture
+): void {
+  const woodRepeat = new Vector2(2.2, 2.2)
+  const stoneRepeat = new Vector2(1.6, 1.6)
+  for (const [tex, repeat] of [
+    [woodAlbedo, woodRepeat],
+    [woodNormal, woodRepeat],
+    [woodAo, woodRepeat],
+    [stoneAlbedo, stoneRepeat],
+    [stoneNormal, stoneRepeat],
+    [stoneAo, stoneRepeat]
+  ] as const) {
+    tex.repeat.copy(repeat)
+    tex.needsUpdate = true
+  }
+  mat.uniforms.uHasMaps!.value = 1
+  mat.uniforms.uWoodAlbedo!.value = woodAlbedo
+  mat.uniforms.uWoodNormal!.value = woodNormal
+  mat.uniforms.uWoodAo!.value = woodAo
+  mat.uniforms.uStoneAlbedo!.value = stoneAlbedo
+  mat.uniforms.uStoneNormal!.value = stoneNormal
+  mat.uniforms.uStoneAo!.value = stoneAo
+}
+
 export function applyWorkshopSurfaceMaps(
   maps: WorkshopSurfaceMapSet,
   targets: WorkshopMapTargets
@@ -97,7 +133,28 @@ export function applyWorkshopSurfaceMaps(
     bindStoneMaps(mat, maps.stoneAlbedo, maps.stoneNormal, maps.stoneAo, brickRepeat)
   }
   for (const mat of targets.crateMaterials) {
-    bindWoodMaps(mat, maps.woodAlbedo, maps.woodNormal, maps.woodAo, crateRepeat)
+    bindWoodMaps(mat, maps.woodAlbedo, maps.woodNormal, maps.woodAo, crateRepeat, {
+      warmTint: true,
+      normalScale: 1.1
+    })
+  }
+  if (targets.depthCrateMaterials) {
+    for (const mat of targets.depthCrateMaterials) {
+      bindWoodMaps(mat, maps.woodAlbedo, maps.woodNormal, maps.woodAo, crateRepeat, {
+        normalScale: 0.72
+      })
+    }
+  }
+  if (targets.floorMaterial) {
+    bindFloorMaps(
+      targets.floorMaterial,
+      maps.woodAlbedo,
+      maps.woodNormal,
+      maps.woodAo,
+      maps.stoneAlbedo,
+      maps.stoneNormal,
+      maps.stoneAo
+    )
   }
 }
 
