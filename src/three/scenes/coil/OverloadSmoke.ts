@@ -136,7 +136,7 @@ export function createOverloadSmoke(opts: OverloadSmokeOptions = {}): OverloadSm
   const group = new Group()
   group.visible = false
 
-  const layerCount = opts.lite ? 2 : 8
+  const layerCount = opts.lite ? 2 : 6
   const backCount = backLayerCount(layerCount)
   const layers: SmokeLayer[] = []
 

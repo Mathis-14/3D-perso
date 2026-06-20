@@ -28,6 +28,12 @@ import {
   WHITE_SCREEN_FLASH_AT
 } from './detonationTiming'
 
+declare global {
+  interface Window {
+    __heroRenderInfo?: { calls: number; triangles: number; points: number; lines: number; frame: number }
+  }
+}
+
 export interface AnimationLoop {
   stop: () => void
 }
@@ -255,6 +261,16 @@ export function startLoop(
       } else {
         composer.composer.render()
         stage.renderOverlay(renderer)
+        if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+          const info = renderer.info.render
+          window.__heroRenderInfo = {
+            calls: info.calls,
+            triangles: info.triangles,
+            points: info.points,
+            lines: info.lines,
+            frame: info.frame
+          }
+        }
       }
     }
 
