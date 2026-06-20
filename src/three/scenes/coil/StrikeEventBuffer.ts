@@ -102,7 +102,7 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
     if (idx < 0) return
 
     const slot = slots[idx]!
-    slot.life = MathUtils.lerp(0.8, 1.2, MathUtils.clamp(event.strength, 0, 1))
+    slot.life = MathUtils.lerp(1.05, 1.65, MathUtils.clamp(event.strength, 0, 1))
     slot.birth = event.time - Math.random() * slot.life * 0.18
     slot.strength = event.strength
     const biased = biasStrikeToRailingPeriphery(
@@ -175,7 +175,7 @@ export function createStrikeEventBuffer(opts: { lite?: boolean } = {}): StrikeEv
         .multiplyScalar(6.2)
       material.color.copy(tmpColor)
       material.opacity =
-        envelope * visibility * motionScale * (0.98 + slot.strength * 0.62) * strikeOpacityBoost
+        envelope * visibility * motionScale * (1.08 + slot.strength * 0.72) * strikeOpacityBoost
       mesh.visible = material.opacity > 0.004
       if (mesh.visible) anyVisible = true
     }

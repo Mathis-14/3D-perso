@@ -45,9 +45,9 @@ interface OverloadSmokeOptions {
   lite?: boolean
 }
 
-const smokeTint = new Color('#6a88b8')
-const smokeCore = new Color('#a8cce8')
-const smokeDeep = new Color('#4a6080')
+const smokeTint = new Color('#8aa8c8')
+const smokeCore = new Color('#c8d8e8')
+const smokeDeep = new Color('#5a7088')
 
 const SMOKE_VERTEX = /* glsl */ `
   varying vec2 vUv;

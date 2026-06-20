@@ -164,8 +164,9 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
     const windowBoost = computeWindowBoost(scroll)
+    const explosionDip = scroll.explosion * (1 - scroll.bright)
     const base = tier === 'full' ? 0.66 : 0.38
-    const target = base + windowBoost * 0.55
+    const target = base + windowBoost * 0.55 + explosionDip * 0.42
     const intensity = reducedMotion
       ? target
       : target * (0.92 + 0.08 * Math.sin(time * 1.7))

@@ -72,4 +72,7 @@ docs/moodboard/baselines/workshop-surround-v1/*.png
 !docs/moodboard/baselines/workshop-props-v2/
 !docs/moodboard/baselines/workshop-props-v2/**
 docs/moodboard/baselines/workshop-props-v2/*.png
+!docs/moodboard/baselines/workshop-explosion-v1/
+!docs/moodboard/baselines/workshop-explosion-v1/**
+docs/moodboard/baselines/workshop-explosion-v1/*.png
 # End of Selection
