@@ -1,4 +1,4 @@
-import { Group } from 'three'
+import { Group, ShaderMaterial } from 'three'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
 import {
@@ -38,7 +38,10 @@ export function createWorkshopEnvironment(tier: SceneTier): WorkshopEnvironment 
     applyWorkshopSurfaceMaps(maps, {
       brickMaterials: [shell.woodMaterials[0]!],
       beamMaterials: [shell.woodMaterials[1]!],
-      crateMaterials: props.crateMaterials
+      crateMaterials: props.crateMaterials,
+      depthCrateMaterials: props.depthCrateMaterials,
+      floorMaterial:
+        floor.floorMaterial instanceof ShaderMaterial ? floor.floorMaterial : undefined
     })
   }
 
