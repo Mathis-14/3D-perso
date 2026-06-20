@@ -36,7 +36,8 @@ export function createWorkshopEnvironment(tier: SceneTier): WorkshopEnvironment 
     workshopMaps?.dispose()
     workshopMaps = maps
     applyWorkshopSurfaceMaps(maps, {
-      woodMaterials: shell.woodMaterials,
+      brickMaterials: [shell.woodMaterials[0]!],
+      beamMaterials: [shell.woodMaterials[1]!],
       crateMaterials: props.crateMaterials
     })
   }

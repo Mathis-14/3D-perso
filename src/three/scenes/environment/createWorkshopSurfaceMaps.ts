@@ -26,7 +26,8 @@ export interface WorkshopSurfaceMapSet {
 }
 
 export interface WorkshopMapTargets {
-  woodMaterials: MeshStandardMaterial[]
+  brickMaterials: MeshStandardMaterial[]
+  beamMaterials: MeshStandardMaterial[]
   crateMaterials: MeshStandardMaterial[]
 }
 
@@ -64,14 +65,36 @@ function bindWoodMaps(
   ao.repeat.copy(repeat)
 }
 
+function bindStoneMaps(
+  mat: MeshStandardMaterial,
+  albedo: Texture,
+  normal: Texture,
+  ao: Texture,
+  repeat: Vector2
+) {
+  mat.map = albedo
+  mat.normalMap = normal
+  mat.aoMap = ao
+  mat.color.set('#ffffff')
+  mat.normalScale.set(0.45, 0.45)
+  mat.aoMapIntensity = 0.68
+  albedo.repeat.copy(repeat)
+  normal.repeat.copy(repeat)
+  ao.repeat.copy(repeat)
+}
+
 export function applyWorkshopSurfaceMaps(
   maps: WorkshopSurfaceMapSet,
   targets: WorkshopMapTargets
 ): void {
   const woodRepeat = new Vector2(2.5, 2.5)
   const crateRepeat = new Vector2(1.8, 1.8)
-  for (const mat of targets.woodMaterials) {
+  const brickRepeat = new Vector2(4, 4)
+  for (const mat of targets.beamMaterials) {
     bindWoodMaps(mat, maps.woodAlbedo, maps.woodNormal, maps.woodAo, woodRepeat)
+  }
+  for (const mat of targets.brickMaterials) {
+    bindStoneMaps(mat, maps.stoneAlbedo, maps.stoneNormal, maps.stoneAo, brickRepeat)
   }
   for (const mat of targets.crateMaterials) {
     bindWoodMaps(mat, maps.woodAlbedo, maps.woodNormal, maps.woodAo, crateRepeat)
