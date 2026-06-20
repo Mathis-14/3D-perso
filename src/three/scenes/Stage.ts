@@ -206,12 +206,18 @@ export function createStage(renderer: WebGLRenderer): Stage {
       } else {
         scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       }
+      const explosionFog = explosionVisual * (tier === 'lite' ? 0.018 : 0.028)
       if (reducedMotion && tier === 'lite') {
-        scene.fog.density = isIdle ? fogBaseDensity * 0.85 : fogBaseDensity
+        scene.fog.density = isIdle ? fogBaseDensity * 0.85 : fogBaseDensity + explosionFog
       } else if (isIdle) {
         scene.fog.density = fogBaseDensity * 0.85
       } else {
-        scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP
+        scene.fog.density = fogBaseDensity + scroll.signal * FOG_SIGNAL_RAMP + explosionFog
+      }
+      if (explosionVisual > 0.02) {
+        scene.fog.color.copy(
+          scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55 + explosionVisual * 0.35)
+        )
       }
     }
   }

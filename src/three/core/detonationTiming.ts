@@ -14,7 +14,7 @@ export const UI_HANDOFF_AT = 4.9
 export const PAPERS_FADE_END = 4.2
 
 /** Overload smoke ramp from coil rupture through peak hold and pre-flash fade. */
-export const SMOKE_RAMP_START = 0.75
+export const SMOKE_RAMP_START = 0.4
 export const SMOKE_PEAK_START = 1.5
 export const SMOKE_PEAK_END = 3.0
 export const SMOKE_FADE_START = 3.4
