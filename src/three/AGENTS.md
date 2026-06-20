@@ -128,6 +128,15 @@ Why: surround-v1 slatted crates still read as flat boxes vs `generated-image-1.j
 - Removed: `createSlattedCrate.ts`.
 - Ship gate: `docs/moodboard/baselines/workshop-props-v2/REPORT.md` — `propPeaks.total ≥ 2`, crate σ ≥ **0.035**, coil diff 0.
 
+## Workshop perf v1 (workshop-perf-v1)
+
+Why: merged crates and smoke layers must stay within idle draw-call / FPS budget on full tier.
+
+- Dev hook: `window.__heroRenderInfo` (calls/triangles) updated each frame in `Loop.ts` (development only).
+- Smoke audit: full-tier overload smoke **6** layers (was 8); lite unchanged at 2.
+- Probes: `docs/moodboard/baselines/workshop-perf-v1/probe-drawcalls.mjs`, `probe-fps.mjs`.
+- Target gates: idle draw calls ≤ **80**; headless FPS proxy ≥ **55** idle / **45** detonation — owner confirms real browser.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).

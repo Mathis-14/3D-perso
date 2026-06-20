@@ -1,0 +1,22 @@
+{
+  "idle": {
+    "label": "idle",
+    "meanFps": 60.8,
+    "p10Fps": 59.9,
+    "samples": 90
+  },
+  "detonation": {
+    "label": "detonation",
+    "meanFps": 81.6,
+    "p10Fps": 59.9,
+    "samples": 90
+  },
+  "renderInfo": {
+    "calls": 1,
+    "triangles": 2,
+    "points": 0,
+    "lines": 0,
+    "frame": 17171
+  },
+  "note": "Headless SwiftShader proxy — owner confirms real browser."
+}

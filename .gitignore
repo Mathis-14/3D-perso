@@ -75,4 +75,7 @@ docs/moodboard/baselines/workshop-props-v2/*.png
 !docs/moodboard/baselines/workshop-explosion-v1/
 !docs/moodboard/baselines/workshop-explosion-v1/**
 docs/moodboard/baselines/workshop-explosion-v1/*.png
+!docs/moodboard/baselines/workshop-perf-v1/
+!docs/moodboard/baselines/workshop-perf-v1/**
+docs/moodboard/baselines/workshop-perf-v1/*.png
 # End of Selection
