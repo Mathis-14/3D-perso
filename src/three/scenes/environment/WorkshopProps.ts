@@ -9,17 +9,18 @@ import {
   MeshStandardMaterial,
   TubeGeometry,
   Vector3,
+  type BufferGeometry,
   type Material
 } from 'three'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
-import { createSlattedCrate } from './createSlattedCrate'
+import { buildDepthCrateGeometry, buildHeroCrateGeometry } from './buildCrateModule'
 import { FLOOR_SURFACE_Y } from './stageConstants'
 import {
   createBenchMaterial,
   createBrassPropMaterial,
-  createCrateBandMaterial,
   createCrateWoodMaterial,
+  createIronBandMaterial,
   createPaperMaterial,
   createRopeMaterial,
   computeWindowBoost
@@ -36,8 +37,8 @@ const tmpMatrix = new Matrix4()
 const tmpPosition = new Vector3()
 const tmpScale = new Vector3(1, 1, 1)
 
-const CRATE_GEOMETRY = new BoxGeometry(0.6, 0.5, 0.6)
 const PAPER_GEOMETRY = new BoxGeometry(0.35, 0.02, 0.45)
+const CRATE_HEIGHT = 0.5
 
 const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
   { x: -3.2, z: 3.6, scale: 1.42, rotY: 0.4 },
@@ -83,89 +84,74 @@ const LITE_PROXY_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: numb
   { x: 3.8, z: 4.2, scale: 1.25, rotY: -0.15 }
 ]
 
+const FLOOR_PAPER_LAYOUT: Array<{ x: number; z: number; rotY: number; sx: number; sz: number }> = [
+  { x: -4.1, z: 1.55, rotY: 0.3, sx: 1.0, sz: 0.85 },
+  { x: -3.5, z: 1.85, rotY: -0.15, sx: 0.9, sz: 1.0 },
+  { x: -4.6, z: 2.05, rotY: 0.5, sx: 1.1, sz: 0.75 },
+  { x: 3.9, z: 1.65, rotY: -0.4, sx: 0.95, sz: 0.9 },
+  { x: 3.4, z: 2.0, rotY: 0.2, sx: 0.85, sz: 1.05 },
+  { x: 4.5, z: 1.45, rotY: -0.25, sx: 1.0, sz: 0.8 }
+]
+
 const PAPER_CRATE_INDICES = [0, 8, 10] as const
 const BRASS_CRATE_INDEX = 1
-const ROPE_CRATE_INDICES = [6, 5] as const
+const ROPE_CRATE_INDICES = [6, 5, 0] as const
 
-function addSlattedProxyCrates(
+function addHeroCrate(
   group: Group,
-  tier: SceneTier,
-  crateMaterial: MeshStandardMaterial,
-  bandMaterial: MeshStandardMaterial,
-  slattedDisposers: Array<() => void>
+  geometries: Set<BufferGeometry>,
+  woodMaterial: MeshStandardMaterial,
+  ironMaterial: MeshStandardMaterial,
+  width: number,
+  height: number,
+  depth: number,
+  x: number,
+  y: number,
+  z: number,
+  rotY: number
 ): void {
-  const crateHeight = 0.5
-
-  if (tier === 'full') {
-    for (const proxy of FULL_PROXY_LAYOUT) {
-      const w = 0.6 * proxy.sx
-      const h = crateHeight * proxy.sy
-      const d = 0.6 * proxy.sz
-      const { group: slats, dispose } = createSlattedCrate(w, h, d, crateMaterial, bandMaterial)
-      const centerY = FLOOR_SURFACE_Y + proxy.yOffset + h / 2
-      slats.position.set(proxy.x, centerY, proxy.z)
-      slats.rotation.y = proxy.rotY
-      slats.renderOrder = 2
-      group.add(slats)
-      slattedDisposers.push(dispose)
-    }
-    return
-  }
-
-  for (const proxy of LITE_PROXY_LAYOUT) {
-    const scale = proxy.scale
-    const w = 0.6 * scale
-    const h = crateHeight * scale * 0.95
-    const d = 0.6 * scale
-    const { group: slats, dispose } = createSlattedCrate(w, h, d, crateMaterial, bandMaterial)
-    slats.position.set(proxy.x, FLOOR_SURFACE_Y + h / 2, proxy.z)
-    slats.rotation.y = proxy.rotY
-    group.add(slats)
-    slattedDisposers.push(dispose)
-  }
+  const geometry = buildHeroCrateGeometry(width, height, depth)
+  geometries.add(geometry)
+  const crate = new Mesh(geometry, [woodMaterial, ironMaterial])
+  crate.position.set(x, y, z)
+  crate.rotation.y = rotY
+  crate.renderOrder = 2
+  group.add(crate)
 }
 
-function addBrassHorn(
-  group: Group,
-  layout: typeof FULL_CRATE_LAYOUT,
-  brassMaterial: MeshStandardMaterial,
-  geometries: Set<{ dispose: () => void }>,
-  materials: Set<Material>
-): void {
-  const crate = layout[BRASS_CRATE_INDEX]
-  if (!crate) return
-
-  const hornGeom = new CylinderGeometry(0.06, 0.14, 0.28, 8, 1, false)
-  const horn = new Mesh(hornGeom, brassMaterial)
-  const crateHeight = 0.5
-  const topY = FLOOR_SURFACE_Y + crateHeight * crate.scale * 0.95 + 0.14
-  horn.position.set(crate.x + 0.12, topY, crate.z - 0.08)
-  horn.rotation.set(-0.35, crate.rotY + 0.4, 0.15)
-  horn.renderOrder = 3
-  geometries.add(hornGeom)
-  materials.add(brassMaterial)
-  group.add(horn)
-}
-
-function addBenchProxy(
+function addBenchWithLegs(
   group: Group,
   benchMaterial: MeshStandardMaterial,
   geometries: Set<{ dispose: () => void }>,
   materials: Set<Material>
 ): void {
-  const benchGeom = new BoxGeometry(1.8, 0.72, 0.55)
-  const bench = new Mesh(benchGeom, benchMaterial)
-  bench.position.set(-4.0, FLOOR_SURFACE_Y + 0.36, 1.6)
-  bench.rotation.y = 0.12
-  bench.renderOrder = 1
-  geometries.add(benchGeom)
+  const topGeom = new BoxGeometry(1.8, 0.08, 0.55)
+  const top = new Mesh(topGeom, benchMaterial)
+  top.position.set(-4.0, FLOOR_SURFACE_Y + 0.68, 1.6)
+  top.rotation.y = 0.12
+  geometries.add(topGeom)
   materials.add(benchMaterial)
-  group.add(bench)
+  group.add(top)
+
+  const legGeom = new BoxGeometry(0.08, 0.6, 0.08)
+  geometries.add(legGeom)
+  const legOffsets: Array<[number, number]> = [
+    [-0.82, -0.2],
+    [-0.82, 0.2],
+    [0.82, -0.2],
+    [0.82, 0.2]
+  ]
+  for (const [lx, lz] of legOffsets) {
+    const leg = new Mesh(legGeom, benchMaterial)
+    leg.position.set(-4.0 + lx, FLOOR_SURFACE_Y + 0.3, 1.6 + lz)
+    leg.rotation.y = 0.12
+    group.add(leg)
+  }
 }
 
 function addRope(
   group: Group,
-  anchor: { x: number; z: number; scale: number },
+  anchor: { x: number; z: number },
   material: MeshStandardMaterial,
   geometries: Set<{ dispose: () => void }>,
   materials: Set<Material>,
@@ -187,79 +173,151 @@ function addRope(
 export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   const group = new Group()
   const geometries = new Set<{ dispose: () => void }>()
+  const crateGeometries = new Set<BufferGeometry>()
   const materials = new Set<Material>()
-  const slattedDisposers: Array<() => void> = []
   const crateMaterials: MeshStandardMaterial[] = []
 
   const layout = tier === 'full' ? FULL_CRATE_LAYOUT : LITE_CRATE_LAYOUT
-  const crateMaterial = createCrateWoodMaterial()
-  const bandMaterial = createCrateBandMaterial()
-  crateMaterials.push(crateMaterial, bandMaterial)
-  materials.add(crateMaterial)
-  materials.add(bandMaterial)
+  const woodMaterial = createCrateWoodMaterial()
+  const ironMaterial = createIronBandMaterial()
+  crateMaterials.push(woodMaterial, ironMaterial)
+  materials.add(woodMaterial)
+  materials.add(ironMaterial)
 
-  const crateHeight = 0.5
-  const crates = new InstancedMesh(CRATE_GEOMETRY, crateMaterial, layout.length)
+  const depthGeometry = buildDepthCrateGeometry()
+  crateGeometries.add(depthGeometry)
+  const depthCrates = new InstancedMesh(depthGeometry, woodMaterial, layout.length)
 
   layout.forEach((crate, index) => {
     tmpScale.set(crate.scale, crate.scale * 0.95, crate.scale)
-    tmpPosition.set(crate.x, FLOOR_SURFACE_Y + (crateHeight * tmpScale.y) / 2, crate.z)
+    tmpPosition.set(crate.x, FLOOR_SURFACE_Y + (CRATE_HEIGHT * tmpScale.y) / 2, crate.z)
     tmpMatrix.identity()
     tmpMatrix.makeRotationY(crate.rotY)
     tmpMatrix.scale(tmpScale)
     tmpMatrix.setPosition(tmpPosition)
-    crates.setMatrixAt(index, tmpMatrix)
+    depthCrates.setMatrixAt(index, tmpMatrix)
   })
-  crates.instanceMatrix.needsUpdate = true
-  group.add(crates)
+  depthCrates.instanceMatrix.needsUpdate = true
+  group.add(depthCrates)
 
-  addSlattedProxyCrates(group, tier, crateMaterial, bandMaterial, slattedDisposers)
+  if (tier === 'full') {
+    for (const proxy of FULL_PROXY_LAYOUT) {
+      const w = 0.6 * proxy.sx
+      const h = CRATE_HEIGHT * proxy.sy
+      const d = 0.6 * proxy.sz
+      const centerY = FLOOR_SURFACE_Y + proxy.yOffset + h / 2
+      addHeroCrate(
+        group,
+        crateGeometries,
+        woodMaterial,
+        ironMaterial,
+        w,
+        h,
+        d,
+        proxy.x,
+        centerY,
+        proxy.z,
+        proxy.rotY
+      )
+    }
+  } else {
+    for (const proxy of LITE_PROXY_LAYOUT) {
+      const scale = proxy.scale
+      const w = 0.6 * scale
+      const h = CRATE_HEIGHT * scale * 0.95
+      const d = 0.6 * scale
+      addHeroCrate(
+        group,
+        crateGeometries,
+        woodMaterial,
+        ironMaterial,
+        w,
+        h,
+        d,
+        proxy.x,
+        FLOOR_SURFACE_Y + h / 2,
+        proxy.z,
+        proxy.rotY
+      )
+    }
+  }
 
   if (tier === 'full') {
     const brassMaterial = createBrassPropMaterial()
     materials.add(brassMaterial)
-    addBrassHorn(group, layout, brassMaterial, geometries, materials)
+    const crate = layout[BRASS_CRATE_INDEX]
+    if (crate) {
+      const hornGeom = new CylinderGeometry(0.06, 0.14, 0.28, 8, 1, false)
+      const horn = new Mesh(hornGeom, brassMaterial)
+      const topY = FLOOR_SURFACE_Y + CRATE_HEIGHT * crate.scale * 0.95 + 0.14
+      horn.position.set(crate.x + 0.12, topY, crate.z - 0.08)
+      horn.rotation.set(-0.35, crate.rotY + 0.4, 0.15)
+      horn.renderOrder = 3
+      geometries.add(hornGeom)
+      group.add(horn)
+    }
 
     const benchMaterial = createBenchMaterial()
     materials.add(benchMaterial)
-    addBenchProxy(group, benchMaterial, geometries, materials)
+    addBenchWithLegs(group, benchMaterial, geometries, materials)
 
     const paperMaterial = createPaperMaterial()
-    const papers = new InstancedMesh(PAPER_GEOMETRY, paperMaterial, PAPER_CRATE_INDICES.length)
     materials.add(paperMaterial)
+    const cratePaperCount = PAPER_CRATE_INDICES.length
+    const floorPaperCount = FLOOR_PAPER_LAYOUT.length
+    const papers = new InstancedMesh(
+      PAPER_GEOMETRY,
+      paperMaterial,
+      cratePaperCount + floorPaperCount
+    )
     papers.renderOrder = 1
 
     PAPER_CRATE_INDICES.forEach((crateIndex, paperIndex) => {
-      const crate = layout[crateIndex]!
-      const paperY = FLOOR_SURFACE_Y + crateHeight * crate.scale * 0.95 + 0.02
-      tmpMatrix.makeTranslation(crate.x, paperY, crate.z)
+      const c = layout[crateIndex]!
+      const paperY = FLOOR_SURFACE_Y + CRATE_HEIGHT * c.scale * 0.95 + 0.02
+      tmpMatrix.makeTranslation(c.x, paperY, c.z)
       papers.setMatrixAt(paperIndex, tmpMatrix)
+    })
+
+    FLOOR_PAPER_LAYOUT.forEach((paper, index) => {
+      tmpMatrix.identity()
+      tmpMatrix.makeRotationY(paper.rotY)
+      tmpMatrix.scale(new Vector3(paper.sx, 1, paper.sz))
+      tmpMatrix.setPosition(paper.x, FLOOR_SURFACE_Y + 0.015, paper.z)
+      papers.setMatrixAt(cratePaperCount + index, tmpMatrix)
     })
     papers.instanceMatrix.needsUpdate = true
     group.add(papers)
 
     const ropeMaterial = createRopeMaterial()
     materials.add(ropeMaterial)
-    for (const crateIndex of ROPE_CRATE_INDICES) {
+    const ropeOffsets = [
+      new Vector3(0, 0, 0),
+      new Vector3(0.35, 0, -0.25),
+      new Vector3(-0.2, 0, 0.15)
+    ]
+    ROPE_CRATE_INDICES.forEach((crateIndex, i) => {
       const anchor = layout[crateIndex]!
-      const offset =
-        crateIndex === ROPE_CRATE_INDICES[1]
-          ? new Vector3(0.35, 0, -0.25)
-          : new Vector3(0, 0, 0)
-      addRope(group, anchor, ropeMaterial, geometries, materials, offset)
-    }
+      addRope(group, anchor, ropeMaterial, geometries, materials, ropeOffsets[i] ?? new Vector3())
+    })
+    addRope(
+      group,
+      { x: -4.0, z: 1.55 },
+      ropeMaterial,
+      geometries,
+      materials,
+      new Vector3(0, 0, 0)
+    )
   }
 
   const tick: WorkshopProps['tick'] = (scroll) => {
     const boost = computeWindowBoost(scroll)
     const emissive = 0.08 + boost * 0.22
-    for (const mat of crateMaterials) {
-      mat.emissiveIntensity = emissive
-    }
+    woodMaterial.emissiveIntensity = emissive
   }
 
   const dispose = () => {
-    for (const fn of slattedDisposers) fn()
+    for (const geometry of crateGeometries) geometry.dispose()
     for (const geometry of geometries) geometry.dispose()
     for (const material of materials) material.dispose()
   }

@@ -117,6 +117,17 @@ Why: v3 fixed frustum-visible proxies but left flat tan boxes and emissive windo
 - Steps **04–06:** plan-only — `docs/moodboard/baselines/workshop-surround-v1/PLAN-step04..06.md`.
 - Ship gate: `docs/moodboard/baselines/workshop-surround-v1/REPORT.md` — `propPeaks.total ≥ 2`, clutter σ ≥ **0.018**, owner step-01 + step-03 UI check.
 
+## Workshop props v2 (workshop-props-v2)
+
+Why: surround-v1 slatted crates still read as flat boxes vs `generated-image-1.jpg`; need merged geometry + iron bands + brick walls.
+
+- **Coil no-touch rule:** same as surround-v1 — zero mesh/material edits under `TeslaCoil.ts` / coil geometry.
+- Crates: `buildCrateModule.ts` — merged slats + iron bands; `WorkshopProps.ts` — 6 hero multi-material + 1 instanced depth row.
+- Walls: back/side use `createBrickWallMaterial` + stone maps (beams keep wood maps).
+- Clutter: floor paper drifts, crate-top papers, bench legs, 4 ropes, brass horn (positions from research brief).
+- Removed: `createSlattedCrate.ts`.
+- Ship gate: `docs/moodboard/baselines/workshop-props-v2/REPORT.md` — `propPeaks.total ≥ 2`, crate σ ≥ **0.035**, coil diff 0.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).

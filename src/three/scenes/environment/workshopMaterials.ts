@@ -74,12 +74,27 @@ export function createCrateWoodMaterial(): MeshStandardMaterial {
   })
 }
 
-export function createCrateBandMaterial(): MeshStandardMaterial {
+export function createIronBandMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#4a3c30',
+    color: '#2a2420',
+    roughness: 0.48,
+    metalness: 0.72,
+    emissive: '#0a0806',
+    emissiveIntensity: 0.04,
+    envMapIntensity: 0.55
+  })
+}
+
+export function createCrateBandMaterial(): MeshStandardMaterial {
+  return createIronBandMaterial()
+}
+
+export function createBrickWallMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#252320',
     roughness: 0.92,
     metalness: 0.02,
-    envMapIntensity: 0.4
+    envMapIntensity: 0.34
   })
 }
 

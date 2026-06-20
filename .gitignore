@@ -67,4 +67,9 @@ docs/moodboard/research/coil-realism-v1/captures/*.png
 !docs/moodboard/baselines/workshop-surround-v1/
 !docs/moodboard/baselines/workshop-surround-v1/**
 docs/moodboard/baselines/workshop-surround-v1/*.png
+!docs/moodboard/research/workshop-props-v2/
+!docs/moodboard/research/workshop-props-v2/**
+!docs/moodboard/baselines/workshop-props-v2/
+!docs/moodboard/baselines/workshop-props-v2/**
+docs/moodboard/baselines/workshop-props-v2/*.png
 # End of Selection

@@ -23,10 +23,10 @@ import {
 } from './stageConstants'
 import {
   createBeamMaterial,
+  createBrickWallMaterial,
   createFrostedWindowMaterial,
   createMullionMaterial,
   createWindowFrameMaterial,
-  createWoodWallMaterial,
   computeWindowBoost
 } from './workshopMaterials'
 
@@ -100,33 +100,33 @@ function addFramedWindow(
 
 export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const group = new Group()
-  const woodMaterial = createWoodWallMaterial()
+  const brickMaterial = createBrickWallMaterial()
   const beamMaterial = createBeamMaterial()
-  const woodMaterials: MeshStandardMaterial[] = [woodMaterial, beamMaterial]
+  const woodMaterials: MeshStandardMaterial[] = [brickMaterial, beamMaterial]
   const geometries = new Set<{ dispose: () => void }>()
   const materials = new Set<Material>()
   const windowMaterials: MeshPhysicalMaterial[] = []
 
   const backWallGeometry = new PlaneGeometry(ROOM_WIDTH, ROOM_HEIGHT)
-  const backWall = new Mesh(backWallGeometry, woodMaterial)
+  const backWall = new Mesh(backWallGeometry, brickMaterial)
   backWall.position.set(0, ROOM_HEIGHT / 2 - 1.2, BACK_WALL_Z)
   group.add(backWall)
-  trackDispose(geometries, materials, backWallGeometry, woodMaterial)
+  trackDispose(geometries, materials, backWallGeometry, brickMaterial)
 
   if (tier === 'full') {
     const sideWallGeometry = new PlaneGeometry(ROOM_DEPTH, ROOM_HEIGHT)
-    const leftWall = new Mesh(sideWallGeometry, woodMaterial)
+    const leftWall = new Mesh(sideWallGeometry, brickMaterial)
     leftWall.rotation.y = Math.PI / 2
     leftWall.position.set(-SIDE_WALL_X, ROOM_HEIGHT / 2 - 1.2, 0)
     group.add(leftWall)
-    trackDispose(geometries, materials, sideWallGeometry, woodMaterial)
+    trackDispose(geometries, materials, sideWallGeometry, brickMaterial)
 
     const rightWallGeometry = new PlaneGeometry(ROOM_DEPTH, ROOM_HEIGHT)
-    const rightWall = new Mesh(rightWallGeometry, woodMaterial)
+    const rightWall = new Mesh(rightWallGeometry, brickMaterial)
     rightWall.rotation.y = -Math.PI / 2
     rightWall.position.set(SIDE_WALL_X, ROOM_HEIGHT / 2 - 1.2, 0)
     group.add(rightWall)
-    trackDispose(geometries, materials, rightWallGeometry, woodMaterial)
+    trackDispose(geometries, materials, rightWallGeometry, brickMaterial)
 
     for (const x of [-4.2, 4.2]) {
       addFramedWindow(group, geometries, materials, windowMaterials, x, WINDOW_WIDTH, WINDOW_HEIGHT)
