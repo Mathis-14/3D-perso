@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   CatmullRomCurve3,
+  Color,
   CylinderGeometry,
   Group,
   InstancedMesh,
@@ -20,15 +21,22 @@ import {
   createBenchMaterial,
   createBrassPropMaterial,
   createCrateWoodMaterial,
+  createCrateInteriorMaterial,
+  createDepthCrateWoodMaterial,
   createIronBandMaterial,
   createPaperMaterial,
+  createPipePropMaterial,
   createRopeMaterial,
+  createStoolMaterial,
   computeWindowBoost
 } from './workshopMaterials'
 
 export interface WorkshopProps {
   group: Group
+  /** Hero foreground wood — receives PBR maps. */
   crateMaterials: MeshStandardMaterial[]
+  /** Midground instanced wood — lighter map bind. */
+  depthCrateMaterials: MeshStandardMaterial[]
   tick: (scroll: ScrollState) => void
   dispose: () => void
 }
@@ -36,23 +44,21 @@ export interface WorkshopProps {
 const tmpMatrix = new Matrix4()
 const tmpPosition = new Vector3()
 const tmpScale = new Vector3(1, 1, 1)
+const scratchEmissive = new Color()
 
 const PAPER_GEOMETRY = new BoxGeometry(0.35, 0.02, 0.45)
 const CRATE_HEIGHT = 0.5
 
+/** Midground depth row — pushed behind hero band (z ≥ 4.2). */
 const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -3.2, z: 3.6, scale: 1.42, rotY: 0.4 },
-  { x: 3.4, z: 3.7, scale: 1.4, rotY: -0.48 },
-  { x: -6.2, z: 3.8, scale: 1.1, rotY: 0.8 },
-  { x: 6.2, z: 3.8, scale: 0.85, rotY: -0.6 },
-  { x: -3.2, z: 7.0, scale: 1.15, rotY: 1.1 },
-  { x: 3.2, z: 7.0, scale: 0.9, rotY: -1.0 },
-  { x: -5.8, z: 6.4, scale: 0.8, rotY: 0.15 },
-  { x: 5.8, z: 6.4, scale: 1.05, rotY: -0.2 },
-  { x: -3.8, z: 3.9, scale: 1.41, rotY: 0.62 },
-  { x: 3.6, z: 3.8, scale: 1.42, rotY: -0.35 },
-  { x: -4.0, z: 4.1, scale: 1.3, rotY: 0.55 },
-  { x: 4.0, z: 4.0, scale: 1.32, rotY: -0.45 }
+  { x: -4.8, z: 4.6, scale: 1.2, rotY: 0.35 },
+  { x: 4.8, z: 4.6, scale: 1.15, rotY: -0.4 },
+  { x: -3.0, z: 5.2, scale: 1.1, rotY: 0.7 },
+  { x: 3.0, z: 5.4, scale: 1.05, rotY: -0.65 },
+  { x: -6.0, z: 6.2, scale: 0.95, rotY: 0.5 },
+  { x: 6.0, z: 6.0, scale: 0.9, rotY: -0.55 },
+  { x: -3.2, z: 7.0, scale: 1.0, rotY: 1.0 },
+  { x: 3.2, z: 7.0, scale: 0.88, rotY: -0.9 }
 ]
 
 const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
@@ -62,6 +68,7 @@ const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: numb
   { x: 3.2, z: 4.5, scale: 1.15, rotY: -0.5 }
 ]
 
+/** Foreground heroes — z 1.35–1.65, overlapping stacks per new_gen ref. */
 const FULL_PROXY_LAYOUT: Array<{
   x: number
   z: number
@@ -71,12 +78,11 @@ const FULL_PROXY_LAYOUT: Array<{
   rotY: number
   yOffset: number
 }> = [
-  { x: -4.4, z: 1.4, sx: 1.55, sy: 1.35, sz: 1.15, rotY: 0.22, yOffset: 0.02 },
-  { x: -3.2, z: 1.8, sx: 1.35, sy: 1.15, sz: 1.05, rotY: 0.55, yOffset: -0.02 },
-  { x: 4.4, z: 1.4, sx: 1.55, sy: 1.35, sz: 1.15, rotY: -0.22, yOffset: 0.02 },
-  { x: 3.2, z: 1.8, sx: 1.35, sy: 1.15, sz: 1.05, rotY: -0.55, yOffset: -0.02 },
-  { x: -3.8, z: 2.2, sx: 1.25, sy: 1.0, sz: 0.95, rotY: 0.35, yOffset: 0.01 },
-  { x: 3.8, z: 2.2, sx: 1.25, sy: 1.0, sz: 0.95, rotY: -0.35, yOffset: 0.01 }
+  { x: -4.45, z: 1.38, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
+  { x: -3.62, z: 1.52, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
+  { x: 4.45, z: 1.35, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
+  { x: 3.52, z: 1.58, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
+  { x: 4.18, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
 ]
 
 const LITE_PROXY_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
@@ -93,14 +99,25 @@ const FLOOR_PAPER_LAYOUT: Array<{ x: number; z: number; rotY: number; sx: number
   { x: 4.5, z: 1.45, rotY: -0.25, sx: 1.0, sz: 0.8 }
 ]
 
-const PAPER_CRATE_INDICES = [0, 8, 10] as const
-const BRASS_CRATE_INDEX = 1
-const ROPE_CRATE_INDICES = [6, 5, 0] as const
+/** Hero proxy indices for crate-top papers. */
+const PAPER_HERO_INDICES = [0, 2, 4] as const
+const BRASS_HERO_INDEX = 3
+const ROPE_HERO_ANCHORS: Array<{ x: number; z: number; yScale: number }> = [
+  { x: -4.45, z: 1.38, yScale: 1.38 },
+  { x: 3.52, z: 1.58, yScale: 1.25 },
+  { x: 4.45, z: 1.35, yScale: 1.48 }
+]
+
+function heroTopY(proxy: (typeof FULL_PROXY_LAYOUT)[number]): number {
+  const h = CRATE_HEIGHT * proxy.sy
+  return FLOOR_SURFACE_Y + proxy.yOffset + h + 0.02
+}
 
 function addHeroCrate(
   group: Group,
   geometries: Set<BufferGeometry>,
   woodMaterial: MeshStandardMaterial,
+  interiorMaterial: MeshStandardMaterial,
   ironMaterial: MeshStandardMaterial,
   width: number,
   height: number,
@@ -112,7 +129,7 @@ function addHeroCrate(
 ): void {
   const geometry = buildHeroCrateGeometry(width, height, depth)
   geometries.add(geometry)
-  const crate = new Mesh(geometry, [woodMaterial, ironMaterial])
+  const crate = new Mesh(geometry, [woodMaterial, interiorMaterial, ironMaterial])
   crate.position.set(x, y, z)
   crate.rotation.y = rotY
   crate.renderOrder = 2
@@ -155,15 +172,16 @@ function addRope(
   material: MeshStandardMaterial,
   geometries: Set<{ dispose: () => void }>,
   materials: Set<Material>,
-  offset: Vector3
+  offset: Vector3,
+  startHeight: number
 ): void {
   const ropeCurve = new CatmullRomCurve3([
-    new Vector3(anchor.x - 0.15, FLOOR_SURFACE_Y + 0.55, anchor.z - 0.1).add(offset),
-    new Vector3(anchor.x + 0.05, FLOOR_SURFACE_Y + 0.35, anchor.z + 0.2).add(offset),
-    new Vector3(anchor.x + 0.25, FLOOR_SURFACE_Y + 0.2, anchor.z + 0.35).add(offset),
-    new Vector3(anchor.x + 0.4, FLOOR_SURFACE_Y + 0.08, anchor.z + 0.5).add(offset)
+    new Vector3(anchor.x - 0.12, startHeight, anchor.z - 0.08).add(offset),
+    new Vector3(anchor.x + 0.04, startHeight * 0.65, anchor.z + 0.14).add(offset),
+    new Vector3(anchor.x + 0.22, FLOOR_SURFACE_Y + 0.22, anchor.z + 0.28).add(offset),
+    new Vector3(anchor.x + 0.38, FLOOR_SURFACE_Y + 0.06, anchor.z + 0.48).add(offset)
   ])
-  const ropeGeometry = new TubeGeometry(ropeCurve, 24, 0.025, 6, false)
+  const ropeGeometry = new TubeGeometry(ropeCurve, 24, 0.028, 6, false)
   const rope = new Mesh(ropeGeometry, material)
   geometries.add(ropeGeometry)
   materials.add(material)
@@ -176,17 +194,23 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   const crateGeometries = new Set<BufferGeometry>()
   const materials = new Set<Material>()
   const crateMaterials: MeshStandardMaterial[] = []
+  const depthCrateMaterials: MeshStandardMaterial[] = []
 
   const layout = tier === 'full' ? FULL_CRATE_LAYOUT : LITE_CRATE_LAYOUT
-  const woodMaterial = createCrateWoodMaterial()
+  const heroWoodMaterial = createCrateWoodMaterial()
+  const depthWoodMaterial = createDepthCrateWoodMaterial()
+  const interiorMaterial = createCrateInteriorMaterial()
   const ironMaterial = createIronBandMaterial()
-  crateMaterials.push(woodMaterial, ironMaterial)
-  materials.add(woodMaterial)
+  crateMaterials.push(heroWoodMaterial)
+  depthCrateMaterials.push(depthWoodMaterial)
+  materials.add(heroWoodMaterial)
+  materials.add(depthWoodMaterial)
+  materials.add(interiorMaterial)
   materials.add(ironMaterial)
 
   const depthGeometry = buildDepthCrateGeometry()
   crateGeometries.add(depthGeometry)
-  const depthCrates = new InstancedMesh(depthGeometry, woodMaterial, layout.length)
+  const depthCrates = new InstancedMesh(depthGeometry, depthWoodMaterial, layout.length)
 
   layout.forEach((crate, index) => {
     tmpScale.set(crate.scale, crate.scale * 0.95, crate.scale)
@@ -209,7 +233,8 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
       addHeroCrate(
         group,
         crateGeometries,
-        woodMaterial,
+        heroWoodMaterial,
+        interiorMaterial,
         ironMaterial,
         w,
         h,
@@ -229,7 +254,8 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
       addHeroCrate(
         group,
         crateGeometries,
-        woodMaterial,
+        heroWoodMaterial,
+        interiorMaterial,
         ironMaterial,
         w,
         h,
@@ -245,13 +271,12 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   if (tier === 'full') {
     const brassMaterial = createBrassPropMaterial()
     materials.add(brassMaterial)
-    const crate = layout[BRASS_CRATE_INDEX]
-    if (crate) {
+    const brassHost = FULL_PROXY_LAYOUT[BRASS_HERO_INDEX]
+    if (brassHost) {
       const hornGeom = new CylinderGeometry(0.06, 0.14, 0.28, 8, 1, false)
       const horn = new Mesh(hornGeom, brassMaterial)
-      const topY = FLOOR_SURFACE_Y + CRATE_HEIGHT * crate.scale * 0.95 + 0.14
-      horn.position.set(crate.x + 0.12, topY, crate.z - 0.08)
-      horn.rotation.set(-0.35, crate.rotY + 0.4, 0.15)
+      horn.position.set(brassHost.x + 0.14, heroTopY(brassHost) + 0.12, brassHost.z - 0.06)
+      horn.rotation.set(-0.35, brassHost.rotY + 0.35, 0.12)
       horn.renderOrder = 3
       geometries.add(hornGeom)
       group.add(horn)
@@ -263,7 +288,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
     const paperMaterial = createPaperMaterial()
     materials.add(paperMaterial)
-    const cratePaperCount = PAPER_CRATE_INDICES.length
+    const cratePaperCount = PAPER_HERO_INDICES.length
     const floorPaperCount = FLOOR_PAPER_LAYOUT.length
     const papers = new InstancedMesh(
       PAPER_GEOMETRY,
@@ -272,10 +297,9 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
     )
     papers.renderOrder = 1
 
-    PAPER_CRATE_INDICES.forEach((crateIndex, paperIndex) => {
-      const c = layout[crateIndex]!
-      const paperY = FLOOR_SURFACE_Y + CRATE_HEIGHT * c.scale * 0.95 + 0.02
-      tmpMatrix.makeTranslation(c.x, paperY, c.z)
+    PAPER_HERO_INDICES.forEach((heroIndex, paperIndex) => {
+      const proxy = FULL_PROXY_LAYOUT[heroIndex]!
+      tmpMatrix.makeTranslation(proxy.x, heroTopY(proxy), proxy.z)
       papers.setMatrixAt(paperIndex, tmpMatrix)
     })
 
@@ -293,12 +317,21 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
     materials.add(ropeMaterial)
     const ropeOffsets = [
       new Vector3(0, 0, 0),
-      new Vector3(0.35, 0, -0.25),
-      new Vector3(-0.2, 0, 0.15)
+      new Vector3(0.28, 0, -0.18),
+      new Vector3(-0.15, 0, 0.12)
     ]
-    ROPE_CRATE_INDICES.forEach((crateIndex, i) => {
-      const anchor = layout[crateIndex]!
-      addRope(group, anchor, ropeMaterial, geometries, materials, ropeOffsets[i] ?? new Vector3())
+    ROPE_HERO_ANCHORS.forEach((anchor, i) => {
+      const startHeight =
+        FLOOR_SURFACE_Y + CRATE_HEIGHT * anchor.yScale * 0.95 * 0.92
+      addRope(
+        group,
+        anchor,
+        ropeMaterial,
+        geometries,
+        materials,
+        ropeOffsets[i] ?? new Vector3(),
+        startHeight
+      )
     })
     addRope(
       group,
@@ -306,14 +339,37 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
       ropeMaterial,
       geometries,
       materials,
-      new Vector3(0, 0, 0)
+      new Vector3(0, 0, 0),
+      FLOOR_SURFACE_Y + 0.08
     )
+
+    const pipeMaterial = createPipePropMaterial()
+    const stoolMaterial = createStoolMaterial()
+    materials.add(pipeMaterial)
+    materials.add(stoolMaterial)
+
+    const pipeGeom = new CylinderGeometry(0.045, 0.045, 1.15, 8)
+    const pipe = new Mesh(pipeGeom, pipeMaterial)
+    pipe.position.set(-5.2, FLOOR_SURFACE_Y + 0.58, 3.85)
+    pipe.rotation.z = 0.08
+    pipe.rotation.x = 0.05
+    geometries.add(pipeGeom)
+    group.add(pipe)
+
+    const stoolGeom = new BoxGeometry(0.34, 0.42, 0.34)
+    const stool = new Mesh(stoolGeom, stoolMaterial)
+    stool.position.set(-5.45, FLOOR_SURFACE_Y + 0.21, 4.15)
+    stool.rotation.y = 0.35
+    geometries.add(stoolGeom)
+    group.add(stool)
   }
 
   const tick: WorkshopProps['tick'] = (scroll) => {
     const boost = computeWindowBoost(scroll)
-    const emissive = 0.08 + boost * 0.22
-    woodMaterial.emissiveIntensity = emissive
+    heroWoodMaterial.emissive.copy(scratchEmissive.set('#3a2818').lerp(new Color('#8a6040'), boost * 0.45))
+    heroWoodMaterial.emissiveIntensity = 0.1 + boost * 0.2
+    heroWoodMaterial.envMapIntensity = 0.4 + boost * 0.08
+    ironMaterial.emissiveIntensity = 0.025 + boost * 0.045
   }
 
   const dispose = () => {
@@ -322,5 +378,5 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
     for (const material of materials) material.dispose()
   }
 
-  return { group, crateMaterials, tick, dispose }
+  return { group, crateMaterials, depthCrateMaterials, tick, dispose }
 }
