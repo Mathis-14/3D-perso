@@ -62,4 +62,9 @@ docs/moodboard/baselines/main-audit-v1/worktrees/**
 !docs/moodboard/research/coil-realism-v1/
 !docs/moodboard/research/coil-realism-v1/**
 docs/moodboard/research/coil-realism-v1/captures/*.png
+!docs/moodboard/research/workshop-surround-v1/
+!docs/moodboard/research/workshop-surround-v1/**
+!docs/moodboard/baselines/workshop-surround-v1/
+!docs/moodboard/baselines/workshop-surround-v1/**
+docs/moodboard/baselines/workshop-surround-v1/*.png
 # End of Selection

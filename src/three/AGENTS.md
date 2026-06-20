@@ -104,6 +104,19 @@ Why: idle frame must read workshop volume (windows, beams, props), not black voi
 - Proxies (full): **6×** hard-edged boxes (`flatShading`, `#8a7058`); prop rim **0.38/0.32** @ `(±3.5, 1.8, 2.0)`; prop fill directional **0.18**.
 - Ship gate: `docs/moodboard/baselines/workshop-env-v3/REPORT.md` — `propPeaks.total ≥ 2` via silhouette probe.
 
+## Workshop surround realism (workshop-surround-v1)
+
+Why: v3 fixed frustum-visible proxies but left flat tan boxes and emissive window panes; refs show dense Victorian lab clutter and frosted glass.
+
+- **Coil no-touch rule:** zero edits under `src/three/scenes/coil/**` or `TeslaCoil.ts` for this program.
+- Props: slatted foreground crates (`createSlattedCrate.ts`) at v3 z **1.4–2.2** band; `brass-horn-0` on crate index **1**; `bench-proxy-left` at **(−4.0, 1.6)**; papers **0/8/10**; dual ropes near crate indices **6/5**.
+- Maps: `public/textures/workshop/wood-grain-{normal,ao,albedo}.png`, `stone-slab-*`; loader `createWorkshopSurfaceMaps.ts`; regenerate `node scripts/generate-workshop-surface-maps.mjs`.
+- Capture gate: `window.__heroWorkshopMapsReady` (full tier async; lite sets true immediately).
+- Shell: `createFrostedWindowMaterial` — emissive idle **0.66**, opacity **~0.58**, transmission **0.22**; shaft opacity **0.17**; `computeWindowBoost` caps boost at **0.5**.
+- Phase tint: floor shader `uSignal` (`#303848`) + `uReveal` (`#8aa8c8`); platform spill `PointLight` `ACCENT_ARC` at `(0, 0.2, 0)`.
+- Steps **04–06:** plan-only — `docs/moodboard/baselines/workshop-surround-v1/PLAN-step04..06.md`.
+- Ship gate: `docs/moodboard/baselines/workshop-surround-v1/REPORT.md` — `propPeaks.total ≥ 2`, clutter σ ≥ **0.018**, owner step-01 + step-03 UI check.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).
@@ -219,7 +232,7 @@ Regenerate: `node scripts/generate-coil-surface-maps.mjs`. Lite tier skips all m
 
 Ship gate: `docs/moodboard/baselines/coil-realism-v1/REPORT.md` — torusLum **80–92**, bandPeaks **≥4**, copperColumn **≥0.22**, railingOrange **≤0.08**.
 
-Capture must wait `window.__heroStageEnvReady` + `window.__heroCoilMapsReady` before screenshot (`capture.mjs`).
+Capture must wait `window.__heroStageEnvReady` + `window.__heroCoilMapsReady` + `window.__heroWorkshopMapsReady` before screenshot (workshop-surround capture scripts).
 
 **Post-merge track (`fix/coil-warmth-v1`):** copper warm multiply `#ffb868`; subtle torus `#fff8f0`; step-03 arc bounce remains separate.
 

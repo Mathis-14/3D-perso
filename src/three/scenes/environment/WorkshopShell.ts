@@ -4,6 +4,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   type Material
 } from 'three'
@@ -22,15 +23,17 @@ import {
 } from './stageConstants'
 import {
   createBeamMaterial,
+  createFrostedWindowMaterial,
   createMullionMaterial,
-  createWindowEmissiveMaterial,
   createWindowFrameMaterial,
-  createWoodWallMaterial
+  createWoodWallMaterial,
+  computeWindowBoost
 } from './workshopMaterials'
 
 export interface WorkshopShell {
   group: Group
   windowMaterials: MeshPhysicalMaterial[]
+  woodMaterials: MeshStandardMaterial[]
   tickWindowIntensity: (time: number, scroll: ScrollState, reducedMotion: boolean) => void
   dispose: () => void
 }
@@ -55,7 +58,7 @@ function addFramedWindow(
   height: number
 ) {
   const frameMaterial = createWindowFrameMaterial()
-  const windowMaterial = createWindowEmissiveMaterial()
+  const windowMaterial = createFrostedWindowMaterial()
   windowMaterials.push(windowMaterial)
 
   const frameGeometry = new BoxGeometry(width + 0.24, height + 0.24, 0.06)
@@ -99,6 +102,7 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const group = new Group()
   const woodMaterial = createWoodWallMaterial()
   const beamMaterial = createBeamMaterial()
+  const woodMaterials: MeshStandardMaterial[] = [woodMaterial, beamMaterial]
   const geometries = new Set<{ dispose: () => void }>()
   const materials = new Set<Material>()
   const windowMaterials: MeshPhysicalMaterial[] = []
@@ -159,7 +163,7 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   trackDispose(geometries, materials, shaftGeometry, shaftMaterial)
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
-    const windowBoost = Math.max(scroll.signal, scroll.manualCharge * 0.6)
+    const windowBoost = computeWindowBoost(scroll)
     const base = tier === 'full' ? 0.66 : 0.38
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion
@@ -180,5 +184,5 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     for (const material of materials) material.dispose()
   }
 
-  return { group, windowMaterials, tickWindowIntensity, dispose }
+  return { group, windowMaterials, woodMaterials, tickWindowIntensity, dispose }
 }
