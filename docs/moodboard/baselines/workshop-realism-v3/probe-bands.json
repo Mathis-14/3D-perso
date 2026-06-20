@@ -1,0 +1,40 @@
+{
+  "pixelBands": {
+    "propScanY": 648,
+    "floorScanY": 738,
+    "beamScanY": 108,
+    "lower_left_row": {
+      "y": 648,
+      "min": 0.0126,
+      "max": 0.0448,
+      "mean": 0.0281,
+      "delta": 0.0322
+    },
+    "lower_right_row": {
+      "y": 648,
+      "min": 0.0193,
+      "max": 0.0555,
+      "mean": 0.0362,
+      "delta": 0.0361
+    },
+    "floor_mid_row": {
+      "y": 738,
+      "min": 0.0092,
+      "max": 0.2023,
+      "mean": 0.1091,
+      "delta": 0.1931
+    },
+    "ceiling_row": {
+      "y": 108,
+      "min": 0.1337,
+      "max": 0.4696,
+      "mean": 0.2766,
+      "delta": 0.336
+    }
+  },
+  "propPeaks": {
+    "lower_left": 0,
+    "lower_right": 0,
+    "total": 0
+  }
+}

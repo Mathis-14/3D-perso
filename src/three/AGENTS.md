@@ -128,6 +128,17 @@ Why: surround-v1 slatted crates still read as flat boxes vs `generated-image-1.j
 - Removed: `createSlattedCrate.ts`.
 - Ship gate: `docs/moodboard/baselines/workshop-props-v2/REPORT.md` — `propPeaks.total ≥ 2`, crate σ ≥ **0.035**, coil diff 0.
 
+## Workshop realism v3 (workshop-realism-v3)
+
+Why: PR #51 still fails owner image diff — horizontal crate stripes, empty platform void, clutter on wrong anchors.
+
+- **Coil no-touch rule:** unchanged.
+- Crates: vertical frame-and-panel slats, hero/depth/iron material split; iron **never** gets wood maps.
+- Layout: 5 hero proxies z **1.35–1.65**; clutter on heroes; depth row **8** @ z ≥ 4.2.
+- Surround: `WorkshopFloor` platform lip `RingGeometry`; floor shader FBM + contact AO; god-ray × windowBoost.
+- Lighting: warm foreground bounce, idle platform spill, `propRimFade` floor ≥ 0.48.
+- Ship gate: `docs/moodboard/baselines/workshop-realism-v3/REPORT.md` — crate σ ≥ **0.035**, platform Δ ≥ **0.12**.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).
