@@ -129,7 +129,101 @@ ADR home exists and the workflow is agreed.
 - Preserve the vanilla Three.js architecture unless a plan explicitly
   justifies another stack.
 
-### Idea / inspiration process
+### Subagent workflow (hero / 3D visual)
+
+Why: agents that jump straight to code on hero work have caused layout
+regressions, stale worktrees, and merges without owner UI sign-off. Rule:
+**plan and think before implementation**; subagents investigate and propose;
+the owner approves consequential steps.
+
+**Primary goal for workshop/hero work:** **realism vs reference** —
+`public/new_gen/generated-image-1.jpg` and `docs/moodboard/MANIFEST.json`
+step frames — not automated probe JSON alone.
+
+#### Phases (do not skip)
+
+| Phase | What | Output | Gate |
+|-------|------|--------|------|
+| **0 — Pause** | Read `AGENTS.md`, grep existing code, confirm repo state (`main`, dirty tree, stash) | One-paragraph situation summary | No code edits |
+| **1 — Plan** | Root-cause analysis, options, risks; use `iterate-q` when ambiguous | Plan doc or audit in `docs/moodboard/research/` or `baselines/{pr}/PLAN.md` | **Owner agrees on direction** |
+| **2 — Research** (major visual only) | Pre-army describe/gap/design briefs per region (crates, surround, coil policy) | `docs/moodboard/research/{topic}/` | Verify research before code |
+| **3 — Propose** | Exact files, coordinates, commits outline; table before/after when layout changes | Proposal in chat or `AUDIT-*.md` | **Owner says go** before Phase 4 |
+| **4 — Implement** | One focused PR scope; subagent may code on disk | Typecheck clean diff | No merge |
+| **5 — Verify** | Captures + probes + owner side-by-side vs ref | `REPORT.md` + PNG artifacts | **Owner UI approval** for hero merge |
+| **6 — Git** | Branch, commit, push, PR | Conventional commits | **Owner approves each consequential git command** |
+
+#### Owner approval required (never run silently)
+
+- `git checkout -b`, `commit`, `push`, `merge`, `rebase`, `reset`, `stash pop/drop`
+- `git worktree add/remove`, branch delete, force push
+- Deleting or overwriting tracked files; `npm install` / new dependencies
+- Opening or merging a PR; editing `MANIFEST.json` acceptance criteria
+
+#### OK without asking (read-only / low risk)
+
+- `git status`, `git log`, `git fetch`, `git diff`, `git worktree list`
+- Read files, grep, `npm run typecheck`
+- Draft markdown in `docs/moodboard/research/` (no commit until approved)
+
+Dev server and Playwright captures: **propose command first**; run after owner OK
+or when continuing an already-approved verify phase.
+
+#### Subagent delegation rules
+
+- Use background subagents for **multi-step investigation**, verification loops,
+  and repo audits — not as an excuse to skip Phase 1 planning.
+- Subagents **must not** branch, commit, push, remove worktrees, or merge without
+  explicit owner approval in the session.
+- Subagent returns: findings table, recommendation, **blocked items needing owner
+  decision**, and exact commands awaiting approval.
+- Parent synthesizes subagent output; does not restate full reports unless asked.
+- One coherent worker per task (framing fix, repo audit, code review) — avoid
+  parallel agents for the same edit surface.
+
+#### Stop rules
+
+- No hero visual PR without owner side-by-side vs ref capture.
+- No layout change without VOID camera frustum check (1440×900 + mobile + one wide aspect).
+- Coil no-touch: no edits under `src/three/scenes/coil/**` mesh unless plan explicitly allows.
+- If automated probes pass but owner ref fails → **owner wins**; iterate layout/lighting, not probes alone.
+
+#### Pre-army research farm (Phase 2 detail)
+
+Run **before** v5 ARMY for major hero/env PRs. Outputs live in
+`docs/moodboard/research/{topic}/`.
+
+| Agent | Typical artifact | Role |
+|-------|------------------|------|
+| **DESCRIBE** (×N regions) | `DESCRIBE-*.md` | Ref ROI read vs `new_gen` / MANIFEST step |
+| **DESIGN** | `DESIGN-*.md` | Implementation spec from describe inputs |
+| **GAP** | `GAP-*.md` | P0 delta vs prior PR / WIP |
+| **Aggregator** | `RESEARCH-BRIEF-*.md` | Merged ranked one-PR plan + numeric gates |
+| **Research Verifier** | `RESEARCH-VERIFY.md` | Coil boundary, VOID hold, contradictions → **PASS → v5 ARMY Planner** |
+
+Example: `docs/moodboard/research/workshop-realism-v3/`. Larger programs
+(e.g. coil-realism-v1) add 10+10+2 research planners before implementation.
+
+#### v5 ARMY (10 agents per implementation PR)
+
+Canonical roster: `docs/moodboard/baselines/workshop-env-v3/REPORT.md`.
+Artifacts under `docs/moodboard/baselines/{slug}/`:
+
+| Step | Agent | Artifact |
+|------|-------|----------|
+| 1 | **Planner** | `PLAN.md` |
+| 2–3 | **Designer A / B** | `DESIGNER-A.md`, `DESIGNER-B.md` |
+| 4 | **Implementer** | `IMPLEMENTER.md` |
+| 5–6 | **Verifier / Quality** | `VERIFY.md`, `QUALITY.md` |
+| 7–8 | **Fidelity A / B** | `FIDELITY-A.md`, `FIDELITY-B.md` (webgl + DOM) |
+| 9–10 | **Designer A/B recheck** | `DESIGNER-*-RECHECK.md` |
+| — | **Pipeline report** | `REPORT.md` + `capture*.mjs` + `probe-*.mjs` |
+
+Coil implementation PRs add **4 verify subagents** before commit: V-Code-A/B,
+V-UI-A/B (see `baselines/coil-realism-v1/VERIFY.md`).
+
+**Ordering:** pre-army farm → Aggregator → Research Verifier PASS → v5 ARMY
+→ owner UI gate. Maps to parent Phases 2–5 above; Phase 6 git stays owner-gated.
+
 
 - Browsing sources for copy or design *facts* is fine when relevant.
 - Ask before exploratory inspiration browsing.

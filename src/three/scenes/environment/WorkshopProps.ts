@@ -53,28 +53,28 @@ const CRATE_HEIGHT = 0.5
 const FULL_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
   { x: -3.2, z: 3.6, scale: 1.42, rotY: 0.4 },
   { x: 3.4, z: 3.7, scale: 1.4, rotY: -0.48 },
-  { x: -6.2, z: 3.8, scale: 1.1, rotY: 0.8 },
-  { x: 6.2, z: 3.8, scale: 0.85, rotY: -0.6 },
+  { x: -4.9, z: 3.85, scale: 1.1, rotY: 0.8 },
+  { x: 4.9, z: 3.85, scale: 0.85, rotY: -0.6 },
   { x: -3.8, z: 3.9, scale: 1.41, rotY: 0.62 },
   { x: 3.6, z: 3.8, scale: 1.42, rotY: -0.35 },
   { x: -4.0, z: 4.1, scale: 1.3, rotY: 0.55 },
   { x: 4.0, z: 4.0, scale: 1.32, rotY: -0.45 },
   { x: -3.2, z: 7.0, scale: 1.15, rotY: 1.1 },
   { x: 3.2, z: 7.0, scale: 0.9, rotY: -1.0 },
-  { x: -5.8, z: 6.4, scale: 0.8, rotY: 0.15 },
-  { x: 5.8, z: 6.4, scale: 1.05, rotY: -0.2 }
+  { x: -5.0, z: 6.4, scale: 0.8, rotY: 0.15 },
+  { x: 5.0, z: 6.4, scale: 1.05, rotY: -0.2 }
 ]
 
 const MID_SILHOUETTE_Z = 4.25
 
 const LITE_CRATE_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -3.4, z: 4.4, scale: 1.18, rotY: 0.25 },
-  { x: 3.4, z: 4.6, scale: 1.15, rotY: -0.35 },
-  { x: -3.8, z: 4.8, scale: 1.17, rotY: 0.6 },
-  { x: 3.2, z: 4.5, scale: 1.15, rotY: -0.5 }
+  { x: -3.4, z: 4.2, scale: 1.18, rotY: 0.25 },
+  { x: 3.4, z: 4.3, scale: 1.15, rotY: -0.35 },
+  { x: -3.8, z: 4.5, scale: 1.17, rotY: 0.6 },
+  { x: 3.2, z: 4.2, scale: 1.15, rotY: -0.5 }
 ]
 
-/** Foreground heroes — z 1.35–1.65, overlapping stacks per new_gen ref. */
+/** Foreground heroes — z 1.65–2.05, |x| 3.35–3.85; in-frustum lower-thirds per ref. */
 const FULL_PROXY_LAYOUT: Array<{
   x: number
   z: number
@@ -84,34 +84,34 @@ const FULL_PROXY_LAYOUT: Array<{
   rotY: number
   yOffset: number
 }> = [
-  { x: -4.45, z: 1.38, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
-  { x: -3.62, z: 1.52, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
-  { x: 4.45, z: 1.35, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
-  { x: 3.52, z: 1.58, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
-  { x: 4.18, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
+  { x: -4.05, z: 1.52, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
+  { x: -3.72, z: 1.58, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
+  { x: 4.08, z: 1.48, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
+  { x: 3.78, z: 1.55, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
+  { x: 4.02, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
 ]
 
 const LITE_PROXY_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -3.8, z: 4.2, scale: 1.25, rotY: 0.15 },
-  { x: 3.8, z: 4.2, scale: 1.25, rotY: -0.15 }
+  { x: -3.95, z: 1.55, scale: 1.25, rotY: 0.15 },
+  { x: 3.95, z: 1.55, scale: 1.25, rotY: -0.15 }
 ]
 
 const FLOOR_PAPER_LAYOUT: Array<{ x: number; z: number; rotY: number; sx: number; sz: number }> = [
-  { x: -4.1, z: 1.55, rotY: 0.3, sx: 1.0, sz: 0.85 },
-  { x: -3.5, z: 1.85, rotY: -0.15, sx: 0.9, sz: 1.0 },
-  { x: -4.6, z: 2.05, rotY: 0.5, sx: 1.1, sz: 0.75 },
-  { x: 3.9, z: 1.65, rotY: -0.4, sx: 0.95, sz: 0.9 },
-  { x: 3.4, z: 2.0, rotY: 0.2, sx: 0.85, sz: 1.05 },
-  { x: 4.5, z: 1.45, rotY: -0.25, sx: 1.0, sz: 0.8 }
+  { x: -3.92, z: 1.52, rotY: 0.3, sx: 1.0, sz: 0.85 },
+  { x: -3.42, z: 1.68, rotY: -0.15, sx: 0.9, sz: 1.0 },
+  { x: -4.18, z: 1.82, rotY: 0.5, sx: 1.1, sz: 0.75 },
+  { x: 3.88, z: 1.58, rotY: -0.4, sx: 0.95, sz: 0.9 },
+  { x: 3.38, z: 1.72, rotY: 0.2, sx: 0.85, sz: 1.05 },
+  { x: 4.12, z: 1.48, rotY: -0.25, sx: 1.0, sz: 0.8 }
 ]
 
 /** Hero proxy indices for crate-top papers. */
 const PAPER_HERO_INDICES = [0, 2, 4] as const
 const BRASS_HERO_INDEX = 3
 const ROPE_HERO_ANCHORS: Array<{ x: number; z: number; yScale: number }> = [
-  { x: -4.45, z: 1.38, yScale: 1.38 },
-  { x: 3.52, z: 1.58, yScale: 1.25 },
-  { x: 4.45, z: 1.35, yScale: 1.48 }
+  { x: -4.05, z: 1.52, yScale: 1.38 },
+  { x: 3.78, z: 1.55, yScale: 1.25 },
+  { x: 4.08, z: 1.48, yScale: 1.48 }
 ]
 
 function heroTopY(proxy: (typeof FULL_PROXY_LAYOUT)[number]): number {
@@ -173,7 +173,7 @@ function addBenchWithLegs(
 ): void {
   const topGeom = new BoxGeometry(1.8, 0.08, 0.55)
   const top = new Mesh(topGeom, benchMaterial)
-  top.position.set(-4.0, FLOOR_SURFACE_Y + 0.68, 1.6)
+  top.position.set(-3.78, FLOOR_SURFACE_Y + 0.68, 1.58)
   top.rotation.y = 0.12
   geometries.add(topGeom)
   materials.add(benchMaterial)
@@ -189,7 +189,7 @@ function addBenchWithLegs(
   ]
   for (const [lx, lz] of legOffsets) {
     const leg = new Mesh(legGeom, benchMaterial)
-    leg.position.set(-4.0 + lx, FLOOR_SURFACE_Y + 0.3, 1.6 + lz)
+    leg.position.set(-3.78 + lx, FLOOR_SURFACE_Y + 0.3, 1.58 + lz)
     leg.rotation.y = 0.12
     group.add(leg)
   }
@@ -357,7 +357,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
     })
     addRope(
       group,
-      { x: -4.0, z: 1.55 },
+      { x: -3.85, z: 1.52 },
       ropeMaterial,
       geometries,
       materials,
@@ -372,7 +372,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
     const pipeGeom = new CylinderGeometry(0.045, 0.045, 1.15, 8)
     const pipe = new Mesh(pipeGeom, pipeMaterial)
-    pipe.position.set(-5.2, FLOOR_SURFACE_Y + 0.58, 3.85)
+    pipe.position.set(-4.8, FLOOR_SURFACE_Y + 0.58, 3.9)
     pipe.rotation.z = 0.08
     pipe.rotation.x = 0.05
     geometries.add(pipeGeom)
@@ -380,7 +380,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
     const stoolGeom = new BoxGeometry(0.34, 0.42, 0.34)
     const stool = new Mesh(stoolGeom, stoolMaterial)
-    stool.position.set(-5.45, FLOOR_SURFACE_Y + 0.21, 4.15)
+    stool.position.set(-4.95, FLOOR_SURFACE_Y + 0.21, 4.12)
     stool.rotation.y = 0.35
     geometries.add(stoolGeom)
     group.add(stool)

@@ -272,12 +272,12 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
 
       float propContactAo(vec2 xz) {
         float ao = 1.0;
-        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(-4.45, 1.38))));
-        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(-3.62, 1.52))));
-        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(4.45, 1.35))));
-        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(3.52, 1.58))));
-        ao *= mix(1.0, 0.64, smoothstep(0.58, 0.05, length(xz - vec2(4.18, 1.62))));
-        ao *= mix(1.0, 0.64, smoothstep(0.85, 0.08, length(xz - vec2(-4.0, 1.6))));
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(-4.05, 1.52))));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(-3.72, 1.58))));
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(4.08, 1.48))));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(3.78, 1.55))));
+        ao *= mix(1.0, 0.64, smoothstep(0.58, 0.05, length(xz - vec2(4.02, 1.62))));
+        ao *= mix(1.0, 0.64, smoothstep(0.85, 0.08, length(xz - vec2(-3.78, 1.58))));
         return ao;
       }
 

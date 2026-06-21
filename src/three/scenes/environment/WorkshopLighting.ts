@@ -40,12 +40,12 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     lights.push(rightWindow)
 
     const leftRim = new PointLight(PRACTICAL_WARM, 0.38, 6.5, 1.5)
-    leftRim.position.set(-3.5, 1.8, 1.7)
+    leftRim.position.set(-3.85, 1.8, 1.62)
     group.add(leftRim)
     propRimLights.push(leftRim)
 
     const rightRim = new PointLight(PRACTICAL_WARM, 0.34, 6.5, 1.5)
-    rightRim.position.set(3.5, 1.8, 1.7)
+    rightRim.position.set(3.85, 1.8, 1.6)
     group.add(rightRim)
     propRimLights.push(rightRim)
 
@@ -54,22 +54,22 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     group.add(propFill)
 
     const floorAccentL = new PointLight(PRACTICAL_WARM, 0.3, 7, 1.6)
-    floorAccentL.position.set(-3.4, 0.48, 1.75)
+    floorAccentL.position.set(-3.85, 0.48, 1.58)
     group.add(floorAccentL)
     propRimLights.push(floorAccentL)
 
     const floorAccentR = new PointLight(PRACTICAL_WARM, 0.28, 7, 1.6)
-    floorAccentR.position.set(3.4, 0.42, 1.65)
+    floorAccentR.position.set(3.75, 0.42, 1.55)
     group.add(floorAccentR)
     propRimLights.push(floorAccentR)
 
     const leftBounce = new PointLight(PRACTICAL_WARM, 0.32, 6.5, 1.45)
-    leftBounce.position.set(-3.6, 0.62, 1.55)
+    leftBounce.position.set(-3.9, 0.62, 1.58)
     group.add(leftBounce)
     propRimLights.push(leftBounce)
 
     const rightBounce = new PointLight(PRACTICAL_WARM, 0.34, 6.5, 1.45)
-    rightBounce.position.set(3.6, 0.62, 1.58)
+    rightBounce.position.set(3.8, 0.62, 1.58)
     group.add(rightBounce)
     propRimLights.push(rightBounce)
 
@@ -83,7 +83,7 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     lights.push(centerWindow)
 
     const propRim = new PointLight(PRACTICAL_WARM, 0.28 * liteScale, 4.2)
-    propRim.position.set(-3.0, 1.45, 3.7)
+    propRim.position.set(-3.95, 1.5, 1.55)
     group.add(propRim)
     propRimLights.push(propRim)
   }
