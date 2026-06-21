@@ -176,7 +176,10 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
 
     const isIdle = scroll.signal < 0.05 && scroll.overload < 0.05
     const fogDensity = isIdle ? 0.046 * 0.92 : 0.046
-    shaftMaterial.opacity = Math.min(0.18, shaftBaseOpacity * (1 + fogDensity * 6))
+    shaftMaterial.opacity = Math.min(
+      0.28,
+      (shaftBaseOpacity + 0.03) * (0.9 + windowBoost * 0.42) * (1 + fogDensity * 4)
+    )
   }
 
   const dispose = () => {

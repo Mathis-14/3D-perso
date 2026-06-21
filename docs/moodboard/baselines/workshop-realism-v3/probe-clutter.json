@@ -1,0 +1,26 @@
+{
+  "crateLeft": {
+    "mean": 0.0313,
+    "sigma": 0.0082,
+    "min": 0.0126,
+    "max": 0.0594
+  },
+  "crateRight": {
+    "mean": 0.0394,
+    "sigma": 0.0104,
+    "min": 0.0154,
+    "max": 0.0683
+  },
+  "benchLeft": {
+    "mean": 0.0373,
+    "sigma": 0.0091,
+    "min": 0.0126,
+    "max": 0.0672
+  },
+  "floorCenter": {
+    "mean": 0.1307,
+    "sigma": 0.0742,
+    "min": 0.0017,
+    "max": 0.2468
+  }
+}

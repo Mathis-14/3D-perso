@@ -65,23 +65,45 @@ export const createWindowEmissiveMaterial = createFrostedWindowMaterial
 
 export function createCrateWoodMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#5a4838',
+    color: '#e8d4c0',
     roughness: 0.88,
     metalness: 0.02,
-    emissive: '#1a1410',
-    emissiveIntensity: 0.08,
-    envMapIntensity: 0.42
+    emissive: '#3a2818',
+    emissiveIntensity: 0.12,
+    envMapIntensity: 0.46
+  })
+}
+
+export function createDepthCrateWoodMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#4a3c30',
+    roughness: 0.93,
+    metalness: 0.02,
+    emissive: '#2a2018',
+    emissiveIntensity: 0.1,
+    envMapIntensity: 0.36
+  })
+}
+
+export function createCrateInteriorMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#0e0a08',
+    roughness: 0.98,
+    metalness: 0,
+    emissive: '#060504',
+    emissiveIntensity: 0.015,
+    envMapIntensity: 0.1
   })
 }
 
 export function createIronBandMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
     color: '#2a2420',
-    roughness: 0.48,
-    metalness: 0.72,
-    emissive: '#0a0806',
-    emissiveIntensity: 0.04,
-    envMapIntensity: 0.55
+    roughness: 0.56,
+    metalness: 0.76,
+    emissive: '#1a2838',
+    emissiveIntensity: 0.025,
+    envMapIntensity: 0.5
   })
 }
 
@@ -115,6 +137,37 @@ export function createBenchMaterial(): MeshStandardMaterial {
     roughness: 0.86,
     metalness: 0.04,
     envMapIntensity: 0.38
+  })
+}
+
+export function createPlatformLipMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#2a2824',
+    roughness: 0.88,
+    metalness: 0.04,
+    emissive: '#141820',
+    emissiveIntensity: 0.06,
+    envMapIntensity: 0.38
+  })
+}
+
+export function createPipePropMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#6a5038',
+    roughness: 0.42,
+    metalness: 0.78,
+    emissive: '#1a1410',
+    emissiveIntensity: 0.04,
+    envMapIntensity: 0.55
+  })
+}
+
+export function createStoolMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: '#3a3028',
+    roughness: 0.9,
+    metalness: 0.02,
+    envMapIntensity: 0.36
   })
 }
 
@@ -155,7 +208,14 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       uSignal: { value: 0 },
       uReveal: { value: 0 },
       uSignalColor: { value: SIGNAL_POOL_COLOR.clone() },
-      uRevealColor: { value: REVEAL_POOL_COLOR.clone() }
+      uRevealColor: { value: REVEAL_POOL_COLOR.clone() },
+      uHasMaps: { value: 0 },
+      uWoodAlbedo: { value: null },
+      uWoodNormal: { value: null },
+      uWoodAo: { value: null },
+      uStoneAlbedo: { value: null },
+      uStoneNormal: { value: null },
+      uStoneAo: { value: null }
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -176,43 +236,109 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       uniform float uReveal;
       uniform vec3 uSignalColor;
       uniform vec3 uRevealColor;
+      uniform int uHasMaps;
+      uniform sampler2D uWoodAlbedo;
+      uniform sampler2D uWoodNormal;
+      uniform sampler2D uWoodAo;
+      uniform sampler2D uStoneAlbedo;
+      uniform sampler2D uStoneNormal;
+      uniform sampler2D uStoneAo;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      float valueNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash(i);
+        float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0));
+        float d = hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.55;
+        for (int i = 0; i < 4; i++) {
+          v += a * valueNoise(p);
+          p = p * 2.08 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      float propContactAo(vec2 xz) {
+        float ao = 1.0;
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(-4.45, 1.38))));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(-3.62, 1.52))));
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(4.45, 1.35))));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(3.52, 1.58))));
+        ao *= mix(1.0, 0.64, smoothstep(0.58, 0.05, length(xz - vec2(4.18, 1.62))));
+        ao *= mix(1.0, 0.64, smoothstep(0.85, 0.08, length(xz - vec2(-4.0, 1.6))));
+        return ao;
+      }
+
+      float woodPlanks(vec2 xz) {
+        float plankW = 0.52;
+        float row = floor(xz.y / 2.8);
+        float stagger = hash(vec2(row, 0.0)) * 0.22;
+        float u = fract((xz.x + stagger) / plankW);
+        float seam = smoothstep(0.035, 0.0, abs(u - 0.5) - 0.46);
+        float grain = sin(xz.y * 14.0 + xz.x * 1.4 + row * 0.8) * 0.012;
+        return 1.0 - seam * 0.22 + grain;
+      }
+
+      float stoneSlabs(vec2 xz) {
+        vec2 slabSize = vec2(3.6, 3.2);
+        vec2 cell = floor(xz / slabSize);
+        vec2 uv = fract(xz / slabSize);
+        float mortarX = smoothstep(0.04, 0.0, min(uv.x, 1.0 - uv.x));
+        float mortarY = smoothstep(0.04, 0.0, min(uv.y, 1.0 - uv.y));
+        float mortar = max(mortarX, mortarY);
+        float slabVar = mix(0.94, 1.06, hash(cell));
+        return slabVar * (1.0 - mortar * 0.18);
       }
 
       void main() {
         vec2 xz = vWorldPos.xz;
         float dist = length(xz);
 
-        float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.35, dist);
-        float edgeAo = 1.0 - 0.30 * (
-          smoothstep(uPlatformRadius - 0.18, uPlatformRadius, dist) *
-          (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.28, dist))
+        float platformMask = smoothstep(uPlatformRadius, uPlatformRadius + 0.42, dist);
+        float edgeAo = 1.0 - 0.34 * (
+          smoothstep(uPlatformRadius - 0.22, uPlatformRadius, dist) *
+          (1.0 - smoothstep(uPlatformRadius, uPlatformRadius + 0.32, dist))
         );
 
-        vec3 wood = uWoodColor.rgb * 0.56 + vec3(0.024, 0.022, 0.028);
-        vec3 stone = uStoneColor.rgb * 0.54 + vec3(0.022, 0.024, 0.03);
+        vec3 wood = uWoodColor.rgb * 0.62 + vec3(0.028, 0.024, 0.02);
+        vec3 stone = uStoneColor.rgb * 0.58 + vec3(0.024, 0.026, 0.032);
 
-        float grainMed = sin(xz.x * 4.2 + xz.y * 0.6) * sin(xz.y * 3.6);
-        float grainCoarse = sin((xz.x + xz.y) * 1.8);
-        float grain = 0.008 * grainMed + 0.006 * grainCoarse;
+        float micro = fbm(xz * 3.8) * 0.028 - 0.014;
+        float macro = fbm(xz * 0.45) * 0.04 - 0.02;
 
-        float speckle = (hash(floor(xz * 22.0)) - 0.5) * 0.012;
+        float plankMod = mix(woodPlanks(xz), stoneSlabs(xz), platformMask * 0.85 + 0.08);
+        float contactAo = propContactAo(xz);
 
-        float slabSize = 8.0;
-        vec2 slabCell = floor(xz / slabSize);
-        float slabHash = hash(slabCell);
-        float slabVar = mix(0.97, 1.03, slabHash);
-        float macro =
-          0.5 + 0.5 * sin(xz.x * 0.18 + slabHash * 2.1) * sin(xz.y * 0.15 + slabHash * 1.7);
-        float macroVar = mix(0.96, 1.04, macro);
+        float vignette = 1.0 - 0.16 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
 
-        float vignette = 1.0 - 0.18 * smoothstep(uFloorExtent * 0.55, uFloorExtent * 0.95, dist);
+        vec3 surface = mix(wood, stone, platformMask * 0.8 + 0.1);
+        surface *= plankMod * edgeAo * contactAo * vignette;
+        surface += vec3(micro + macro);
 
-        vec3 surface = mix(wood, stone, platformMask * 0.82 + 0.12);
-        surface *= slabVar * macroVar * edgeAo * vignette;
-        surface += vec3(grain + speckle);
+        if (uHasMaps == 1) {
+          vec2 woodUv = xz * 0.38;
+          vec2 stoneUv = xz * 0.24;
+          vec3 woodTex = texture2D(uWoodAlbedo, woodUv).rgb;
+          vec3 stoneTex = texture2D(uStoneAlbedo, stoneUv).rgb;
+          float woodAo = texture2D(uWoodAo, woodUv).r;
+          float stoneAo = texture2D(uStoneAo, stoneUv).r;
+          vec3 texBlend = mix(woodTex, stoneTex, platformMask * 0.82 + 0.1);
+          float aoBlend = mix(woodAo, stoneAo, platformMask);
+          surface = mix(surface, texBlend * mix(wood, stone, platformMask) * 1.15, 0.68);
+          surface *= mix(1.0, aoBlend, 0.62);
+        }
 
         float signalPool = smoothstep(2.8, 0.35, dist) * uSignal;
         float revealPool = smoothstep(2.2, 0.15, dist) * uReveal;

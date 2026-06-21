@@ -1,12 +1,30 @@
-import { Group, Mesh, PlaneGeometry, ShaderMaterial, type Material } from 'three'
+import {
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  RingGeometry,
+  ShaderMaterial,
+  type Material
+} from 'three'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
-import { FLOOR_PLANE_D, FLOOR_PLANE_W, FLOOR_SURFACE_Y } from './stageConstants'
-import { computeFloorPhaseUniforms, createFloorMaterial } from './workshopMaterials'
+import {
+  FLOOR_PLANE_D,
+  FLOOR_PLANE_W,
+  FLOOR_SURFACE_Y,
+  PLATFORM_CLEAR_RADIUS
+} from './stageConstants'
+import {
+  computeFloorPhaseUniforms,
+  createFloorMaterial,
+  createPlatformLipMaterial
+} from './workshopMaterials'
 
 export interface WorkshopFloor {
   group: Group
   mesh: Mesh
+  floorMaterial: ShaderMaterial | MeshStandardMaterial
   tick: (scroll: ScrollState) => void
   dispose: () => void
 }
@@ -22,6 +40,28 @@ export function createWorkshopFloor(tier: SceneTier): WorkshopFloor {
   mesh.renderOrder = 1
   group.add(mesh)
 
+  const disposables: Array<{ dispose: () => void }> = [geometry, material as Material]
+
+  if (tier === 'full') {
+    const lipMaterial = createPlatformLipMaterial()
+    const lipOuter = PLATFORM_CLEAR_RADIUS + 0.22
+    const lipGeom = new RingGeometry(PLATFORM_CLEAR_RADIUS, lipOuter, 64)
+    lipGeom.rotateX(-Math.PI / 2)
+    const lip = new Mesh(lipGeom, lipMaterial)
+    lip.position.y = FLOOR_SURFACE_Y + 0.028
+    lip.renderOrder = 2
+    group.add(lip)
+    disposables.push(lipGeom, lipMaterial)
+
+    const stepGeom = new RingGeometry(PLATFORM_CLEAR_RADIUS * 0.72, PLATFORM_CLEAR_RADIUS * 0.98, 48)
+    stepGeom.rotateX(-Math.PI / 2)
+    const step = new Mesh(stepGeom, lipMaterial)
+    step.position.y = FLOOR_SURFACE_Y + 0.018
+    step.renderOrder = 2
+    group.add(step)
+    disposables.push(stepGeom)
+  }
+
   const tick: WorkshopFloor['tick'] = (scroll) => {
     if (!(material instanceof ShaderMaterial)) return
     const { signal, reveal } = computeFloorPhaseUniforms(scroll)
@@ -30,9 +70,8 @@ export function createWorkshopFloor(tier: SceneTier): WorkshopFloor {
   }
 
   const dispose = () => {
-    geometry.dispose()
-    ;(material as Material).dispose()
+    for (const item of disposables) item.dispose()
   }
 
-  return { group, mesh, tick, dispose }
+  return { group, mesh, floorMaterial: material, tick, dispose }
 }

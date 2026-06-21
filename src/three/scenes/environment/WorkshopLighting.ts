@@ -1,4 +1,4 @@
-import { DirectionalLight, Group, PointLight } from 'three'
+import { Color, DirectionalLight, Group, PointLight } from 'three'
 import { ACCENT_ARC, PRACTICAL_WARM, WINDOW_LIGHT } from '../../palette'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
@@ -11,18 +11,21 @@ export interface WorkshopLighting {
   dispose: () => void
 }
 
+const spillTint = new Color()
+
 export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
   const group = new Group()
   const lights: DirectionalLight[] = []
   const pointLights: PointLight[] = []
   const propRimLights: PointLight[] = []
   let propFill: DirectionalLight | null = null
+  let platformBounce: DirectionalLight | null = null
 
   const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
   const liteScale = tier === 'lite' ? 0.65 : 1
 
-  const platformSpill = new PointLight(ACCENT_ARC, 0, 8, 2)
-  platformSpill.position.set(0, 0.2, 0)
+  const platformSpill = new PointLight(ACCENT_ARC, 0.15, 11, 1.35)
+  platformSpill.position.set(0, 0.45, 0.6)
   group.add(platformSpill)
 
   if (tier === 'full') {
@@ -36,19 +39,43 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     group.add(rightWindow)
     lights.push(rightWindow)
 
-    const leftRim = new PointLight(PRACTICAL_WARM, 0.38, 5.5)
-    leftRim.position.set(-3.5, 1.8, 2.0)
+    const leftRim = new PointLight(PRACTICAL_WARM, 0.38, 6.5, 1.5)
+    leftRim.position.set(-3.5, 1.8, 1.7)
     group.add(leftRim)
     propRimLights.push(leftRim)
 
-    const rightRim = new PointLight(PRACTICAL_WARM, 0.32, 5.5)
-    rightRim.position.set(3.5, 1.8, 2.0)
+    const rightRim = new PointLight(PRACTICAL_WARM, 0.34, 6.5, 1.5)
+    rightRim.position.set(3.5, 1.8, 1.7)
     group.add(rightRim)
     propRimLights.push(rightRim)
 
     propFill = new DirectionalLight(PRACTICAL_WARM, 0.18)
     propFill.position.set(-2.0, 2.4, 5.5)
     group.add(propFill)
+
+    const floorAccentL = new PointLight(PRACTICAL_WARM, 0.3, 7, 1.6)
+    floorAccentL.position.set(-3.4, 0.48, 1.75)
+    group.add(floorAccentL)
+    propRimLights.push(floorAccentL)
+
+    const floorAccentR = new PointLight(PRACTICAL_WARM, 0.28, 7, 1.6)
+    floorAccentR.position.set(3.4, 0.42, 1.65)
+    group.add(floorAccentR)
+    propRimLights.push(floorAccentR)
+
+    const leftBounce = new PointLight(PRACTICAL_WARM, 0.32, 6.5, 1.45)
+    leftBounce.position.set(-3.6, 0.62, 1.55)
+    group.add(leftBounce)
+    propRimLights.push(leftBounce)
+
+    const rightBounce = new PointLight(PRACTICAL_WARM, 0.34, 6.5, 1.45)
+    rightBounce.position.set(3.6, 0.62, 1.58)
+    group.add(rightBounce)
+    propRimLights.push(rightBounce)
+
+    platformBounce = new DirectionalLight(PRACTICAL_WARM, 0.14)
+    platformBounce.position.set(0, 0.9, -0.4)
+    group.add(platformBounce)
   } else {
     const centerWindow = new DirectionalLight(WINDOW_LIGHT, 0.32)
     centerWindow.position.set(0, WINDOW_Y, BACK_WALL_Z - 1.5)
@@ -83,26 +110,36 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
       light.intensity = pointIntensity
     }
 
-    const propRimFade = Math.max(0, 1 - scroll.signal / 0.15)
-    const rimIntensities = tier === 'full' ? [0.38, 0.32] : [0.28]
+    const propRimFade = 0.48 + 0.52 * Math.max(0, 1 - scroll.signal / 0.5)
+    const rimIntensities =
+      tier === 'full' ? [0.42, 0.38, 0.34, 0.32, 0.36, 0.38] : [0.28]
     propRimLights.forEach((light, index) => {
       const base = rimIntensities[index] ?? 0.28
       light.intensity = base * propRimFade * liteScale
     })
 
     if (propFill) {
-      propFill.intensity = 0.18 * propRimFade * liteScale
+      propFill.intensity = (0.16 + scroll.signal * 0.12) * propRimFade * liteScale
     }
 
     const revealBand =
       scroll.manualCharge >= 0.5
         ? Math.min(1, (scroll.manualCharge - 0.5) / 0.25)
         : 0
-    platformSpill.intensity = scroll.signal * 0.85 + revealBand * 1.2
+    const signal = scroll.signal
+    platformSpill.color.copy(
+      spillTint.copy(ACCENT_ARC).lerp(PRACTICAL_WARM, Math.min(1, signal * 0.55 + 0.22))
+    )
+    platformSpill.intensity = 0.15 + signal * 0.85 + revealBand * 1.0
+
+    if (platformBounce) {
+      platformBounce.intensity = (0.14 + signal * 0.38 + revealBand * 0.2) * liteScale
+    }
   }
 
   const dispose = () => {
     platformSpill.dispose()
+    platformBounce?.dispose()
     for (const light of lights) {
       light.dispose()
     }
