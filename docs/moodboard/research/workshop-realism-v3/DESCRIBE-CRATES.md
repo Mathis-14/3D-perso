@@ -25,4 +25,13 @@
 
 ## VOID hold
 
-Camera VOID `(0, 1.00, 7.20)` FOV 36 — heroes stay z **1.35–1.65**, |x| **3.5–4.5**.
+Camera VOID `(0, 1.00, 7.20)` FOV 36 — heroes stay z **1.35–1.65**.
+
+| Tier | |x| band @ z 1.35–1.65 | Notes |
+|------|----------------------|-------|
+| **Full** | **≤ ~3.0** @ aspect **1.6** (1440×900); aspect lerp to **~4.6–4.9** outer heroes @ **2.37** (2560×1080) | `crateFraming.ts` — scales/rotY/yOffset fixed |
+| **Lite phone** (≤430px) | **±0.55** @ z **~0.85** | 390×844 recommendation |
+| **Lite tablet** (431–799px) | **±2.1** @ z **~0.8**, scale **~1.1** | landscape tablet |
+| **Lite portrait** | depth `LITE_CRATE_LAYOUT` **skipped** | width < 800 && height > width |
+
+Frustum gate: max hero |ndcX| **≤ 0.98** @ 1440×900 (probe `probe-frustum-crates.mjs`).
