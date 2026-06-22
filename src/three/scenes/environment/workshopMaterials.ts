@@ -1,6 +1,7 @@
-import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial } from 'three'
+import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial, Vector2 } from 'three'
 import { WINDOW_LIGHT, WORKSHOP_STONE, WORKSHOP_WOOD } from '../../palette'
 import type { ScrollState } from '../../core/Loop'
+import { resolveContactAoAnchors } from './crateFraming'
 import type { SceneTier } from './detectSceneTier'
 import { FLOOR_PLANE_D, FLOOR_PLANE_W, PLATFORM_CLEAR_RADIUS } from './stageConstants'
 
@@ -147,7 +148,10 @@ export function createPlatformLipMaterial(): MeshStandardMaterial {
     metalness: 0.04,
     emissive: '#141820',
     emissiveIntensity: 0.06,
-    envMapIntensity: 0.38
+    envMapIntensity: 0.38,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
   })
 }
 
@@ -173,12 +177,15 @@ export function createStoolMaterial(): MeshStandardMaterial {
 
 export function createPaperMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#e8e4dc',
-    emissive: '#e8e4dc',
-    emissiveIntensity: 0.04,
-    roughness: 0.92,
+    color: '#b8b0a4',
+    emissive: '#a8a098',
+    emissiveIntensity: 0,
+    roughness: 0.94,
     metalness: 0,
-    envMapIntensity: 0.34
+    envMapIntensity: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
   })
 }
 
@@ -190,6 +197,15 @@ export function createRopeMaterial(): MeshStandardMaterial {
   })
 }
 
+function buildContactAoUniforms(): Record<string, { value: Vector2 }> {
+  const anchors = resolveContactAoAnchors()
+  const uniforms: Record<string, { value: Vector2 }> = {}
+  anchors.forEach((anchor, index) => {
+    uniforms[`uContactAo${index}`] = { value: new Vector2(anchor.x, anchor.z) }
+  })
+  return uniforms
+}
+
 export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | ShaderMaterial {
   if (tier === 'lite') {
     return new MeshStandardMaterial({
@@ -198,6 +214,8 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       metalness: 0.02
     })
   }
+
+  const contactAoUniforms = buildContactAoUniforms()
 
   return new ShaderMaterial({
     uniforms: {
@@ -215,7 +233,8 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       uWoodAo: { value: null },
       uStoneAlbedo: { value: null },
       uStoneNormal: { value: null },
-      uStoneAo: { value: null }
+      uStoneAo: { value: null },
+      ...contactAoUniforms
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -243,6 +262,12 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       uniform sampler2D uStoneAlbedo;
       uniform sampler2D uStoneNormal;
       uniform sampler2D uStoneAo;
+      uniform vec2 uContactAo0;
+      uniform vec2 uContactAo1;
+      uniform vec2 uContactAo2;
+      uniform vec2 uContactAo3;
+      uniform vec2 uContactAo4;
+      uniform vec2 uContactAo5;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -272,12 +297,12 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
 
       float propContactAo(vec2 xz) {
         float ao = 1.0;
-        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(-4.45, 1.38))));
-        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(-3.62, 1.52))));
-        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - vec2(4.45, 1.35))));
-        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - vec2(3.52, 1.58))));
-        ao *= mix(1.0, 0.64, smoothstep(0.58, 0.05, length(xz - vec2(4.18, 1.62))));
-        ao *= mix(1.0, 0.64, smoothstep(0.85, 0.08, length(xz - vec2(-4.0, 1.6))));
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - uContactAo0)));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - uContactAo1)));
+        ao *= mix(1.0, 0.58, smoothstep(0.72, 0.06, length(xz - uContactAo2)));
+        ao *= mix(1.0, 0.62, smoothstep(0.62, 0.05, length(xz - uContactAo3)));
+        ao *= mix(1.0, 0.64, smoothstep(0.58, 0.05, length(xz - uContactAo4)));
+        ao *= mix(1.0, 0.64, smoothstep(0.85, 0.08, length(xz - uContactAo5)));
         return ao;
       }
 
