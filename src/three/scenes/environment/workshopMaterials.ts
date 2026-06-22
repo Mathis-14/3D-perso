@@ -148,7 +148,10 @@ export function createPlatformLipMaterial(): MeshStandardMaterial {
     metalness: 0.04,
     emissive: '#141820',
     emissiveIntensity: 0.06,
-    envMapIntensity: 0.38
+    envMapIntensity: 0.38,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
   })
 }
 
@@ -174,12 +177,15 @@ export function createStoolMaterial(): MeshStandardMaterial {
 
 export function createPaperMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#d0ccc4',
-    emissive: '#d0ccc4',
-    emissiveIntensity: 0.01,
-    roughness: 0.92,
+    color: '#b8b0a4',
+    emissive: '#a8a098',
+    emissiveIntensity: 0,
+    roughness: 0.94,
     metalness: 0,
-    envMapIntensity: 0.15
+    envMapIntensity: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
   })
 }
 

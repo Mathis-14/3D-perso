@@ -295,7 +295,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
       paperMaterial,
       cratePaperCount + floorPapers.length
     )
-    papers.renderOrder = 1
+    papers.renderOrder = 3
 
     PAPER_HERO_INDICES.forEach((heroIndex, paperIndex) => {
       const proxy = fullHeroes[heroIndex]!
@@ -307,7 +307,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
       tmpMatrix.identity()
       tmpMatrix.makeRotationY(paper.rotY)
       tmpMatrix.scale(new Vector3(paper.sx, 1, paper.sz))
-      tmpMatrix.setPosition(paper.x, FLOOR_SURFACE_Y + 0.015, paper.z)
+      tmpMatrix.setPosition(paper.x, FLOOR_SURFACE_Y + 0.04, paper.z)
       papers.setMatrixAt(cratePaperCount + index, tmpMatrix)
     })
     papers.instanceMatrix.needsUpdate = true
