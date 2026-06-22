@@ -82,10 +82,15 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     group.add(centerWindow)
     lights.push(centerWindow)
 
-    const propRim = new PointLight(PRACTICAL_WARM, 0.28 * liteScale, 4.2)
-    propRim.position.set(-3.95, 1.5, 1.55)
-    group.add(propRim)
-    propRimLights.push(propRim)
+    const leftRim = new PointLight(PRACTICAL_WARM, 0.28 * liteScale, 4.2)
+    leftRim.position.set(-0.66, 1.35, 0.92)
+    group.add(leftRim)
+    propRimLights.push(leftRim)
+
+    const rightRim = new PointLight(PRACTICAL_WARM, 0.24 * liteScale, 4.0)
+    rightRim.position.set(0.64, 1.32, 0.68)
+    group.add(rightRim)
+    propRimLights.push(rightRim)
   }
 
   for (const x of windowXs) {
@@ -112,7 +117,7 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
 
     const propRimFade = 0.48 + 0.52 * Math.max(0, 1 - scroll.signal / 0.5)
     const rimIntensities =
-      tier === 'full' ? [0.42, 0.38, 0.34, 0.32, 0.36, 0.38] : [0.28]
+      tier === 'full' ? [0.42, 0.38, 0.34, 0.32, 0.36, 0.38] : [0.28, 0.24]
     propRimLights.forEach((light, index) => {
       const base = rimIntensities[index] ?? 0.28
       light.intensity = base * propRimFade * liteScale

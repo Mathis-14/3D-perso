@@ -91,9 +91,10 @@ const FULL_PROXY_LAYOUT: Array<{
   { x: 4.02, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
 ]
 
+/** Lite heroes — VOID mobile portrait frustum: |x| ≤ ~0.70 @ z 0.55–0.95 (375×812). */
 const LITE_PROXY_LAYOUT: Array<{ x: number; z: number; scale: number; rotY: number }> = [
-  { x: -3.95, z: 1.55, scale: 1.25, rotY: 0.15 },
-  { x: 3.95, z: 1.55, scale: 1.25, rotY: -0.15 }
+  { x: -0.66, z: 0.92, scale: 1.1, rotY: 0.22 },
+  { x: 0.64, z: 0.68, scale: 1.08, rotY: -0.2 }
 ]
 
 const FLOOR_PAPER_LAYOUT: Array<{ x: number; z: number; rotY: number; sx: number; sz: number }> = [
