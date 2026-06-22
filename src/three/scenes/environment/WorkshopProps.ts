@@ -24,7 +24,6 @@ import {
   resolveFloorRopeAnchor,
   resolveFullHeroProxies,
   resolveLiteHeroProxies,
-  resolveRopeAnchors,
   type FullHeroProxy
 } from './crateFraming'
 import { FLOOR_SURFACE_Y } from './stageConstants'
@@ -36,9 +35,7 @@ import {
   createDepthCrateWoodMaterial,
   createIronBandMaterial,
   createPaperMaterial,
-  createPipePropMaterial,
   createRopeMaterial,
-  createStoolMaterial,
   computeWindowBoost
 } from './workshopMaterials'
 
@@ -169,22 +166,21 @@ function addBenchWithLegs(
   }
 }
 
-function addRope(
+function addFloorRopeCoil(
   group: Group,
   anchor: { x: number; z: number },
   material: MeshStandardMaterial,
   geometries: Set<{ dispose: () => void }>,
-  materials: Set<Material>,
-  offset: Vector3,
-  startHeight: number
+  materials: Set<Material>
 ): void {
+  const y = FLOOR_SURFACE_Y + 0.04
   const ropeCurve = new CatmullRomCurve3([
-    new Vector3(anchor.x - 0.12, startHeight, anchor.z - 0.08).add(offset),
-    new Vector3(anchor.x + 0.04, startHeight * 0.65, anchor.z + 0.14).add(offset),
-    new Vector3(anchor.x + 0.22, FLOOR_SURFACE_Y + 0.22, anchor.z + 0.28).add(offset),
-    new Vector3(anchor.x + 0.38, FLOOR_SURFACE_Y + 0.06, anchor.z + 0.48).add(offset)
+    new Vector3(anchor.x - 0.18, y, anchor.z - 0.06),
+    new Vector3(anchor.x - 0.06, y + 0.02, anchor.z + 0.04),
+    new Vector3(anchor.x + 0.1, y, anchor.z + 0.12),
+    new Vector3(anchor.x + 0.22, y + 0.015, anchor.z - 0.02)
   ])
-  const ropeGeometry = new TubeGeometry(ropeCurve, 24, 0.028, 6, false)
+  const ropeGeometry = new TubeGeometry(ropeCurve, 20, 0.022, 6, false)
   const rope = new Mesh(ropeGeometry, material)
   geometries.add(ropeGeometry)
   materials.add(material)
@@ -315,55 +311,8 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
 
     const ropeMaterial = createRopeMaterial()
     materials.add(ropeMaterial)
-    const ropeAnchors = resolveRopeAnchors(fullHeroes)
-    const ropeOffsets = [
-      new Vector3(0, 0, 0),
-      new Vector3(0.28, 0, -0.18),
-      new Vector3(-0.15, 0, 0.12)
-    ]
-    ropeAnchors.forEach((anchor, i) => {
-      const startHeight =
-        FLOOR_SURFACE_Y + CRATE_HEIGHT * anchor.yScale * 0.95 * 0.92
-      addRope(
-        group,
-        anchor,
-        ropeMaterial,
-        geometries,
-        materials,
-        ropeOffsets[i] ?? new Vector3(),
-        startHeight
-      )
-    })
     const floorRopeAnchor = resolveFloorRopeAnchor(fullHeroes)
-    addRope(
-      group,
-      floorRopeAnchor,
-      ropeMaterial,
-      geometries,
-      materials,
-      new Vector3(0, 0, 0),
-      FLOOR_SURFACE_Y + 0.08
-    )
-
-    const pipeMaterial = createPipePropMaterial()
-    const stoolMaterial = createStoolMaterial()
-    materials.add(pipeMaterial)
-    materials.add(stoolMaterial)
-
-    const pipeGeom = new CylinderGeometry(0.045, 0.045, 1.15, 8)
-    const pipe = new Mesh(pipeGeom, pipeMaterial)
-    pipe.position.set(-4.8, FLOOR_SURFACE_Y + 0.58, 3.9)
-    pipe.rotation.z = 0.08
-    pipe.rotation.x = 0.05
-    geometries.add(pipeGeom)
-    group.add(pipe)
-
-    const stoolGeom = new BoxGeometry(0.34, 0.42, 0.34)
-    const stool = new Mesh(stoolGeom, stoolMaterial)
-    stool.position.set(-4.95, FLOOR_SURFACE_Y + 0.21, 4.12)
-    stool.rotation.y = 0.35
-    geometries.add(stoolGeom)
-    group.add(stool)
+    addFloorRopeCoil(group, floorRopeAnchor, ropeMaterial, geometries, materials)
   }
 
   const tick: WorkshopProps['tick'] = (scroll) => {

@@ -161,7 +161,7 @@ export function resolveBenchAnchor(heroes: FullHeroProxy[]): { x: number; z: num
 
 export function resolveFloorRopeAnchor(heroes: FullHeroProxy[]): { x: number; z: number } {
   const h0 = heroes[0]!
-  return { x: h0.x + 0.2, z: h0.z }
+  return { x: h0.x - 0.42, z: h0.z + 0.08 }
 }
 
 export function resolveFullLightingAnchors(heroes: FullHeroProxy[]): FullLightingAnchors {
