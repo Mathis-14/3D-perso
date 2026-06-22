@@ -174,12 +174,12 @@ export function createStoolMaterial(): MeshStandardMaterial {
 
 export function createPaperMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#e8e4dc',
-    emissive: '#e8e4dc',
-    emissiveIntensity: 0.04,
+    color: '#d0ccc4',
+    emissive: '#d0ccc4',
+    emissiveIntensity: 0.01,
     roughness: 0.92,
     metalness: 0,
-    envMapIntensity: 0.34
+    envMapIntensity: 0.15
   })
 }
 

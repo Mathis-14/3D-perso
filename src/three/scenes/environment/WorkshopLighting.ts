@@ -4,6 +4,8 @@ import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
 import {
   getBuildAspect,
+  PLATFORM_FLOOR_ACCENT_L,
+  PLATFORM_LEFT_BOUNCE,
   resolveFullHeroProxies,
   resolveFullLightingAnchors,
   resolveLiteHeroProxies
@@ -63,7 +65,11 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     group.add(propFill)
 
     const floorAccentL = new PointLight(PRACTICAL_WARM, 0.3, 7, 1.6)
-    floorAccentL.position.set(anchors.floorAccentL.x, anchors.floorAccentL.y, anchors.floorAccentL.z)
+    floorAccentL.position.set(
+      PLATFORM_FLOOR_ACCENT_L.x,
+      PLATFORM_FLOOR_ACCENT_L.y,
+      PLATFORM_FLOOR_ACCENT_L.z
+    )
     group.add(floorAccentL)
     propRimLights.push(floorAccentL)
 
@@ -73,7 +79,11 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     propRimLights.push(floorAccentR)
 
     const leftBounce = new PointLight(PRACTICAL_WARM, 0.32, 6.5, 1.45)
-    leftBounce.position.set(anchors.leftBounce.x, anchors.leftBounce.y, anchors.leftBounce.z)
+    leftBounce.position.set(
+      PLATFORM_LEFT_BOUNCE.x,
+      PLATFORM_LEFT_BOUNCE.y,
+      PLATFORM_LEFT_BOUNCE.z
+    )
     group.add(leftBounce)
     propRimLights.push(leftBounce)
 

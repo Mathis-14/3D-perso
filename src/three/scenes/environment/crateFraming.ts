@@ -65,13 +65,17 @@ const FLOOR_PAPER_REL: Array<{
   sx: number
   sz: number
 }> = [
-  { heroIndex: 0, dx: 0.13, dz: 0, rotY: 0.3, sx: 1.0, sz: 0.85 },
-  { heroIndex: 1, dx: 0.3, dz: 0.1, rotY: -0.15, sx: 0.9, sz: 1.0 },
-  { heroIndex: 0, dx: -0.13, dz: 0.3, rotY: 0.5, sx: 1.1, sz: 0.75 },
-  { heroIndex: 2, dx: -0.2, dz: 0.1, rotY: -0.4, sx: 0.95, sz: 0.9 },
-  { heroIndex: 3, dx: -0.4, dz: 0.17, rotY: 0.2, sx: 0.85, sz: 1.05 },
-  { heroIndex: 2, dx: 0.04, dz: 0, rotY: -0.25, sx: 1.0, sz: 0.8 }
+  { heroIndex: 0, dx: -0.34, dz: -0.08, rotY: 0.3, sx: 1.0, sz: 0.85 },
+  { heroIndex: 1, dx: -0.48, dz: 0.18, rotY: -0.15, sx: 0.9, sz: 1.0 },
+  { heroIndex: 0, dx: -0.38, dz: 0.42, rotY: 0.5, sx: 1.1, sz: 0.75 },
+  { heroIndex: 2, dx: 0.36, dz: 0.14, rotY: -0.4, sx: 0.95, sz: 0.9 },
+  { heroIndex: 3, dx: 0.52, dz: 0.22, rotY: 0.2, sx: 0.85, sz: 1.05 },
+  { heroIndex: 2, dx: 0.3, dz: -0.06, rotY: -0.25, sx: 1.0, sz: 0.8 }
 ]
+
+/** Fixed platform-edge accents — not re-anchored with hero |x| lerp. */
+export const PLATFORM_FLOOR_ACCENT_L = { x: -3.2, y: 0.48, z: 1.75 } as const
+export const PLATFORM_LEFT_BOUNCE = { x: -3.4, y: 0.62, z: 1.55 } as const
 
 const ROPE_HERO_INDICES = [0, 3, 2] as const
 
@@ -168,9 +172,9 @@ export function resolveFullLightingAnchors(heroes: FullHeroProxy[]): FullLightin
   return {
     leftRim: { x: h0.x + 0.2, y: 1.8, z: h0.z + 0.1 },
     rightRim: { x: h2.x - 0.23, y: 1.8, z: h2.z + 0.12 },
-    floorAccentL: { x: bench.x - 0.07, y: 0.48, z: bench.z },
+    floorAccentL: { ...PLATFORM_FLOOR_ACCENT_L },
     floorAccentR: { x: h3.x - 0.03, y: 0.42, z: h3.z },
-    leftBounce: { x: h0.x + 0.15, y: 0.62, z: h0.z + 0.06 },
+    leftBounce: { ...PLATFORM_LEFT_BOUNCE },
     rightBounce: { x: h3.x + 0.02, y: 0.62, z: h3.z + 0.03 }
   }
 }
