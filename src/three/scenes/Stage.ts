@@ -12,7 +12,6 @@ import {
   RingGeometry,
   Scene,
   ShaderMaterial,
-  TorusGeometry,
   Vector3,
   type WebGLRenderer
 } from 'three'
@@ -29,8 +28,7 @@ import {
   FOG_WORKSHOP,
   PRACTICAL_WARM,
   RIM_LIGHT,
-  SCENE_BG,
-  WINDOW_LIGHT
+  SCENE_BG
 } from '../palette'
 import { createWorkshopEnvironment } from './environment/createWorkshopEnvironment'
 import {
@@ -122,10 +120,6 @@ export function createStage(renderer: WebGLRenderer): Stage {
   const grid = createGridFloor()
   scene.add(grid.mesh)
 
-  const backdropArc = createBackdropArc()
-  backdropArc.mesh.visible = false
-  scene.add(backdropArc.mesh)
-
   const groundRing = createGroundRing()
   scene.add(groundRing.mesh)
 
@@ -140,9 +134,6 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
     environment.tick(time, scroll, reducedMotion)
     teslaCoil.tick(time, scroll, pointer, reducedMotion)
-    const explosionVisual = scroll.explosion * (1 - scroll.bright)
-    const manualCharge = scroll.manualCharge
-    const overloadVisual = scroll.overload * (1 - scroll.bright * 0.65)
     const ground = computeGroundVisualState(scroll, reducedMotion)
 
     grid.material.uniforms.uTime!.value = time
@@ -165,24 +156,12 @@ export function createStage(renderer: WebGLRenderer): Stage {
           : ACCENT_ARC
     )
 
-    // backdrop arc replaced by workshop windows at idle — keep hidden unless signal peaks
     const arcAccent =
       scroll.overload > 0.1 && scroll.bright < 0.55
         ? scratchAccent.copy(ACCENT_SURGE).lerp(ACCENT_OVERLOAD, scroll.overload * 0.55)
         : scroll.bright > 0.1
           ? ACCENT_SURGE
           : ACCENT_ARC
-    backdropArc.material.color.copy(arcAccent)
-    const arcSignal =
-      scroll.signal + explosionVisual + scroll.bright * 0.5 + manualCharge + overloadVisual
-    backdropArc.mesh.visible = arcSignal > 0.35
-    backdropArc.material.opacity =
-      0.04 +
-      scroll.signal * 0.3 +
-      explosionVisual * 0.3 +
-      scroll.bright * 0.15 +
-      manualCharge * 0.12 +
-      overloadVisual * 0.42
 
     groundRing.material.uniforms.uTime!.value = time
     groundRing.material.uniforms.uSignal!.value = ground.ringSignal
@@ -192,7 +171,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
 
     if (scene.background instanceof Color) {
       if (isIdle) {
-        scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(WINDOW_LIGHT, 0.12))
+        scene.background.copy(FOG_WORKSHOP)
       } else {
         const bgMix = Math.min(1, (scroll.signal - 0.05) / 0.95)
         scene.background.copy(scratchBg.copy(FOG_WORKSHOP).lerp(SCENE_BG, bgMix))
@@ -202,7 +181,7 @@ export function createStage(renderer: WebGLRenderer): Stage {
     // warm fog tightens during signal
     if (scene.fog && 'density' in scene.fog) {
       if (isIdle) {
-        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(WINDOW_LIGHT, 0.30))
+        scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       } else {
         scene.fog.color.copy(scratchFog.copy(SCENE_BG).lerp(FOG_WORKSHOP, 0.55))
       }
@@ -221,7 +200,6 @@ export function createStage(renderer: WebGLRenderer): Stage {
     scene.visible = false
     environment.group.visible = false
     grid.mesh.visible = false
-    backdropArc.mesh.visible = false
     groundRing.mesh.visible = false
     breathe.intensity = 0
     teslaCoil.killIntroForFlashHandoff()
@@ -235,8 +213,6 @@ export function createStage(renderer: WebGLRenderer): Stage {
     teslaCoil.dispose()
     grid.mesh.geometry.dispose()
     grid.material.dispose()
-    backdropArc.mesh.geometry.dispose()
-    backdropArc.material.dispose()
     groundRing.mesh.geometry.dispose()
     groundRing.material.dispose()
   }
@@ -333,22 +309,6 @@ function createGridFloor() {
   const mesh = new Mesh(geometry, material)
   mesh.position.y = -0.85
   mesh.renderOrder = -1
-  return { mesh, material }
-}
-
-function createBackdropArc() {
-  // half-torus standing vertically behind the coil, additive bloom anchor
-  const geometry = new TorusGeometry(6, 0.04, 8, 96, Math.PI)
-  const material = new MeshBasicMaterial({
-    color: ACCENT_ARC.clone(),
-    transparent: true,
-    opacity: 0.04,
-    blending: AdditiveBlending,
-    depthWrite: false
-  })
-  const mesh = new Mesh(geometry, material)
-  mesh.position.set(0, 1.1, -5)
-  // half-torus opens upward by default; rotate so the arc reads as a horizon ring above the floor
   return { mesh, material }
 }
 
