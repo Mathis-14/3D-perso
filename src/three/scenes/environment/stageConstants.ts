@@ -31,18 +31,37 @@ export const WINDOW_WIDTH = 4.0
 export const WINDOW_HEIGHT = 3.0
 
 /** Side-wall tall factory windows (step-01 ref). */
-export const SIDE_WINDOW_Z = -1.2
-export const SIDE_WINDOW_WIDTH = 3.2
-export const SIDE_WINDOW_HEIGHT = 2.8
+/** Forward bays visible from VOID camera (x=±12 walls are outside frustum). */
+export const VISIBLE_SIDE_BAY_X = 5.6
+export const VISIBLE_SIDE_BAY_Z = 5.4
+export const VISIBLE_SIDE_BAY_Y = 2.6
+export const VISIBLE_SIDE_BAY_ROT = 0.58
+export const SIDE_WINDOW_WIDTH = 4.8
+export const SIDE_WINDOW_HEIGHT = 4.0
 
-/** Demoted back-wall narrow panes — subordinate to side apertures. */
-export const BACK_NARROW_WINDOW_WIDTH = 1.6
-export const BACK_NARROW_WINDOW_HEIGHT = 2.4
+/** Legacy room-edge side wall (lighting anchor). */
+export const SIDE_WINDOW_Z = 4.2
 
-/** Ceiling hoist / plumb bob proxy anchor (upper-right bay). */
-export const CEILING_GARNISH_X = 5.8
-export const CEILING_GARNISH_Y = ROOM_HEIGHT - 1.85
-export const CEILING_GARNISH_Z = -2.2
+/** Back-wall windows — primary glow read behind coil. */
+export const BACK_WINDOW_WIDTH = 3.6
+export const BACK_WINDOW_HEIGHT = 3.2
+export const BACK_WINDOW_X = 3.8
+
+/** Demoted alias kept for imports. */
+export const BACK_NARROW_WINDOW_WIDTH = BACK_WINDOW_WIDTH
+export const BACK_NARROW_WINDOW_HEIGHT = BACK_WINDOW_HEIGHT
+
+/** Ceiling hoist / plumb bob proxy anchor (upper-right, in frame). */
+export const CEILING_GARNISH_X = 3.6
+export const CEILING_GARNISH_Y = ROOM_HEIGHT - 1.05
+export const CEILING_GARNISH_Z = 1.8
+export const CEILING_GARNISH_LEFT_X = -4.2
+export const CEILING_GARNISH_LEFT_Z = 0.6
+
+/** Midground prop anchors (perimeter band z 3.6–5.2, inside frustum). */
+export const BG_STOOL = { x: -5.2, z: 4.6 } as const
+export const BG_SHELF_LEFT = { x: -6.4, z: 4.1 } as const
+export const BG_BENCH_RIGHT = { x: 6.6, z: 4.3 } as const
 
 export const FOG_BASE_DENSITY = 0.046
 export const FOG_BASE_DENSITY_LITE = 0.038

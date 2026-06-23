@@ -10,7 +10,7 @@ import {
   resolveFullLightingAnchors,
   resolveLiteHeroProxies
 } from './crateFraming'
-import { BACK_WALL_Z, SIDE_WALL_X, SIDE_WINDOW_Z, WINDOW_Y } from './stageConstants'
+import { BACK_WALL_Z, BACK_WINDOW_X, SIDE_WALL_X, SIDE_WINDOW_Z, VISIBLE_SIDE_BAY_X, VISIBLE_SIDE_BAY_Y, VISIBLE_SIDE_BAY_Z, WINDOW_Y } from './stageConstants'
 import { effectiveWindowBoost } from './workshopMaterials'
 
 export interface WorkshopLighting {
@@ -29,8 +29,9 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
   let propFill: DirectionalLight | null = null
   let platformBounce: DirectionalLight | null = null
 
-  const windowXs = tier === 'full' ? [-SIDE_WALL_X, SIDE_WALL_X] : [0]
-  const windowZs = tier === 'full' ? [SIDE_WINDOW_Z, SIDE_WINDOW_Z] : [BACK_WALL_Z + 0.8]
+  const windowXs = tier === 'full' ? [-VISIBLE_SIDE_BAY_X, VISIBLE_SIDE_BAY_X] : [0]
+  const windowZs = tier === 'full' ? [VISIBLE_SIDE_BAY_Z, VISIBLE_SIDE_BAY_Z] : [BACK_WALL_Z + 0.8]
+  const windowYs = tier === 'full' ? [VISIBLE_SIDE_BAY_Y + 0.55, VISIBLE_SIDE_BAY_Y + 0.55] : [WINDOW_Y]
   const liteScale = tier === 'lite' ? 0.65 : 1
 
   const platformSpill = new PointLight(ACCENT_ARC, 0.15, 11, 1.35)
@@ -41,15 +42,25 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     const fullHeroes = resolveFullHeroProxies(getBuildAspect())
     const anchors = resolveFullLightingAnchors(fullHeroes)
 
-    const leftWindow = new DirectionalLight(WINDOW_LIGHT, 0.88)
-    leftWindow.position.set(-SIDE_WALL_X - 1.5, WINDOW_Y, SIDE_WINDOW_Z)
+    const leftWindow = new DirectionalLight(WINDOW_LIGHT, 1.05)
+    leftWindow.position.set(-VISIBLE_SIDE_BAY_X - 1.2, VISIBLE_SIDE_BAY_Y + 1.5, VISIBLE_SIDE_BAY_Z + 0.5)
     group.add(leftWindow)
     lights.push(leftWindow)
 
-    const rightWindow = new DirectionalLight(WINDOW_LIGHT, 0.88)
-    rightWindow.position.set(SIDE_WALL_X + 1.5, WINDOW_Y, SIDE_WINDOW_Z)
+    const rightWindow = new DirectionalLight(WINDOW_LIGHT, 1.05)
+    rightWindow.position.set(VISIBLE_SIDE_BAY_X + 1.2, VISIBLE_SIDE_BAY_Y + 1.5, VISIBLE_SIDE_BAY_Z + 0.5)
     group.add(rightWindow)
     lights.push(rightWindow)
+
+    const backLeftWindow = new DirectionalLight(WINDOW_LIGHT, 0.62)
+    backLeftWindow.position.set(-BACK_WINDOW_X, WINDOW_Y, BACK_WALL_Z - 1.2)
+    group.add(backLeftWindow)
+    lights.push(backLeftWindow)
+
+    const backRightWindow = new DirectionalLight(WINDOW_LIGHT, 0.62)
+    backRightWindow.position.set(BACK_WINDOW_X, WINDOW_Y, BACK_WALL_Z - 1.2)
+    group.add(backRightWindow)
+    lights.push(backRightWindow)
 
     const leftRim = new PointLight(PRACTICAL_WARM, 0.38, 6.5, 1.5)
     leftRim.position.set(anchors.leftRim.x, anchors.leftRim.y, anchors.leftRim.z)
@@ -120,13 +131,14 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
   for (let i = 0; i < windowXs.length; i += 1) {
     const x = windowXs[i]!
     const z = windowZs[i]!
-    const windowPoint = new PointLight(WINDOW_LIGHT, 0.52, 16)
-    windowPoint.position.set(x, WINDOW_Y, z)
+    const y = windowYs[i] ?? WINDOW_Y
+    const windowPoint = new PointLight(WINDOW_LIGHT, 0.68, 18)
+    windowPoint.position.set(x, y, z)
     group.add(windowPoint)
     pointLights.push(windowPoint)
   }
 
-  const baseIntensity = tier === 'full' ? 0.88 : 0.52
+  const baseIntensity = tier === 'full' ? 1.05 : 0.52
 
   const tick: WorkshopLighting['tick'] = (time, scroll, reducedMotion) => {
     const windowBoost = effectiveWindowBoost(scroll)
@@ -136,7 +148,7 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     for (const light of lights) {
       light.intensity = intensity
     }
-    const pointIntensity = (0.52 + windowBoost * 0.12) * flicker * liteScale
+    const pointIntensity = (0.62 + windowBoost * 0.14) * flicker * liteScale
     for (const light of pointLights) {
       light.intensity = pointIntensity
     }

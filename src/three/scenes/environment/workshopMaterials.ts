@@ -49,15 +49,15 @@ export function createFrostedWindowMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({
     color: '#c8d4e8',
     emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.66,
-    roughness: 0.72,
+    emissiveIntensity: 0.88,
+    roughness: 0.68,
     metalness: 0,
     transparent: true,
-    opacity: 0.58,
-    transmission: 0.22,
-    thickness: 0.4,
+    opacity: 0.72,
+    transmission: 0.28,
+    thickness: 0.5,
     ior: 1.45,
-    envMapIntensity: 0.48
+    envMapIntensity: 0.55
   })
 }
 

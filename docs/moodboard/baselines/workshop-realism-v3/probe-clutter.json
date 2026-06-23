@@ -1,26 +1,26 @@
 {
   "crateLeft": {
-    "mean": 0.0313,
-    "sigma": 0.0082,
+    "mean": 0.151,
+    "sigma": 0.1333,
     "min": 0.0126,
-    "max": 0.0594
+    "max": 0.7187
   },
   "crateRight": {
-    "mean": 0.0394,
-    "sigma": 0.0104,
-    "min": 0.0154,
-    "max": 0.0683
+    "mean": 0.0978,
+    "sigma": 0.0716,
+    "min": 0.0238,
+    "max": 0.65
   },
   "benchLeft": {
-    "mean": 0.0373,
-    "sigma": 0.0091,
+    "mean": 0.1299,
+    "sigma": 0.1474,
     "min": 0.0126,
-    "max": 0.0672
+    "max": 0.7187
   },
   "floorCenter": {
-    "mean": 0.1307,
-    "sigma": 0.0742,
-    "min": 0.0017,
-    "max": 0.2468
+    "mean": 0.1323,
+    "sigma": 0.077,
+    "min": 0.0045,
+    "max": 0.2507
   }
 }

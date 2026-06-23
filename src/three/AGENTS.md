@@ -155,7 +155,7 @@ Why: Owner UI — heroes at z 1.35–1.65 crowd coil/platform; bench overlaps H1
 
 Why: Ref step-01 lists ceiling hoist, side windows, stool/pipes/shelves — not in shell/props.
 
-- Side-wall windows @ `SIDE_WALL_X`; back demoted to `BACK_NARROW_*` panes.
+- Side-wall windows @ `VISIBLE_SIDE_BAY_*` forward wings (room edge x=±12 is outside VOID frustum); back windows @ `BACK_WINDOW_X`.
 - Ceiling garnish proxies (pulley/rope/plumb bob) on full tier only.
 - `WorkshopBackgroundProps.ts`: stool rear-left, pipe scatter, shelf proxy, wall rope.
 - Window boost cap: `effectiveWindowBoost()` limits emissive when `signal > 0.5`.
