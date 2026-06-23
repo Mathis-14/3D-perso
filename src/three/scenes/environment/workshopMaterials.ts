@@ -1,5 +1,5 @@
-import { Color, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial, Vector2 } from 'three'
-import { WINDOW_LIGHT, WORKSHOP_STONE, WORKSHOP_WOOD } from '../../palette'
+import { Color, MeshStandardMaterial, ShaderMaterial, Vector2 } from 'three'
+import { WORKSHOP_STONE, WORKSHOP_WOOD } from '../../palette'
 import type { ScrollState } from '../../core/Loop'
 import { resolveContactAoAnchors } from './crateFraming'
 import type { SceneTier } from './detectSceneTier'
@@ -28,41 +28,6 @@ export function createBeamMaterial(): MeshStandardMaterial {
     envMapIntensity: 0.36
   })
 }
-
-export function createMullionMaterial(): MeshStandardMaterial {
-  return new MeshStandardMaterial({
-    color: WORKSHOP_STONE,
-    roughness: 0.55,
-    metalness: 0.65
-  })
-}
-
-export function createWindowFrameMaterial(): MeshStandardMaterial {
-  return new MeshStandardMaterial({
-    color: WORKSHOP_WOOD,
-    roughness: 0.9,
-    metalness: 0.02
-  })
-}
-
-export function createFrostedWindowMaterial(): MeshPhysicalMaterial {
-  return new MeshPhysicalMaterial({
-    color: '#c8d4e8',
-    emissive: WINDOW_LIGHT,
-    emissiveIntensity: 0.66,
-    roughness: 0.72,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.58,
-    transmission: 0.22,
-    thickness: 0.4,
-    ior: 1.45,
-    envMapIntensity: 0.48
-  })
-}
-
-/** @deprecated use createFrostedWindowMaterial — alias for shell import stability */
-export const createWindowEmissiveMaterial = createFrostedWindowMaterial
 
 export function createCrateWoodMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
@@ -114,7 +79,7 @@ export function createCrateBandMaterial(): MeshStandardMaterial {
 
 export function createBrickWallMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: '#252320',
+    color: '#1a1c22',
     roughness: 0.92,
     metalness: 0.02,
     envMapIntensity: 0.34

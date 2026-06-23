@@ -26,10 +26,6 @@ export const GRID_MIX_OVERLOAD_START = 0.12
 export const BACK_WALL_Z = -ROOM_DEPTH / 2
 export const SIDE_WALL_X = ROOM_WIDTH / 2
 
-export const WINDOW_Y = 3.2
-export const WINDOW_WIDTH = 4.0
-export const WINDOW_HEIGHT = 3.0
-
 export const FOG_BASE_DENSITY = 0.046
 export const FOG_BASE_DENSITY_LITE = 0.038
 export const FOG_SIGNAL_RAMP = 0.03
