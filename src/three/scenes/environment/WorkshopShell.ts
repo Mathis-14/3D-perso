@@ -12,11 +12,19 @@ import { WINDOW_LIGHT } from '../../palette'
 import type { ScrollState } from '../../core/Loop'
 import type { SceneTier } from './detectSceneTier'
 import {
+  BACK_NARROW_WINDOW_HEIGHT,
+  BACK_NARROW_WINDOW_WIDTH,
   BACK_WALL_Z,
+  CEILING_GARNISH_X,
+  CEILING_GARNISH_Y,
+  CEILING_GARNISH_Z,
   ROOM_DEPTH,
   ROOM_HEIGHT,
   ROOM_WIDTH,
   SIDE_WALL_X,
+  SIDE_WINDOW_HEIGHT,
+  SIDE_WINDOW_WIDTH,
+  SIDE_WINDOW_Z,
   WINDOW_HEIGHT,
   WINDOW_WIDTH,
   WINDOW_Y
@@ -25,9 +33,10 @@ import {
   createBeamMaterial,
   createBrickWallMaterial,
   createFrostedWindowMaterial,
+  createIronBandMaterial,
   createMullionMaterial,
   createWindowFrameMaterial,
-  computeWindowBoost
+  effectiveWindowBoost
 } from './workshopMaterials'
 
 export interface WorkshopShell {
@@ -98,6 +107,91 @@ function addFramedWindow(
   }
 }
 
+function addSideWallWindow(
+  group: Group,
+  geometries: Set<{ dispose: () => void }>,
+  materials: Set<Material>,
+  windowMaterials: MeshPhysicalMaterial[],
+  side: 'left' | 'right',
+  z: number,
+  width: number,
+  height: number
+) {
+  const frameMaterial = createWindowFrameMaterial()
+  const windowMaterial = createFrostedWindowMaterial()
+  windowMaterials.push(windowMaterial)
+  const wallX = side === 'left' ? -SIDE_WALL_X : SIDE_WALL_X
+  const rotY = side === 'left' ? Math.PI / 2 : -Math.PI / 2
+  const inset = side === 'left' ? 0.04 : -0.04
+
+  const frameGeometry = new BoxGeometry(width + 0.24, height + 0.24, 0.06)
+  const frame = new Mesh(frameGeometry, frameMaterial)
+  frame.position.set(wallX + inset, WINDOW_Y, z)
+  frame.rotation.y = rotY
+  group.add(frame)
+  trackDispose(geometries, materials, frameGeometry, frameMaterial)
+
+  const paneInsetW = (width * 0.92) / 3
+  const paneInsetH = (height * 0.92) / 2
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      const paneGeometry = new PlaneGeometry(paneInsetW * 0.94, paneInsetH * 0.94)
+      const pane = new Mesh(paneGeometry, windowMaterial)
+      const colOffset = (col - 1) * (width * 0.92) / 3
+      const rowOffset = (row === 0 ? 0.25 : -0.25) * height * 0.92
+      pane.position.set(wallX + inset * 0.5, WINDOW_Y + rowOffset, z + colOffset)
+      pane.rotation.y = rotY
+      group.add(pane)
+      trackDispose(geometries, materials, paneGeometry, windowMaterial)
+    }
+  }
+
+  const mullionMaterial = createMullionMaterial()
+  const barW = 0.06
+  const hMullionGeometry = new BoxGeometry(width * 0.92, barW, 0.12)
+  const hMullion = new Mesh(hMullionGeometry, mullionMaterial)
+  hMullion.position.set(wallX + inset, WINDOW_Y, z)
+  hMullion.rotation.y = rotY
+  group.add(hMullion)
+  trackDispose(geometries, materials, hMullionGeometry, mullionMaterial)
+
+  for (const colOffset of [-width / 3, width / 3]) {
+    const vMullionGeometry = new BoxGeometry(barW, height * 0.92, 0.12)
+    const vMullion = new Mesh(vMullionGeometry, mullionMaterial)
+    vMullion.position.set(wallX + inset, WINDOW_Y, z + colOffset)
+    vMullion.rotation.y = rotY
+    group.add(vMullion)
+    trackDispose(geometries, materials, vMullionGeometry, mullionMaterial)
+  }
+}
+
+function addCeilingGarnish(
+  group: Group,
+  geometries: Set<{ dispose: () => void }>,
+  materials: Set<Material>
+) {
+  const ironMaterial = createIronBandMaterial()
+  const ropeMaterial = createBeamMaterial()
+
+  const pulleyGeometry = new BoxGeometry(0.28, 0.18, 0.22)
+  const pulley = new Mesh(pulleyGeometry, ironMaterial)
+  pulley.position.set(CEILING_GARNISH_X, CEILING_GARNISH_Y, CEILING_GARNISH_Z)
+  group.add(pulley)
+  trackDispose(geometries, materials, pulleyGeometry, ironMaterial)
+
+  const ropeGeometry = new BoxGeometry(0.025, 1.4, 0.025)
+  const rope = new Mesh(ropeGeometry, ropeMaterial)
+  rope.position.set(CEILING_GARNISH_X, CEILING_GARNISH_Y - 0.85, CEILING_GARNISH_Z)
+  group.add(rope)
+  trackDispose(geometries, materials, ropeGeometry, ropeMaterial)
+
+  const bobGeometry = new BoxGeometry(0.12, 0.22, 0.12)
+  const bob = new Mesh(bobGeometry, ironMaterial)
+  bob.position.set(CEILING_GARNISH_X, CEILING_GARNISH_Y - 1.55, CEILING_GARNISH_Z)
+  group.add(bob)
+  trackDispose(geometries, materials, bobGeometry, ironMaterial)
+}
+
 export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   const group = new Group()
   const brickMaterial = createBrickWallMaterial()
@@ -129,8 +223,21 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     trackDispose(geometries, materials, rightWallGeometry, brickMaterial)
 
     for (const x of [-4.2, 4.2]) {
-      addFramedWindow(group, geometries, materials, windowMaterials, x, WINDOW_WIDTH, WINDOW_HEIGHT)
+      addFramedWindow(
+        group,
+        geometries,
+        materials,
+        windowMaterials,
+        x,
+        BACK_NARROW_WINDOW_WIDTH,
+        BACK_NARROW_WINDOW_HEIGHT
+      )
     }
+
+    addSideWallWindow(group, geometries, materials, windowMaterials, 'left', SIDE_WINDOW_Z, SIDE_WINDOW_WIDTH, SIDE_WINDOW_HEIGHT)
+    addSideWallWindow(group, geometries, materials, windowMaterials, 'right', SIDE_WINDOW_Z, SIDE_WINDOW_WIDTH, SIDE_WINDOW_HEIGHT)
+
+    addCeilingGarnish(group, geometries, materials)
   } else {
     const liteWidth = WINDOW_WIDTH * 1.15
     addFramedWindow(group, geometries, materials, windowMaterials, 0, liteWidth, WINDOW_HEIGHT)
@@ -153,17 +260,27 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
     depthWrite: false
   })
   const shaftHeight = ROOM_HEIGHT * 0.68
-  const shaftGeometry = new PlaneGeometry(WINDOW_WIDTH * 0.9, shaftHeight)
-  const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
-  for (const x of windowXs) {
-    const shaft = new Mesh(shaftGeometry, shaftMaterial)
-    shaft.position.set(x, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 1.8)
+  const shaftGeometry = new PlaneGeometry(SIDE_WINDOW_WIDTH * 0.75, shaftHeight)
+
+  if (tier === 'full') {
+    for (const side of ['left', 'right'] as const) {
+      const shaft = new Mesh(shaftGeometry, shaftMaterial)
+      const wallX = side === 'left' ? -SIDE_WALL_X + 1.6 : SIDE_WALL_X - 1.6
+      shaft.position.set(wallX, WINDOW_Y - shaftHeight * 0.35, SIDE_WINDOW_Z)
+      shaft.rotation.y = side === 'left' ? Math.PI / 2 : -Math.PI / 2
+      group.add(shaft)
+    }
+  } else {
+    const liteShaftGeometry = new PlaneGeometry(WINDOW_WIDTH * 0.9, shaftHeight)
+    const shaft = new Mesh(liteShaftGeometry, shaftMaterial)
+    shaft.position.set(0, WINDOW_Y - shaftHeight * 0.35, BACK_WALL_Z + 1.8)
     group.add(shaft)
+    trackDispose(geometries, materials, liteShaftGeometry, shaftMaterial)
   }
   trackDispose(geometries, materials, shaftGeometry, shaftMaterial)
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
-    const windowBoost = computeWindowBoost(scroll)
+    const windowBoost = effectiveWindowBoost(scroll)
     const base = tier === 'full' ? 0.66 : 0.38
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion

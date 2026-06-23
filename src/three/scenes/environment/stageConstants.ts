@@ -30,6 +30,20 @@ export const WINDOW_Y = 3.2
 export const WINDOW_WIDTH = 4.0
 export const WINDOW_HEIGHT = 3.0
 
+/** Side-wall tall factory windows (step-01 ref). */
+export const SIDE_WINDOW_Z = -1.2
+export const SIDE_WINDOW_WIDTH = 3.2
+export const SIDE_WINDOW_HEIGHT = 2.8
+
+/** Demoted back-wall narrow panes — subordinate to side apertures. */
+export const BACK_NARROW_WINDOW_WIDTH = 1.6
+export const BACK_NARROW_WINDOW_HEIGHT = 2.4
+
+/** Ceiling hoist / plumb bob proxy anchor (upper-right bay). */
+export const CEILING_GARNISH_X = 5.8
+export const CEILING_GARNISH_Y = ROOM_HEIGHT - 1.85
+export const CEILING_GARNISH_Z = -2.2
+
 export const FOG_BASE_DENSITY = 0.046
 export const FOG_BASE_DENSITY_LITE = 0.038
 export const FOG_SIGNAL_RAMP = 0.03
