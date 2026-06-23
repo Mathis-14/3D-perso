@@ -25,7 +25,7 @@ import { createScreenFlash, type ScreenFlash } from './coil/ScreenFlash'
 import { createOverloadLightning, type OverloadLightning } from './coil/OverloadLightning'
 import { createStrikeEventBuffer, type StrikeEventBuffer } from './coil/StrikeEventBuffer'
 import { createExplosionVfx, type ExplosionVfx } from './coil/ExplosionVfx'
-import { createElectrostaticPapers, type ElectrostaticPapers } from './coil/ElectrostaticPapers'
+import type { ElectrostaticPapers } from './coil/ElectrostaticPapers'
 import { createOverloadSmoke, type OverloadSmoke } from './coil/OverloadSmoke'
 import { createCoilPedestal } from './coil/createCoilPedestal'
 import { createCoilColumnCore } from './coil/createCoilColumnCore'
@@ -236,11 +236,8 @@ export function createTeslaCoil(): TeslaCoil {
     disable: vfxOff
   })
   group.add(explosionVfx.group)
-  const electrostaticPapers: ElectrostaticPapers | null =
-    fxTier === 'full' && !vfxOff.has('papers')
-      ? createElectrostaticPapers({ coreY: COIL_CORE_Y })
-      : null
-  if (electrostaticPapers) group.add(electrostaticPapers.group)
+  // Electrostatic orbit papers disabled — owner scope workshop-realism-v3 (R2 only).
+  const electrostaticPapers = null as ElectrostaticPapers | null
   const overloadSmoke: OverloadSmoke = createOverloadSmoke({ lite: fxTier !== 'full' })
   if (!vfxOff.has('smoke')) group.add(overloadSmoke.group)
   const screenFlash: ScreenFlash = createScreenFlash()

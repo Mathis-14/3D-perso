@@ -77,4 +77,5 @@ docs/moodboard/baselines/workshop-props-v2/*.png
 !docs/moodboard/baselines/workshop-realism-v3/
 !docs/moodboard/baselines/workshop-realism-v3/**
 docs/moodboard/baselines/workshop-realism-v3/*.png
+docs/moodboard/baselines/workshop-realism-v3/captures/**/screenshots/**
 # End of Selection
