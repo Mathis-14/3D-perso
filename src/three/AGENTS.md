@@ -151,6 +151,18 @@ Why: Owner UI — heroes at z 1.35–1.65 crowd coil/platform; bench overlaps H1
 - Research: `docs/moodboard/research/workshop-crate-framing-v4/`; baseline: `docs/moodboard/baselines/workshop-crate-framing-v4/`.
 - Ship gate: owner step-01 + step-05 UI vs ref; layout-only — no coil/buildCrateModule edits.
 
+## Workshop background v5
+
+Why: Ref step-01 lists ceiling hoist, side windows, stool/pipes/shelves — not in shell/props.
+
+- Side-wall windows @ `SIDE_WALL_X`; back demoted to `BACK_NARROW_*` panes.
+- Ceiling garnish proxies (pulley/rope/plumb bob) on full tier only.
+- `WorkshopBackgroundProps.ts`: stool rear-left, pipe scatter, shelf proxy, wall rope.
+- Window boost cap: `effectiveWindowBoost()` limits emissive when `signal > 0.5`.
+- Dev QA port: **3003** (`PORT=3003 npm run dev`; `FIDELITY_URL=http://localhost:3003`).
+- Research: `docs/moodboard/research/workshop-background-v5/`; baseline: `docs/moodboard/baselines/workshop-background-v5/`.
+- Gate: owner step-01 sign-off; propPeaks ≥ 2; frustum regression PASS @ 1440×900 + 375×812.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).

@@ -83,4 +83,9 @@ docs/moodboard/baselines/workshop-realism-v3/captures/**/screenshots/**
 !docs/moodboard/baselines/workshop-crate-framing-v4/
 !docs/moodboard/baselines/workshop-crate-framing-v4/**
 docs/moodboard/baselines/workshop-crate-framing-v4/screenshots/**
+!docs/moodboard/research/workshop-background-v5/
+!docs/moodboard/research/workshop-background-v5/**
+!docs/moodboard/baselines/workshop-background-v5/
+!docs/moodboard/baselines/workshop-background-v5/**
+docs/moodboard/baselines/workshop-background-v5/screenshots/**
 # End of Selection
