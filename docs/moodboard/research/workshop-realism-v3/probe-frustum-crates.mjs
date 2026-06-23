@@ -12,11 +12,11 @@ const FULL_ASPECT_NARROW = 1.6
 const FULL_ASPECT_WIDE = 2560 / 1080
 
 const FULL_HERO_TEMPLATE = [
-  { id: 'H0', xNarrow: -2.0, xWide: -4.05, z: 1.52, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
-  { id: 'H1', xNarrow: -1.85, xWide: -3.72, z: 1.58, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
-  { id: 'H2', xNarrow: 2.0, xWide: 4.08, z: 1.48, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
-  { id: 'H3', xNarrow: 1.85, xWide: 3.78, z: 1.55, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
-  { id: 'H4', xNarrow: 1.95, xWide: 4.02, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
+  { id: 'H0', xNarrow: -2.0, xWide: -4.05, z: 2.02, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
+  { id: 'H1', xNarrow: -1.85, xWide: -3.72, z: 2.08, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
+  { id: 'H2', xNarrow: 2.0, xWide: 4.08, z: 1.98, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
+  { id: 'H3', xNarrow: 1.85, xWide: 3.78, z: 2.05, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
+  { id: 'H4', xNarrow: 1.95, xWide: 4.02, z: 2.12, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.38 }
 ]
 
 const FULL_CRATE_LAYOUT = [
@@ -35,13 +35,13 @@ const FULL_CRATE_LAYOUT = [
 ]
 
 const LITE_PHONE_HEROES = [
-  { id: 'L0', x: -0.55, z: 0.85, scale: 1.1, rotY: 0.22 },
-  { id: 'L1', x: 0.55, z: 0.85, scale: 1.08, rotY: -0.2 }
+  { id: 'L0', x: -0.48, z: 1.12, scale: 1.05, rotY: 0.22 },
+  { id: 'L1', x: 0.48, z: 1.12, scale: 1.04, rotY: -0.2 }
 ]
 
 const LITE_TABLET_HEROES = [
-  { id: 'T0', x: -2.1, z: 0.8, scale: 1.1, rotY: 0.25 },
-  { id: 'T1', x: 2.1, z: 0.8, scale: 1.1, rotY: -0.35 }
+  { id: 'T0', x: -2.0, z: 1.18, scale: 1.08, rotY: 0.25 },
+  { id: 'T1', x: 2.0, z: 1.18, scale: 1.08, rotY: -0.35 }
 ]
 
 const VIEWPORTS = [

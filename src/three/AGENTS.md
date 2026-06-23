@@ -139,6 +139,18 @@ Why: PR #51 still fails owner image diff — horizontal crate stripes, empty pla
 - Lighting: warm foreground bounce, idle platform spill, `propRimFade` floor ≥ 0.48.
 - Ship gate: `docs/moodboard/baselines/workshop-realism-v3/REPORT.md` — crate σ ≥ **0.035**, platform Δ ≥ **0.12**.
 
+## Workshop crate framing v4 (forward push)
+
+Why: Owner UI — heroes at z 1.35–1.65 crowd coil/platform; bench overlaps H1.
+
+- Full-tier hero z band **1.98–2.12** (+0.5 forward vs v3); lite phone z **1.12**; lite tablet **1.18**.
+- Bench decoupled: `resolveBenchAnchor` → `{ x: h1.x - 0.9, z: h1.z + 0.35 }`.
+- H4 stacked `yOffset` **0.38** (was 0.52).
+- Dev QA port: **3003** (`PORT=3003 npm run dev`; `FIDELITY_URL=http://localhost:3003`).
+- Frustum gate: `probe-frustum-crates.mjs` PASS @ **1440×900** + **375×812**; ultrawide xWide clip tracked separately.
+- Research: `docs/moodboard/research/workshop-crate-framing-v4/`; baseline: `docs/moodboard/baselines/workshop-crate-framing-v4/`.
+- Ship gate: owner step-01 + step-05 UI vs ref; layout-only — no coil/buildCrateModule edits.
+
 ## IBL tier (hdr-pmrem-v1)
 
 Why: full tier replaces procedural `RoomEnvironment` with authored CC0 HDR PMREM; lite stays sync `RoomEnvironment` (no HDR fetch on `<800px`).

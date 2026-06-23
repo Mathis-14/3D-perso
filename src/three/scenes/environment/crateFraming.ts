@@ -47,14 +47,15 @@ export const FULL_ASPECT_WIDE = 2560 / 1080
 
 export const LITE_PHONE_MAX_WIDTH_PX = 430
 
+/** v4 forward push (+0.5 z) — heroes farther from coil, VOID frustum @ 1440×900. */
 const FULL_HERO_TEMPLATE: Array<
   Omit<FullHeroProxy, 'x'> & { xNarrow: number; xWide: number }
 > = [
-  { xNarrow: -2.0, xWide: -4.05, z: 1.52, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
-  { xNarrow: -1.85, xWide: -3.72, z: 1.58, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
-  { xNarrow: 2.0, xWide: 4.08, z: 1.48, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
-  { xNarrow: 1.85, xWide: 3.78, z: 1.55, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
-  { xNarrow: 1.95, xWide: 4.02, z: 1.62, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.52 }
+  { xNarrow: -2.0, xWide: -4.05, z: 2.02, sx: 1.58, sy: 1.38, sz: 1.18, rotY: 0.3, yOffset: 0 },
+  { xNarrow: -1.85, xWide: -3.72, z: 2.08, sx: 1.38, sy: 1.18, sz: 1.06, rotY: 0.58, yOffset: 0 },
+  { xNarrow: 2.0, xWide: 4.08, z: 1.98, sx: 1.62, sy: 1.48, sz: 1.2, rotY: -0.24, yOffset: 0 },
+  { xNarrow: 1.85, xWide: 3.78, z: 2.05, sx: 1.4, sy: 1.25, sz: 1.08, rotY: -0.5, yOffset: 0 },
+  { xNarrow: 1.95, xWide: 4.02, z: 2.12, sx: 1.22, sy: 1.05, sz: 0.95, rotY: -0.12, yOffset: 0.38 }
 ]
 
 const FLOOR_PAPER_REL: Array<{
@@ -74,19 +75,19 @@ const FLOOR_PAPER_REL: Array<{
 ]
 
 /** Fixed platform-edge accents — not re-anchored with hero |x| lerp. */
-export const PLATFORM_FLOOR_ACCENT_L = { x: -3.2, y: 0.48, z: 1.75 } as const
-export const PLATFORM_LEFT_BOUNCE = { x: -3.4, y: 0.62, z: 1.55 } as const
+export const PLATFORM_FLOOR_ACCENT_L = { x: -3.2, y: 0.48, z: 2.25 } as const
+export const PLATFORM_LEFT_BOUNCE = { x: -3.4, y: 0.62, z: 2.05 } as const
 
 const ROPE_HERO_INDICES = [0, 3, 2] as const
 
 const LITE_PHONE_HEROES: LiteHeroProxy[] = [
-  { x: -0.55, z: 0.85, scale: 1.1, rotY: 0.22 },
-  { x: 0.55, z: 0.85, scale: 1.08, rotY: -0.2 }
+  { x: -0.48, z: 1.12, scale: 1.05, rotY: 0.22 },
+  { x: 0.48, z: 1.12, scale: 1.04, rotY: -0.2 }
 ]
 
 const LITE_TABLET_HEROES: LiteHeroProxy[] = [
-  { x: -2.1, z: 0.8, scale: 1.1, rotY: 0.25 },
-  { x: 2.1, z: 0.8, scale: 1.1, rotY: -0.35 }
+  { x: -2.0, z: 1.18, scale: 1.08, rotY: 0.25 },
+  { x: 2.0, z: 1.18, scale: 1.08, rotY: -0.35 }
 ]
 
 export function aspectLerpT(aspect: number): number {
@@ -154,9 +155,10 @@ export function resolveRopeAnchors(heroes: FullHeroProxy[]): RopeHeroAnchor[] {
   })
 }
 
+/** Bench beside left cluster — decoupled from H1 xz (v4). */
 export function resolveBenchAnchor(heroes: FullHeroProxy[]): { x: number; z: number } {
   const h1 = heroes[1]!
-  return { x: h1.x - 0.06, z: h1.z }
+  return { x: h1.x - 0.9, z: h1.z + 0.35 }
 }
 
 export function resolveFloorRopeAnchor(heroes: FullHeroProxy[]): { x: number; z: number } {

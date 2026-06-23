@@ -1,0 +1,11 @@
+{
+  "program": "workshop-crate-framing-v4",
+  "date": "2026-06-23",
+  "gates": {
+    "1440x900": { "pass": true, "maxAbsNdcX": 0.972 },
+    "375x812": { "pass": true, "maxAbsNdcX": 0.962 },
+    "2560x1080": { "pass": false, "note": "xWide 4.05 clip — pre-existing ultrawide; primary gates 1440+375 PASS" }
+  },
+  "hero_z_v4": [2.02, 2.08, 1.98, 2.05, 2.12],
+  "bench": { "dx": -0.9, "dz": 0.35 }
+}
