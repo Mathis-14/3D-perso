@@ -388,3 +388,12 @@ export function computeFloorPhaseUniforms(scroll: ScrollState): { signal: number
 export function computeWindowBoost(scroll: ScrollState): number {
   return Math.min(0.5, Math.max(scroll.signal, scroll.manualCharge * 0.6))
 }
+
+/** Caps emissive window blowout during step-02 signal glow (DESIGN-03). */
+export function effectiveWindowBoost(scroll: ScrollState): number {
+  const raw = computeWindowBoost(scroll)
+  if (scroll.signal > 0.5) {
+    return Math.min(raw, 0.3)
+  }
+  return raw
+}

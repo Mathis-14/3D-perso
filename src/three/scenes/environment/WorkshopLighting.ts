@@ -10,8 +10,8 @@ import {
   resolveFullLightingAnchors,
   resolveLiteHeroProxies
 } from './crateFraming'
-import { BACK_WALL_Z, WINDOW_Y } from './stageConstants'
-import { computeWindowBoost } from './workshopMaterials'
+import { BACK_WALL_Z, SIDE_WALL_X, SIDE_WINDOW_Z, WINDOW_Y } from './stageConstants'
+import { effectiveWindowBoost } from './workshopMaterials'
 
 export interface WorkshopLighting {
   group: Group
@@ -29,7 +29,8 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
   let propFill: DirectionalLight | null = null
   let platformBounce: DirectionalLight | null = null
 
-  const windowXs = tier === 'full' ? [-4.2, 4.2] : [0]
+  const windowXs = tier === 'full' ? [-SIDE_WALL_X, SIDE_WALL_X] : [0]
+  const windowZs = tier === 'full' ? [SIDE_WINDOW_Z, SIDE_WINDOW_Z] : [BACK_WALL_Z + 0.8]
   const liteScale = tier === 'lite' ? 0.65 : 1
 
   const platformSpill = new PointLight(ACCENT_ARC, 0.15, 11, 1.35)
@@ -41,12 +42,12 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     const anchors = resolveFullLightingAnchors(fullHeroes)
 
     const leftWindow = new DirectionalLight(WINDOW_LIGHT, 0.88)
-    leftWindow.position.set(-4.2, WINDOW_Y, BACK_WALL_Z - 1.5)
+    leftWindow.position.set(-SIDE_WALL_X - 1.5, WINDOW_Y, SIDE_WINDOW_Z)
     group.add(leftWindow)
     lights.push(leftWindow)
 
     const rightWindow = new DirectionalLight(WINDOW_LIGHT, 0.88)
-    rightWindow.position.set(4.2, WINDOW_Y, BACK_WALL_Z - 1.5)
+    rightWindow.position.set(SIDE_WALL_X + 1.5, WINDOW_Y, SIDE_WINDOW_Z)
     group.add(rightWindow)
     lights.push(rightWindow)
 
@@ -116,9 +117,11 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
     propRimLights.push(rightRim)
   }
 
-  for (const x of windowXs) {
+  for (let i = 0; i < windowXs.length; i += 1) {
+    const x = windowXs[i]!
+    const z = windowZs[i]!
     const windowPoint = new PointLight(WINDOW_LIGHT, 0.52, 16)
-    windowPoint.position.set(x, WINDOW_Y, BACK_WALL_Z + 0.8)
+    windowPoint.position.set(x, WINDOW_Y, z)
     group.add(windowPoint)
     pointLights.push(windowPoint)
   }
@@ -126,7 +129,7 @@ export function createWorkshopLighting(tier: SceneTier): WorkshopLighting {
   const baseIntensity = tier === 'full' ? 0.88 : 0.52
 
   const tick: WorkshopLighting['tick'] = (time, scroll, reducedMotion) => {
-    const windowBoost = computeWindowBoost(scroll)
+    const windowBoost = effectiveWindowBoost(scroll)
     const flicker = reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 1.7)
     const intensity = (baseIntensity + windowBoost * 0.22) * flicker * liteScale
 

@@ -36,8 +36,9 @@ import {
   createIronBandMaterial,
   createPaperMaterial,
   createRopeMaterial,
-  computeWindowBoost
+  effectiveWindowBoost
 } from './workshopMaterials'
+import { createWorkshopBackgroundProps } from './WorkshopBackgroundProps'
 
 export interface WorkshopProps {
   group: Group
@@ -194,6 +195,8 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   const materials = new Set<Material>()
   const crateMaterials: MeshStandardMaterial[] = []
   const depthCrateMaterials: MeshStandardMaterial[] = []
+  const backgroundProps = createWorkshopBackgroundProps(tier)
+  group.add(backgroundProps.group)
 
   const heroWoodMaterial = createCrateWoodMaterial()
   const depthWoodMaterial = createDepthCrateWoodMaterial()
@@ -316,7 +319,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   }
 
   const tick: WorkshopProps['tick'] = (scroll) => {
-    const boost = computeWindowBoost(scroll)
+    const boost = effectiveWindowBoost(scroll)
     heroWoodMaterial.emissive.copy(scratchEmissive.set('#4a3828').lerp(new Color('#9a6848'), boost * 0.5))
     heroWoodMaterial.emissiveIntensity = 0.14 + boost * 0.22
     heroWoodMaterial.envMapIntensity = 0.44 + boost * 0.08
@@ -326,6 +329,7 @@ export function createWorkshopProps(tier: SceneTier): WorkshopProps {
   }
 
   const dispose = () => {
+    backgroundProps.dispose()
     for (const geometry of crateGeometries) geometry.dispose()
     for (const geometry of geometries) geometry.dispose()
     for (const material of materials) material.dispose()
