@@ -395,15 +395,6 @@ export function ImmersiveLanding() {
             </div>
           ) : null}
 
-          {uiInteractive ? (
-            <div
-              className={styles.postHandoffScrollProbe}
-              aria-hidden="true"
-            >
-              Scroll enabled
-            </div>
-          ) : null}
-
           {/* Mounted from the start so the flash reveals real UI, not an empty wash. */}
           <div
             ref={brightStageRef}

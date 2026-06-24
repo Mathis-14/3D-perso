@@ -329,19 +329,6 @@
   color: var(--text-lo);
 }
 
-.postHandoffScrollProbe {
-  position: absolute;
-  bottom: 24px;
-  left: 50%;
-  z-index: 4;
-  transform: translateX(-50%);
-  color: rgba(26, 24, 21, 0.55);
-  font-family: var(--stack-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 /* ============ BRIGHT OVERLAY ============
    Warm-white wash holds under the scroll rail/showcase layer as the project UI
    takes over after the WebGL flash. */
