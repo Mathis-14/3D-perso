@@ -19,6 +19,19 @@ public/explosion_t1.png
 public/explosion_t2.png
 public/explosion_t3.png
 public/new_gen/
+# Distral showroom scene art — sync via scripts/sync-distral-assets.mjs
+public/distral/scenes/
+public/distral/manifest.json
+# Anthropic × Voodoo showroom scene art — sync via scripts/sync-anthropic-voodoo-assets.mjs
+public/projects/anthropic-voodoo/scenes/
+public/projects/anthropic-voodoo/playables/
+public/projects/anthropic-voodoo/manifest.json
+# OpenAlpha showroom screenshots — sync via scripts/sync-openalpha-assets.mjs
+public/projects/openalpha/screens/
+public/projects/openalpha/manifest.json
+# CVI showroom plot art — sync via scripts/sync-cvi-assets.mjs
+public/projects/cvi/plots/
+public/projects/cvi/manifest.json
 # WIP moodboard regeneration — canonical spec is docs/moodboard/
 docs/moodboard/baselines/**
 !docs/moodboard/baselines/.gitkeep

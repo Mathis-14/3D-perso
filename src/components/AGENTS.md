@@ -66,6 +66,20 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   project section once that flow exists; `/projects/[slug]` stays as a deep
   link.
 - Distral is the flagship/first-card anchor, but other projects matter too.
+- **Project showrooms (v1):** all four cards dispatch `hero:project-focus`
+  with `{ slug }` and scroll to their section inside `brightStage` — no route
+  change on homepage. Registry: `projectShowrooms.ts` (`SHOWROOM_SLUGS`,
+  `PROJECT_SECTION_IDS`). Each module under `src/components/projects/{slug}/`:
+  - `distral` → `#project-distral` · `scripts/sync-distral-assets.mjs`
+  - `p2` anthropic-voodoo → `#project-p2` · Castle Clashers + Epic Plane Evolution
+    playable phone cards (music stripped via patch script) ·
+    `scripts/sync-anthropic-voodoo-assets.mjs`
+  - `p3` openalpha → `#project-p3` · `scripts/sync-openalpha-assets.mjs`
+  - `p4` cvi → `#project-p4` · `scripts/sync-cvi-assets.mjs`
+  Each has `*CaseStudy`, `*Desktop`, `*Content.ts`, lazy `*AccentCanvas` →
+  `src/three/scenes/{name}/create*AccentScene.ts`. `/projects/[slug]` reuses
+  `variant="fullscreen"`. Heavy assets gitignored under `public/projects/` or
+  `public/distral/scenes/` — run sync scripts locally after clone.
 - Visual asset policy is flexible: real assets, generated assets, or
   code-native Three.js/CSS/canvas visuals are all valid. When the choice
   materially affects the design, compare tradeoffs before implementing.

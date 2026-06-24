@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import type { Project } from './projectsData'
+import { isShowroomSlug } from './projectShowrooms'
 import { Card, CardContent, CardHeader } from '@/components/ui/Card'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
@@ -40,6 +41,12 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
   }
 
   const handleClick = () => {
+    if (isShowroomSlug(project.slug)) {
+      window.dispatchEvent(
+        new CustomEvent('hero:project-focus', { detail: { slug: project.slug } })
+      )
+      return
+    }
     router.push(`/projects/${project.slug}`)
   }
 

@@ -37,7 +37,9 @@ export const projects: Project[] = [
     summary: 'Automate playable ads from video gameplay.',
     meta: ['Anthropic × Voodoo', 'Playable ads'],
     accent: '#fa500f',
-    icon: 'line-chart'
+    icon: 'line-chart',
+    live: 'https://anthropic-voodoo-hackathon.vercel.app/',
+    source: 'https://github.com/eliottvalette/Anthropic-Voodoo-Hackathon'
   },
   {
     slug: 'p3',
@@ -47,7 +49,8 @@ export const projects: Project[] = [
       'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
     meta: ['FinTech', 'AI agent'],
     accent: '#fb923c',
-    icon: 'lightbulb'
+    icon: 'lightbulb',
+    source: 'https://github.com/Mathis-14/openalpha'
   },
   {
     slug: 'p4',
@@ -57,6 +60,7 @@ export const projects: Project[] = [
       'Build an implementation of a non-parametric model used to fit volatility surfaces.',
     meta: ['Quant', 'Volatility surfaces'],
     accent: '#f97316',
-    icon: 'telescope'
+    icon: 'telescope',
+    source: 'https://github.com/Mathis-14/vol-surface-cvi'
   }
 ]
