@@ -20,6 +20,14 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLButtonElement>(null)
   const hasCover = Boolean(project.coverImage)
+  const posterStyle = project.posterStyle ?? (hasCover ? 'screenshot' : undefined)
+  const isDistralPoster = posterStyle === 'distral'
+  const isLogoPoster = posterStyle === 'logo'
+  const isDualLogoPoster = posterStyle === 'dual-logo'
+  const isLightPoster = isLogoPoster || isDualLogoPoster
+  const isCviPoster = posterStyle === 'cvi'
+  const isScreenshotPoster =
+    hasCover && !isDistralPoster && !isLogoPoster && !isDualLogoPoster && !isCviPoster
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return
@@ -65,17 +73,25 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
         className={cn(
           'relative isolate h-full min-h-0 overflow-hidden pb-6 transition-shadow duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
           hasCover && styles.coverCard,
+          isLogoPoster && styles.coverCardLight,
+          isDualLogoPoster && styles.coverCardLightWarm,
           hasCover &&
+            !isLightPoster &&
             'group-hover:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35),0_8px_24px_-8px_rgba(250,80,15,0.15)]',
           hasCover &&
+            !isLightPoster &&
             'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35),0_8px_24px_-8px_rgba(250,80,15,0.15)]',
+          isLightPoster &&
+            'group-hover:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]',
+          isLightPoster &&
+            'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]',
           !hasCover &&
             'group-hover:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]',
           !hasCover &&
             'group-focus-visible:shadow-[0_30px_60px_-15px_rgba(20,17,15,0.12),0_8px_24px_-8px_rgba(250,80,15,0.08)]'
         )}
       >
-        {hasCover && project.coverImage && (
+        {hasCover && project.coverImage && isDistralPoster && (
           <div className={styles.coverPoster} aria-hidden>
             <span className={styles.coverSky} />
             <div className={styles.coverLogoZone}>
@@ -91,6 +107,85 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
             </div>
             <span className={styles.coverStripes} />
             <span className={styles.coverTextScrim} />
+          </div>
+        )}
+
+        {hasCover && project.coverImage && isLogoPoster && (
+          <div className={styles.logoPoster} aria-hidden>
+            <div className={styles.logoPosterZone}>
+              <Image
+                src={project.coverImage}
+                alt=""
+                width={540}
+                height={160}
+                className={styles.logoPosterImage}
+                priority={isCenter}
+                unoptimized
+                sizes="(max-width: 768px) 320px, (max-width: 1024px) 260px, 300px"
+              />
+            </div>
+          </div>
+        )}
+
+        {hasCover && project.coverImage && project.coverImageSecondary && isDualLogoPoster && (
+          <div className={styles.dualLogoPoster} aria-hidden>
+            <div className={styles.dualLogoZone}>
+              <div className={styles.dualLogoRow}>
+                <Image
+                  src={project.coverImage}
+                  alt=""
+                  width={1024}
+                  height={115}
+                  className={styles.dualLogoMark}
+                  priority={isCenter}
+                  unoptimized
+                  sizes="(max-width: 768px) 120px, 100px"
+                />
+                <span className={styles.dualLogoSeparator} aria-hidden>
+                  ×
+                </span>
+                <Image
+                  src={project.coverImageSecondary}
+                  alt=""
+                  width={308}
+                  height={62}
+                  className={styles.dualLogoMark}
+                  priority={isCenter}
+                  unoptimized
+                  sizes="(max-width: 768px) 90px, 80px"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {hasCover && project.coverImage && isCviPoster && (
+          <div className={styles.cviPoster} aria-hidden>
+            <span className={styles.cviPosterField} />
+            <Image
+              src={project.coverImage}
+              alt=""
+              fill
+              className={styles.cviPosterImage}
+              priority={isCenter}
+              unoptimized
+              sizes="(max-width: 768px) 320px, (max-width: 1024px) 260px, 300px"
+            />
+            <span className={styles.cviPosterScrim} />
+          </div>
+        )}
+
+        {hasCover && project.coverImage && isScreenshotPoster && (
+          <div className={styles.screenshotPoster} aria-hidden>
+            <Image
+              src={project.coverImage}
+              alt=""
+              fill
+              className={styles.screenshotImage}
+              priority={isCenter}
+              sizes="(max-width: 768px) 320px, (max-width: 1024px) 260px, 300px"
+            />
+            <span className={styles.screenshotScrim} />
           </div>
         )}
 
@@ -130,7 +225,7 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
                 <span
                   className={cn(
                     'block font-mono text-[0.65rem] leading-snug tracking-[0.18em] uppercase',
-                    styles.coverEyebrow
+                    isLightPoster ? styles.coverEyebrowLight : styles.coverEyebrow
                   )}
                 >
                   {project.eyebrow}
@@ -141,7 +236,7 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
                 <ul
                   className={cn(
                     'mt-auto flex flex-col gap-2 pb-1 text-center font-mono text-[0.62rem] tracking-[0.1em] uppercase',
-                    styles.coverMeta
+                    isLightPoster ? styles.coverMetaLight : styles.coverMeta
                   )}
                 >
                   {project.meta.map((m) => (
@@ -193,13 +288,15 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
           )}
         </div>
 
-        <span
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 z-10 h-px"
-          style={{
-            background: `linear-gradient(90deg, transparent, ${project.accent}55, transparent)`
-          }}
-        />
+        {!hasCover && (
+          <span
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 z-10 h-px"
+            style={{
+              background: `linear-gradient(90deg, transparent, ${project.accent}55, transparent)`
+            }}
+          />
+        )}
         {!hasCover && (
           <span
             aria-hidden
