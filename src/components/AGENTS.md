@@ -66,6 +66,15 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   project section once that flow exists; `/projects/[slug]` stays as a deep
   link.
 - Distral is the flagship/first-card anchor, but other projects matter too.
+- Card posters: `posterStyle: 'distral'` (logo + CSS stripes),
+  `'screenshot'` (full-bleed hero from `coverImage` + scrim), `'logo'`
+  (white field + centered `coverImage` mark + dark overlay text),
+  `'dual-logo'` (warm off-white field + `coverImage` / `coverImageSecondary`
+  wordmarks with × separator + dark overlay text), or `'cvi'`
+  (viridis grid field + dark-keyed matplotlib surface PNG on `#0a0a0c`;
+  neutral-pane keying via `scripts/reprocess-cvi-card-portrait.py` — saturation-aware
+  replacement, not ffmpeg white colorkey; CVI `Image` uses `unoptimized` to avoid
+  WebP fringing). Assets live in gitignored `public/projects/` — local only.
 - Visual asset policy is flexible: real assets, generated assets, or
   code-native Three.js/CSS/canvas visuals are all valid. When the choice
   materially affects the design, compare tradeoffs before implementing.
