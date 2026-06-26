@@ -85,6 +85,16 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   `src/three/scenes/{name}/create*AccentScene.ts`. `/projects/[slug]` reuses
   `variant="fullscreen"`. Heavy assets gitignored under `public/projects/` or
   `public/distral/scenes/` — run sync scripts locally after clone.
+- Card posters: `posterStyle: 'distral'` (logo + CSS stripes),
+  `'screenshot'` (full-bleed hero from `coverImage` + scrim), `'logo'`
+  (white field + centered `coverImage` mark + dark overlay text),
+  `'dual-logo'` (warm off-white field + `coverImage` / `coverImageSecondary`
+  wordmarks with × separator + dark overlay text), or `'cvi'`
+  (viridis grid field + dark-keyed matplotlib surface PNG on `#0a0a0c`;
+  neutral-pane keying via `scripts/reprocess-cvi-card-portrait.py` — saturation-aware
+  replacement, not ffmpeg white colorkey; CVI `Image` uses `unoptimized` to avoid
+  WebP fringing). Untracked WIP under `public/projects/` is gitignored; small
+  marks/logos may remain tracked in repo.
 - Visual asset policy is flexible: real assets, generated assets, or
   code-native Three.js/CSS/canvas visuals are all valid. When the choice
   materially affects the design, compare tradeoffs before implementing.

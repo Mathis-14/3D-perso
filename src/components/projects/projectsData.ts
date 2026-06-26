@@ -65,7 +65,7 @@ export const projects: Project[] = [
   {
     slug: 'p4',
     eyebrow: 'Project n°04',
-    title: 'CVI Volatility surface calibration',
+    title: 'CVI — Volatility surface calibration',
     summary:
       'Build an implementation of a non-parametric model used to fit volatility surfaces.',
     meta: ['Quant', 'Volatility surfaces'],
@@ -74,5 +74,6 @@ export const projects: Project[] = [
     coverImage: '/projects/cvi/cards/btc_surface_3d_portrait.png',
     posterStyle: 'cvi',
     source: 'https://github.com/Mathis-14/vol-surface-cvi'
+
   }
 ]
