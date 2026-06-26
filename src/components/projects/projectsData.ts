@@ -49,8 +49,22 @@ export const projects: Project[] = [
     source: 'https://github.com/eliottvalette/Anthropic-Voodoo-Hackathon'
   },
   {
-    slug: 'p4',
+    slug: 'p3',
     eyebrow: 'Project n°03',
+    title: 'OpenAlpha: Financial intelligence platform',
+    summary:
+      'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
+    meta: ['FinTech', 'AI agent'],
+    accent: '#1080ff',
+    icon: 'lightbulb',
+    coverImage: '/projects/openalpha/openalpha-logo.svg',
+    posterStyle: 'logo',
+    live: 'https://open-alpha-finance.vercel.app/',
+    source: 'https://github.com/Mathis-14/openalpha'
+  },
+  {
+    slug: 'p4',
+    eyebrow: 'Project n°04',
     title: 'CVI — Volatility surface calibration',
     summary:
       'Build an implementation of a non-parametric model used to fit volatility surfaces.',
@@ -60,18 +74,6 @@ export const projects: Project[] = [
     coverImage: '/projects/cvi/cards/btc_surface_3d_portrait.png',
     posterStyle: 'cvi',
     source: 'https://github.com/Mathis-14/vol-surface-cvi'
-  },
-  {
-    slug: 'p3',
-    eyebrow: 'Project n°04',
-    title: 'OpenAlpha: Financial intelligence platform',
-    summary:
-      'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
-    meta: ['FinTech', 'AI agent'],
-    accent: '#fb923c',
-    icon: 'lightbulb',
-    coverImage: '/projects/openalpha/openalpha-logo.svg',
-    posterStyle: 'logo',
-    source: 'https://github.com/Mathis-14/openalpha'
+
   }
 ]

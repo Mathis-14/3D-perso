@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { HeroCanvas, type HeroExperienceFailureReason } from './HeroCanvas'
 import { ProjectShowcase } from './projects/ProjectShowcase'
+import { AnthropicVoodooCaseStudy } from './projects/anthropic-voodoo/AnthropicVoodooCaseStudy'
+import { CviCaseStudy } from './projects/cvi/CviCaseStudy'
+import { DistralCaseStudy } from './projects/distral/DistralCaseStudy'
+import { OpenAlphaCaseStudy } from './projects/openalpha/OpenAlphaCaseStudy'
+import { getProjectSectionId, isShowroomSlug } from './projects/projectShowrooms'
+import { useReducedMotion } from '@/hooks/useReducedMotion'
 import styles from './ImmersiveLanding.module.css'
 import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTiming'
 
@@ -36,6 +42,7 @@ export function ImmersiveLanding() {
   const fallbackCoverRafTwo = useRef<number | null>(null)
   const fallbackCompleteTimer = useRef<number | null>(null)
   const brightStageRef = useRef<HTMLDivElement | null>(null)
+  const reducedMotion = useReducedMotion()
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
   const uiRevealed = transitionState === 'revealing' || transitionState === 'complete'
@@ -295,6 +302,21 @@ export function ImmersiveLanding() {
     brightStageRef.current?.focus({ preventScroll: true })
   }, [uiInteractive])
 
+  useEffect(() => {
+    const onProjectFocus = (event: Event) => {
+      const detail = (event as CustomEvent<{ slug: string }>).detail
+      if (!detail?.slug || !isShowroomSlug(detail.slug)) return
+      const target = document.getElementById(getProjectSectionId(detail.slug)!)
+      target?.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'start'
+      })
+    }
+
+    window.addEventListener('hero:project-focus', onProjectFocus)
+    return () => window.removeEventListener('hero:project-focus', onProjectFocus)
+  }, [reducedMotion])
+
   const onChargeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (detonationActive) return
     if (e.key === ' ' || e.key === 'Space' || e.key === 'Enter') {
@@ -411,6 +433,10 @@ export function ImmersiveLanding() {
             tabIndex={-1}
           >
             <ProjectShowcase />
+            <DistralCaseStudy id="project-distral" />
+            <AnthropicVoodooCaseStudy id="project-p2" />
+            <OpenAlphaCaseStudy id="project-p3" />
+            <CviCaseStudy id="project-p4" />
           </div>
         </section>
       </div>

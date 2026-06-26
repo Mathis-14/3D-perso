@@ -111,3 +111,29 @@
     padding: 24px 20px 32px;
   }
 }
+
+.distralRoot {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #0a0a0c;
+  color: var(--text-hi);
+}
+
+.distralTopBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px clamp(20px, 4vw, 64px);
+  pointer-events: none;
+}
+
+.distralTopBar > * {
+  pointer-events: auto;
+}
