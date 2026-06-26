@@ -3,6 +3,10 @@
  *
  * Prerequisites: npm install, playwright browsers installed.
  * Usage: node docs/moodboard/baselines/main-audit-v1/run-checkpoints.mjs
+ *
+ * Spawns ephemeral dev servers on ports 3025–3027 (worktree checkpoints only).
+ * By default leaves them running — does not touch the owner's dev server on
+ * other ports (e.g. 3004). Opt-in cleanup: KILL_SPAWNED_DEV=1
  */
 import { spawn } from 'node:child_process'
 import { mkdir, rm } from 'node:fs/promises'
@@ -18,6 +22,16 @@ const CHECKPOINTS = [
   { id: 'pre-pr15-batch', ref: '852715d', port: 3026, useCurrent: false },
   { id: 'post-b3-golden', ref: '4f7df85', port: 3027, useCurrent: false }
 ]
+
+const KILL_SPAWNED_DEV = process.env.KILL_SPAWNED_DEV === '1'
+
+function stopSpawnedDev(child, port) {
+  if (!KILL_SPAWNED_DEV) {
+    console.log(`Leaving spawned dev server on port ${port} running (pid ${child.pid})`)
+    return
+  }
+  child.kill('SIGTERM')
+}
 
 function run(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -87,14 +101,23 @@ async function main() {
       devProcesses.push(dev)
       await new Promise((r) => setTimeout(r, 4000))
       await runCapture(cp.port, cp.id)
-      dev.kill('SIGTERM')
-      await new Promise((r) => setTimeout(r, 2000))
+      stopSpawnedDev(dev, cp.port)
+      if (KILL_SPAWNED_DEV) {
+        await new Promise((r) => setTimeout(r, 2000))
+      }
     }
   } finally {
-    for (const p of devProcesses) {
-      try {
-        p.kill('SIGTERM')
-      } catch {}
+    if (KILL_SPAWNED_DEV) {
+      for (const p of devProcesses) {
+        try {
+          p.kill('SIGTERM')
+        } catch {}
+      }
+    } else if (devProcesses.length > 0) {
+      const ports = CHECKPOINTS.map((cp) => cp.port).join(', ')
+      console.log(
+        `\nSpawned dev servers still running on ports ${ports}. Stop with KILL_SPAWNED_DEV=1 or kill PIDs manually.`
+      )
     }
   }
 

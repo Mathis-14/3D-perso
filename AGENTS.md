@@ -166,7 +166,8 @@ step frames — not automated probe JSON alone.
 - Draft markdown in `docs/moodboard/research/` (no commit until approved)
 
 Dev server and Playwright captures: **propose command first**; run after owner OK
-or when continuing an already-approved verify phase.
+or when continuing an already-approved verify phase. See **Dev server policy**
+below — never stop the owner's running server when a task ends.
 
 #### Subagent delegation rules
 
@@ -319,7 +320,30 @@ Visual PR merge gates (main-audit-v1 onward):
    `docs/moodboard/baselines/main-audit-v1/`, revert — do not iterate in place.
 
 Capture harness: `docs/moodboard/baselines/main-audit-v1/capture.mjs` against
-`FIDELITY_URL` (dev server port 3025).
+`FIDELITY_URL` (dev server port 3025). Capture scripts connect to an **already
+running** server — they do not start or stop `npm run dev`.
+
+### Dev server policy
+
+Why: agents repeatedly killed the owner's long-running `npm run dev` (often on
+port **3004**) when finishing QA or background tasks — very disruptive.
+
+- **Do not kill or stop** `npm run dev`, `next dev`, or processes listening on
+  ports **3004** (owner default), **3000** (Next default), **3025** (capture
+  harness), or **3003** (hero QA convention) when a task completes.
+- **Never run** `kill`, `pkill`, `killall`, `lsof … | xargs kill`, or similar
+  port/process cleanup on those ports unless the owner explicitly asked to stop
+  the server in this session.
+- **Prefer an already-running server:** list Cursor terminals / check
+  `localhost:<port>` before starting a new `npm run dev`. Reuse the owner's port
+  via `FIDELITY_URL=http://localhost:<port>` for captures and browser QA.
+- **If you started a dev server for QA:** leave it running when done unless the
+  owner asked to stop it. Do not tear down background shells that host dev.
+- **Repo scripts:** `capture*.mjs` only connect to `FIDELITY_URL` — they never
+  stop dev. `run-checkpoints.mjs` may spawn ephemeral servers on **3025–3027**
+  for git worktrees; by default it **leaves them running**. Set
+  `KILL_SPAWNED_DEV=1` only when you explicitly want those spawned processes
+  stopped after the audit run.
 
 ## Logging
 

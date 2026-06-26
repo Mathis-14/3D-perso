@@ -2,13 +2,6 @@
 
 export type CviPanelKind = 'surface-model' | 'btc-plot' | 'calibration' | 'method' | 'about'
 
-export interface CviDesktopIcon {
-  id: string
-  label: string
-  iconSrc: string
-  panelId: string
-}
-
 export interface CviPlot {
   id: string
   title: string
@@ -37,13 +30,12 @@ export const CVI_SOURCE = 'https://github.com/Mathis-14/vol-surface-cvi'
 
 const PLOT = (name: string) => `/projects/cvi/plots/${name}`
 
-export const cviDesktopIcons: CviDesktopIcon[] = [
-  { id: 'surface-model', label: 'Surface', iconSrc: '/projects/cvi/icons/surface.svg', panelId: 'surface-model' },
-  { id: 'btc-plot', label: 'BTC Plots', iconSrc: '/projects/cvi/icons/chart.svg', panelId: 'btc-plot' },
-  { id: 'calibration', label: 'Calibrate', iconSrc: '/projects/cvi/icons/calibrate.svg', panelId: 'calibration' },
-  { id: 'method', label: 'Method', iconSrc: '/projects/cvi/icons/method.svg', panelId: 'method' },
-  { id: 'about', label: 'CVI', iconSrc: '/projects/cvi/icons/about.svg', panelId: 'about' }
-]
+export const CVI_DESKTOP_HERO = {
+  image: PLOT('btc_surface_3d.png'),
+  alt: 'Matplotlib 3D implied volatility surface after CVI calibration — BTC options across strikes and expiries',
+  width: 1200,
+  height: 800
+} as const
 
 export const cviPanels: CviPanel[] = [
   {

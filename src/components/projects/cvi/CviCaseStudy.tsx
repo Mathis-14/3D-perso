@@ -55,7 +55,7 @@ export function CviCaseStudy({ id = 'project-p4', variant = 'embedded' }: CviCas
         <header className={styles.header}>
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°04'}</span>
-            <h2 className={styles.title}>{project?.title ?? 'CVI — Volatility surface calibration'}</h2>
+            <h2 className={styles.title}>{project?.title ?? 'CVI Volatility surface calibration'}</h2>
             <p className={styles.summary}>
               {project?.summary ??
                 'Build an implementation of a non-parametric model used to fit volatility surfaces.'}

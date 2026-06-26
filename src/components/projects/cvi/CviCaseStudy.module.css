@@ -114,48 +114,30 @@
   pointer-events: none;
 }
 
-.iconGrid {
+.desktopStage {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
-  max-width: 480px;
-  list-style: none;
-  margin: 0;
-}
-
-.desktopIcon {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.5rem 0.25rem;
-  border: none;
-  background: transparent;
-  color: #e8eaed;
-  font-family: var(--stack-mono, ui-monospace, monospace);
-  font-size: 0.62rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background 150ms ease, box-shadow 150ms ease;
+  justify-content: center;
+  min-height: inherit;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  padding-bottom: calc(36px + clamp(1rem, 2.5vw, 1.5rem));
 }
 
-.desktopIcon:hover,
-.desktopIcon:focus-visible {
-  background: rgba(53, 183, 121, 0.1);
-  box-shadow: 0 0 0 1px rgba(53, 183, 121, 0.25);
-  outline: none;
-}
-
-.iconImage {
-  width: 32px;
-  height: 32px;
+.desktopHero {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(52vh, 480px);
   object-fit: contain;
-  filter: drop-shadow(0 2px 8px rgba(49, 104, 142, 0.35));
+  border-radius: 6px;
+  border: 1px solid rgba(49, 104, 142, 0.28);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: #0a0a0c;
 }
 
 .windowStack {
@@ -394,14 +376,7 @@
     max-height: 68%;
   }
 
-  .iconGrid {
-    grid-template-columns: repeat(3, 1fr);
-    max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .desktopIcon {
-    transition: none;
+  .desktopHero {
+    max-height: min(44vh, 360px);
   }
 }

@@ -40,6 +40,10 @@ Use `frontend-patterns`, `design-system`, and `browser-qa` when component work
 matches those skills. Use `imagegen` only for bitmap assets; prefer CSS,
 Three.js, or repo-native code for interface behavior and generated geometry.
 
+**Dev server:** see root `AGENTS.md` → Dev server policy. Do not kill the
+owner's `npm run dev` (port **3004** or any active dev port) when finishing UI
+QA — reuse `FIDELITY_URL` against an already-running server.
+
 ## Copy and Positioning
 
 - Major copy/positioning changes must be proposed before editing — the current
@@ -74,7 +78,8 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   - `p2` anthropic-voodoo → `#project-p2` · Castle Clashers + Epic Plane Evolution
     playable phone cards (music stripped via patch script) ·
     `scripts/sync-anthropic-voodoo-assets.mjs`
-  - `p3` openalpha → `#project-p3` · `scripts/sync-openalpha-assets.mjs`
+  - `p3` openalpha → `#project-p3` · tabbed product showcase (README screenshots) ·
+    `scripts/sync-openalpha-assets.mjs`
   - `p4` cvi → `#project-p4` · `scripts/sync-cvi-assets.mjs`
   Each has `*CaseStudy`, `*Desktop`, `*Content.ts`, lazy `*AccentCanvas` →
   `src/three/scenes/{name}/create*AccentScene.ts`. `/projects/[slug]` reuses

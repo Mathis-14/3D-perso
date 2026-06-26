@@ -5,9 +5,8 @@ import { ExternalLink } from 'lucide-react'
 import { projects } from '@/components/projects/projectsData'
 import { Button } from '@/components/ui/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
-import { OpenAlphaAccentCanvas } from './OpenAlphaAccentCanvas'
-import { OpenAlphaDesktop } from './OpenAlphaDesktop'
-import { OPENALPHA_SOURCE } from './openalphaContent'
+import { OpenAlphaShowcase } from './OpenAlphaShowcase'
+import { OPENALPHA_LIVE, OPENALPHA_SOURCE } from './openalphaContent'
 import styles from './OpenAlphaCaseStudy.module.css'
 
 export type OpenAlphaCaseStudyVariant = 'embedded' | 'fullscreen'
@@ -49,29 +48,28 @@ export function OpenAlphaCaseStudy({ id = 'project-p3', variant = 'embedded' }: 
       data-variant={variant}
       aria-label="OpenAlpha case study"
     >
-      <OpenAlphaAccentCanvas rootRef={rootRef} />
-
       <div className={styles.sectionInner}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°03'}</span>
             <h2 className={styles.title}>{project?.title ?? 'OpenAlpha'}</h2>
-            <p className={styles.summary}>
-              {project?.summary ??
-                'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.'}
-            </p>
           </div>
           <div className={styles.headerActions}>
             <Button asChild variant="default" size="sm">
-              <a href={project?.source ?? OPENALPHA_SOURCE} target="_blank" rel="noreferrer">
-                View source
+              <a href={project?.live ?? OPENALPHA_LIVE} target="_blank" rel="noreferrer">
+                View live
                 <ExternalLink className="size-3.5" />
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href={project?.source ?? OPENALPHA_SOURCE} target="_blank" rel="noreferrer">
+                Source
               </a>
             </Button>
           </div>
         </header>
 
-        <OpenAlphaDesktop />
+        <OpenAlphaShowcase />
       </div>
     </section>
   )
