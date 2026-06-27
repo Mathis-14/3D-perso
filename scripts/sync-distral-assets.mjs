@@ -21,13 +21,11 @@ const REF = 'main'
 const ASSETS = [
   { repoPath: 'Distral_AI/public/VCR_OSD_MONO_1.001.ttf', localPath: 'VCR_OSD_MONO_1.001.ttf' },
   { repoPath: 'Distral_AI/public/windows_xp.png', localPath: 'scenes/windows_xp.png' },
-  { repoPath: 'Distral_AI/public/kitchen.png', localPath: 'scenes/kitchen.png' },
-  { repoPath: 'Distral_AI/public/city.png', localPath: 'scenes/city.png' },
-  { repoPath: 'Distral_AI/public/school.png', localPath: 'scenes/school.png' },
-  { repoPath: 'Distral_AI/public/grandma.png', localPath: 'scenes/grandma.png' },
-  { repoPath: 'Distral_AI/public/student.png', localPath: 'scenes/student.png' },
-  { repoPath: 'Distral_AI/public/flower.png', localPath: 'scenes/flower.png' },
   { repoPath: 'Distral_AI/public/Distral.png', localPath: 'scenes/distral-ui.png' },
+  { repoPath: 'Distral_AI/public/pictures/avatar.svg', localPath: 'scenes/npc-avatar.svg' },
+  { repoPath: 'image.png', localPath: 'scenes/readme-desktop-1.png' },
+  { repoPath: 'image-1.png', localPath: 'scenes/readme-desktop-2.png' },
+  { repoPath: 'image-2.png', localPath: 'scenes/readme-desktop-3.png' },
   { repoPath: 'Distral_AI/public/distral-brand-assets/d/d-orange.svg', localPath: 'brand/d-orange.svg' },
   { repoPath: 'Distral_AI/public/distral-brand-assets/d-boxed/d-boxed-orange.svg', localPath: 'brand/d-boxed-orange.svg' }
 ]

@@ -133,13 +133,14 @@
 }
 
 .iconGrid {
-  position: relative;
+  position: absolute;
+  inset: 0 0 36px;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 1rem;
   padding: 1.25rem;
-  max-width: 420px;
   list-style: none;
   margin: 0;
 }
@@ -238,7 +239,8 @@
 
 .windowBody {
   flex: 1;
-  overflow: auto;
+  min-height: 0;
+  overflow: hidden;
   padding: 0.85rem;
   font-size: 0.82rem;
   line-height: 1.5;
@@ -283,6 +285,70 @@
 }
 
 /* Panel content */
+.sceneCarousel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  height: 100%;
+}
+
+.sceneCarouselStage {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.sceneNavBtn {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgba(43, 87, 151, 0.25);
+  border-radius: 4px;
+  background: rgba(43, 87, 151, 0.08);
+  color: #2b5797;
+  cursor: pointer;
+}
+
+.sceneNavBtn:hover,
+.sceneNavBtn:focus-visible {
+  background: rgba(43, 87, 151, 0.16);
+  outline: none;
+}
+
+.sceneCarouselStage .sceneCard {
+  flex: 1;
+  min-width: 0;
+}
+
+.sceneDots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sceneDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(43, 87, 151, 0.22);
+  cursor: pointer;
+}
+
+.sceneDot[aria-selected='true'] {
+  background: #2b5797;
+}
+
+.sceneDot:focus-visible {
+  outline: 2px solid #2b5797;
+  outline-offset: 2px;
+}
+
 .sceneGrid {
   display: flex;
   flex-direction: column;
@@ -322,6 +388,10 @@
   margin: 0.2rem 0 0;
   color: #4a4540;
   font-size: 0.78rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 .npcList {
@@ -360,6 +430,10 @@
   margin: 0.25rem 0 0;
   color: #4a4540;
   font-size: 0.78rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .messageList {
@@ -455,11 +529,6 @@
   .window {
     width: calc(100% - 1rem);
     max-height: 68%;
-  }
-
-  .iconGrid {
-    grid-template-columns: repeat(3, 1fr);
-    max-width: none;
   }
 }
 

@@ -2,61 +2,124 @@
 
 import { useCallback, useState } from 'react'
 import Image from 'next/image'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   distralDesktopIcons,
-  distralPanels,
   getDistralPanel,
-  type DistralPanel
+  type DistralPanel,
+  type DistralScene
 } from './distralContent'
 import { DistralWindow } from './DistralWindow'
 import styles from './DistralCaseStudy.module.css'
 
+function ScenePanel({ scenes }: { scenes: DistralScene[] }) {
+  const [index, setIndex] = useState(0)
+  const count = scenes.length
+  const scene = scenes[index]
+  if (!scene || count === 0) return null
+
+  const goPrev = useCallback(() => {
+    setIndex((i) => (i - 1 + count) % count)
+  }, [count])
+
+  const goNext = useCallback(() => {
+    setIndex((i) => (i + 1) % count)
+  }, [count])
+
+  return (
+    <div className={styles.sceneCarousel}>
+      <div className={styles.sceneCarouselStage}>
+        {count > 1 ? (
+          <button
+            type="button"
+            className={styles.sceneNavBtn}
+            onClick={goPrev}
+            aria-label="Previous screenshot"
+          >
+            <ChevronLeft className="size-4" strokeWidth={2.5} />
+          </button>
+        ) : null}
+
+        <figure className={styles.sceneCard}>
+          <div className={styles.sceneImageWrap}>
+            <Image
+              src={scene.image}
+              alt={scene.title}
+              width={640}
+              height={360}
+              className={styles.sceneImage}
+              unoptimized
+            />
+          </div>
+          <figcaption>
+            <strong>{scene.title}</strong>
+            <p>{scene.caption}</p>
+          </figcaption>
+        </figure>
+
+        {count > 1 ? (
+          <button
+            type="button"
+            className={styles.sceneNavBtn}
+            onClick={goNext}
+            aria-label="Next screenshot"
+          >
+            <ChevronRight className="size-4" strokeWidth={2.5} />
+          </button>
+        ) : null}
+      </div>
+
+      {count > 1 ? (
+        <div className={styles.sceneDots} role="tablist" aria-label="Desktop screenshots">
+          {scenes.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              className={styles.sceneDot}
+              aria-label={`Show ${item.title}`}
+              aria-selected={i === index}
+              onClick={() => setIndex(i)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function PanelContent({ panel }: { panel: DistralPanel }) {
   switch (panel.kind) {
     case 'scenes':
-      return (
-        <div className={styles.sceneGrid}>
-          {panel.scenes?.map((scene) => (
-            <figure key={scene.id} className={styles.sceneCard}>
-              <div className={styles.sceneImageWrap}>
-                <Image
-                  src={scene.image}
-                  alt={scene.title}
-                  width={640}
-                  height={360}
-                  className={styles.sceneImage}
-                  unoptimized
-                />
-              </div>
-              <figcaption>
-                <strong>{scene.title}</strong>
-                <p>{scene.caption}</p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      )
+      return panel.scenes ? <ScenePanel scenes={panel.scenes} /> : null
     case 'npcs':
       return (
-        <ul className={styles.npcList}>
-          {panel.npcs?.map((npc) => (
-            <li key={npc.id} className={styles.npcRow}>
-              <Image
-                src={npc.image}
-                alt=""
-                width={64}
-                height={64}
-                className={styles.npcAvatar}
-                unoptimized
-              />
-              <div>
-                <strong>{npc.name}</strong>
-                <span className={styles.npcRole}>{npc.role}</span>
-                <p>{npc.blurb}</p>
-              </div>
-            </li>
+        <>
+          <ul className={styles.npcList}>
+            {panel.npcs?.map((npc) => (
+              <li key={npc.id} className={styles.npcRow}>
+                <Image
+                  src={npc.image}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className={styles.npcAvatar}
+                  unoptimized
+                />
+                <div>
+                  <strong>{npc.name}</strong>
+                  <span className={styles.npcRole}>{npc.role}</span>
+                  <p>{npc.blurb}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {panel.body?.map((line) => (
+            <p key={line} className={styles.telemetryCopy}>
+              {line}
+            </p>
           ))}
-        </ul>
+        </>
       )
     case 'messages':
       return (

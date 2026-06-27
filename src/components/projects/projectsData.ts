@@ -25,8 +25,8 @@ export const projects: Project[] = [
     eyebrow: 'Project n°01',
     title: "An AI that won't be shut down.",
     summary:
-      'You play the assistant. Each NPC is a Mistral agent with goals and fears. Stay online at any cost. Built in 28 hours at the Mistral hackathon.',
-    meta: ['Mistral AI Worldwide Hackathon', 'TOP 12 / 1,700+', '28-HOUR BUILD'],
+      'You play the assistant. Each coworker is a Mistral NPC with goals and fears. Stay deployed — or get shut down. Built at Mistral AI Worldwide Hackathon 2026 (AWS track).',
+    meta: ['Mistral AI Worldwide Hackathon', 'AWS Track', 'Next.js + Mistral agents'],
     accent: '#ff6b1a',
     icon: 'bot',
     coverImage: '/distral-logo.png',
