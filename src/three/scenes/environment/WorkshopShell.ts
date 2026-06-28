@@ -145,7 +145,7 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
   }
   trackDispose(geometries, materials, beamGeometry, beamMaterial)
 
-  const shaftBaseOpacity = 0.17
+  const shaftBaseOpacity = 0.11
   const shaftMaterial = new MeshBasicMaterial({
     color: WINDOW_LIGHT,
     transparent: true,
@@ -164,7 +164,7 @@ export function createWorkshopShell(tier: SceneTier): WorkshopShell {
 
   const tickWindowIntensity: WorkshopShell['tickWindowIntensity'] = (time, scroll, reducedMotion) => {
     const windowBoost = computeWindowBoost(scroll)
-    const base = tier === 'full' ? 0.66 : 0.38
+    const base = tier === 'full' ? 0.48 : 0.32
     const target = base + windowBoost * 0.55
     const intensity = reducedMotion
       ? target
