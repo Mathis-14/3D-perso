@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { DistralAccentCanvas } from './DistralAccentCanvas'
 import { DistralDesktop } from './DistralDesktop'
-import { DISTRAL_LIVE, DISTRAL_SOURCE } from './distralContent'
+import { ProjectTeamCredit } from '@/components/projects/ProjectTeamCredit'
+import { DISTRAL_LIVE, DISTRAL_SOURCE, distralTeam } from './distralContent'
 import styles from './DistralCaseStudy.module.css'
 
 export type DistralCaseStudyVariant = 'embedded' | 'fullscreen'
@@ -60,6 +61,11 @@ export function DistralCaseStudy({ id = 'project-distral', variant = 'embedded' 
               {project?.summary ??
                 'You play the assistant. Each NPC is a Mistral agent with goals and fears.'}
             </p>
+            <ProjectTeamCredit
+              team={distralTeam}
+              className={styles.teamCredit}
+              labelClassName={styles.teamLabel}
+            />
           </div>
           <div className={styles.headerActions}>
             <Button asChild variant="default" size="sm">

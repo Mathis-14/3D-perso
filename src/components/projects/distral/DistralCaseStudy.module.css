@@ -79,6 +79,29 @@
   color: rgba(245, 240, 234, 0.72);
 }
 
+.teamCredit {
+  margin-top: 0.65rem;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgba(245, 240, 234, 0.45);
+}
+
+.teamLabel {
+  color: rgba(245, 240, 234, 0.55);
+}
+
+.teamCredit a {
+  color: rgba(245, 240, 234, 0.62);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.teamCredit a:hover {
+  color: #ff6b1a;
+}
+
 .headerActions {
   display: flex;
   flex-wrap: wrap;
