@@ -10,7 +10,10 @@ import type { SceneTier } from './detectSceneTier'
 
 export const STAGE_ENV_INTENSITY_HDR = 0.56
 export const STAGE_ENV_INTENSITY_ROOM_LITE = 0.6
-export const STAGE_ENV_INTENSITY_ROOM_PLACEHOLDER = 0.65
+/** Boot placeholder — keep close to HDR so prod never flashes grey studio if swap is slow. */
+export const STAGE_ENV_INTENSITY_ROOM_PLACEHOLDER = 0.52
+export const STAGE_ENV_INTENSITY_ROOM_FALLBACK = 0.52
+export const STAGE_ENV_HDR_MAX_ATTEMPTS = 3
 
 const HDR_PATH = '/env/workshop-studio-1k.hdr'
 
@@ -56,12 +59,10 @@ export function createLiteStageEnvironmentMap(
   return buildRoomEnvironmentMap(renderer, STAGE_ENV_INTENSITY_ROOM_LITE)
 }
 
-export function loadHdrStageEnvironmentMap(
-  renderer: WebGLRenderer
+function loadHdrStageEnvironmentMapOnce(
+  renderer: WebGLRenderer,
+  startedAt: number
 ): Promise<StageEnvironmentMap> {
-  const startedAt = performance.now()
-  console.info('[hero] stage_env_build_start', { source: 'hdr', tier: 'full' })
-
   return new Promise((resolve, reject) => {
     const pmrem = new PMREMGenerator(renderer)
     const loader = new RGBELoader()
@@ -92,11 +93,43 @@ export function loadHdrStageEnvironmentMap(
       undefined,
       (error) => {
         pmrem.dispose()
-        console.error('[hero] stage_env_build_failed', { source: 'hdr', error })
         reject(error)
       }
     )
   })
+}
+
+export function loadHdrStageEnvironmentMap(
+  renderer: WebGLRenderer,
+  maxAttempts = STAGE_ENV_HDR_MAX_ATTEMPTS
+): Promise<StageEnvironmentMap> {
+  const startedAt = performance.now()
+  console.info('[hero] stage_env_build_start', { source: 'hdr', tier: 'full', maxAttempts })
+
+  const attemptLoad = (attempt: number): Promise<StageEnvironmentMap> =>
+    loadHdrStageEnvironmentMapOnce(renderer, startedAt).catch((error) => {
+      if (attempt >= maxAttempts) {
+        console.error('[hero] stage_env_build_failed', {
+          source: 'hdr',
+          attempt,
+          maxAttempts,
+          error: String(error)
+        })
+        throw error
+      }
+
+      console.warn('[hero] stage_env_build_retry', {
+        source: 'hdr',
+        attempt,
+        maxAttempts,
+        error: String(error)
+      })
+      return new Promise((resolve) => {
+        window.setTimeout(() => resolve(attemptLoad(attempt + 1)), 250 * attempt)
+      })
+    })
+
+  return attemptLoad(1)
 }
 
 export function createInitialStageEnvironmentMap(

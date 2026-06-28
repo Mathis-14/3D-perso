@@ -43,6 +43,14 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" className={`${sora.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <head>
+        <link
+          rel="preload"
+          href="/env/workshop-studio-1k.hdr"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
         {children}
         <Analytics />

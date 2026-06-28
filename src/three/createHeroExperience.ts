@@ -6,7 +6,11 @@ import { createResizeHandler } from './core/Resize'
 import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
 import { detectSceneTier } from './scenes/environment/detectSceneTier'
-import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvironment'
+import {
+  createRoomEnvironmentMap,
+  loadHdrStageEnvironmentMap,
+  STAGE_ENV_INTENSITY_ROOM_FALLBACK
+} from './scenes/environment/createStageEnvironment'
 import { loadCoilSurfaceMaps } from './scenes/coil/createCoilSurfaceMaps'
 import { loadWorkshopSurfaceMaps } from './scenes/environment/createWorkshopSurfaceMaps'
 import { mountArcQA } from './scenes/lightning/arcQA'
@@ -15,6 +19,7 @@ declare global {
   interface Window {
     __heroCoilMapsReady?: boolean
     __heroStageEnvReady?: boolean
+    __heroStageEnvSource?: 'hdr' | 'room' | 'room-fallback'
     __heroWorkshopMapsReady?: boolean
   }
 }
@@ -48,16 +53,28 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
     stage = createStage(renderer)
     if (detectSceneTier() === 'full') {
       const generation = hdrLoadGeneration
-      void loadHdrStageEnvironmentMap(renderer).then((environment) => {
-        if (!disposed && generation === hdrLoadGeneration) {
-          stage?.setStageEnvironment(environment)
+      void loadHdrStageEnvironmentMap(renderer)
+        .then((environment) => {
+          if (!disposed && generation === hdrLoadGeneration) {
+            stage?.setStageEnvironment(environment)
+            if (typeof window !== 'undefined') {
+              window.__heroStageEnvReady = true
+              window.__heroStageEnvSource = environment.source
+            }
+          } else {
+            environment.dispose()
+          }
+        })
+        .catch((error) => {
+          if (disposed || generation !== hdrLoadGeneration || !renderer || !stage) return
+          console.warn('[hero] stage_env_hdr_fallback', { error: String(error) })
+          const fallback = createRoomEnvironmentMap(renderer, STAGE_ENV_INTENSITY_ROOM_FALLBACK)
+          stage.setStageEnvironment(fallback)
           if (typeof window !== 'undefined') {
             window.__heroStageEnvReady = true
+            window.__heroStageEnvSource = 'room-fallback'
           }
-        } else {
-          environment.dispose()
-        }
-      })
+        })
 
       void loadCoilSurfaceMaps(renderer, 'full').then((maps) => {
         if (!disposed && maps) {
