@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sync curated OpenAlpha assets from Mathis-14/openalpha into public/projects/openalpha/.
- * Screenshots land in public/projects/openalpha/screens/ (gitignored).
+ * Screenshots land in public/projects/openalpha/screens/ (tracked for Vercel deploy).
  * Brand SVGs and icons stay tracked.
  *
  * Usage: node scripts/sync-openalpha-assets.mjs

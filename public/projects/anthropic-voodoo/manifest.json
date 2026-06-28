@@ -1,0 +1,52 @@
+{
+  "syncedAt": "2026-06-28T20:38:41.063Z",
+  "source": "https://github.com/eliottvalette/Anthropic-Voodoo-Hackathon",
+  "files": [
+    {
+      "repoPath": "slides/public/castle_clashers.html",
+      "localPath": "playables/castle_clashers.html",
+      "bytes": 1736563,
+      "source": "github"
+    },
+    {
+      "repoPath": "slides/public/playable.html",
+      "localPath": "playables/playable.html",
+      "bytes": 602409,
+      "source": "github"
+    },
+    {
+      "repoPath": "slides/public/airplane-evolution.html",
+      "localPath": "playables/airplane-evolution.html",
+      "bytes": 723002,
+      "source": "github"
+    },
+    {
+      "repoPath": "ui/public/logo.png",
+      "localPath": "brand/icon.png",
+      "bytes": 2410,
+      "source": "github"
+    },
+    {
+      "repoPath": "ressources/Castle Clashers/Assets/inside.png",
+      "localPath": "scenes/castle-inside.png",
+      "bytes": 1130966,
+      "source": "github"
+    },
+    {
+      "repoPath": "ui/public/demo-fixtures/blockblast/finals/game_grid_8x8.png",
+      "localPath": "scenes/blockblast-grid.png",
+      "bytes": 818275,
+      "source": "github"
+    },
+    {
+      "repoPath": "(local) anthropic-wordmark.svg",
+      "localPath": "brand/anthropic-wordmark.svg",
+      "source": "local"
+    },
+    {
+      "repoPath": "(local) voodoo-wordmark.svg",
+      "localPath": "brand/voodoo-wordmark.svg",
+      "source": "local"
+    }
+  ]
+}

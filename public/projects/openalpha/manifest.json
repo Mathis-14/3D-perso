@@ -1,0 +1,76 @@
+{
+  "syncedAt": "2026-06-28T20:38:44.923Z",
+  "source": "https://github.com/Mathis-14/openalpha",
+  "files": [
+    {
+      "repoPath": "README.assets/landing.png",
+      "localPath": "screens/landing.png",
+      "bytes": 893780
+    },
+    {
+      "repoPath": "README.assets/stock-dashboard.png",
+      "localPath": "screens/stock-dashboard.png",
+      "bytes": 685115
+    },
+    {
+      "repoPath": "README.assets/macro-dashboard.png",
+      "localPath": "screens/macro-dashboard.png",
+      "bytes": 817579
+    },
+    {
+      "repoPath": "README.assets/get-the-data.png",
+      "localPath": "screens/get-the-data.png",
+      "bytes": 750611
+    },
+    {
+      "repoPath": "README.assets/quant-alpha-workspace.png",
+      "localPath": "screens/quant-alpha-workspace.png",
+      "bytes": 404246
+    },
+    {
+      "repoPath": "README.assets/openalpha-logo.svg",
+      "localPath": "brand/openalpha-logo.svg",
+      "bytes": 2869
+    },
+    {
+      "repoPath": "frontend/public/openalpha_logo_light.svg",
+      "localPath": "brand/openalpha-logo-light.svg",
+      "bytes": 2869
+    },
+    {
+      "repoPath": "frontend/public/quant_alpha_logo_v5.svg",
+      "localPath": "brand/quant-alpha-logo.svg",
+      "bytes": 2016
+    },
+    {
+      "repoPath": "frontend/public/globe.svg",
+      "localPath": "icons/globe.svg",
+      "bytes": 1036
+    },
+    {
+      "repoPath": "frontend/public/file.svg",
+      "localPath": "icons/file.svg",
+      "bytes": 392
+    },
+    {
+      "repoPath": "frontend/public/window.svg",
+      "localPath": "icons/window.svg",
+      "bytes": 386
+    },
+    {
+      "repoPath": "frontend/public/bitcoin_logo.svg",
+      "localPath": "icons/bitcoin.svg",
+      "bytes": 1498
+    },
+    {
+      "repoPath": "frontend/public/gold.svg",
+      "localPath": "icons/gold.svg",
+      "bytes": 1494
+    },
+    {
+      "repoPath": "frontend/public/ethereum_logo.svg",
+      "localPath": "icons/ethereum.svg",
+      "bytes": 531
+    }
+  ]
+}
