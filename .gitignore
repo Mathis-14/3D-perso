@@ -19,11 +19,38 @@ public/explosion_t1.png
 public/explosion_t2.png
 public/explosion_t3.png
 public/new_gen/
-# Card UI assets — fetched from project repos; local WIP only (tracked marks stay in git)
-public/projects/
-# Distral showroom scene art — sync via scripts/sync-distral-assets.mjs
-public/distral/scenes/
-public/distral/manifest.json
+# Showroom runtime assets — tracked for Vercel (refresh via scripts/sync-*-assets.mjs)
+# WIP / local-only under public/projects — never commit
+public/projects/**/_tmp_*
+public/projects/**/_candidates/**
+public/projects/**/candidate_*
+public/projects/distral-brand/
+public/projects/anthropic-voodoo/scenes/
+public/projects/anthropic-voodoo/castle_*.png
+public/projects/anthropic-voodoo/card_hero*.png
+public/projects/anthropic-voodoo/extracted_*
+public/projects/anthropic-voodoo/icon.png
+public/projects/cvi/btc_*.png
+public/projects/cvi/cards/*_test.png
+public/projects/openalpha/_candidates/
+public/projects/openalpha/cards/
+public/projects/openalpha/get-the-data.png
+public/projects/openalpha/landing.png
+public/projects/openalpha/macro-dashboard.png
+public/projects/openalpha/stock-dashboard.png
+public/projects/openalpha/quant-alpha-hero.png
+public/projects/openalpha/quant-alpha-workspace.png
+public/projects/openalpha/readme-*.png
+public/projects/openalpha/openalpha_logo*.svg
+public/projects/openalpha/quant_alpha_logo*.svg
+# Distral / anthropic sync extras not referenced by showroom content
+public/distral/scenes/*
+!public/distral/scenes/readme-desktop-1.png
+!public/distral/scenes/readme-desktop-2.png
+!public/distral/scenes/readme-desktop-3.png
+public/projects/anthropic-voodoo/playables/*
+!public/projects/anthropic-voodoo/playables/castle_clashers.html
+!public/projects/anthropic-voodoo/playables/airplane-evolution.html
 # WIP moodboard regeneration — canonical spec is docs/moodboard/
 docs/moodboard/baselines/**
 !docs/moodboard/baselines/.gitkeep

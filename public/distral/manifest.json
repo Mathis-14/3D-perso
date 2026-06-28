@@ -1,0 +1,51 @@
+{
+  "syncedAt": "2026-06-28T20:38:38.082Z",
+  "source": "https://github.com/Mathis-14/Hackathon-Mistral-Distral",
+  "files": [
+    {
+      "repoPath": "Distral_AI/public/VCR_OSD_MONO_1.001.ttf",
+      "localPath": "VCR_OSD_MONO_1.001.ttf",
+      "bytes": 75864
+    },
+    {
+      "repoPath": "Distral_AI/public/windows_xp.png",
+      "localPath": "scenes/windows_xp.png",
+      "bytes": 10712
+    },
+    {
+      "repoPath": "Distral_AI/public/Distral.png",
+      "localPath": "scenes/distral-ui.png",
+      "bytes": 30860
+    },
+    {
+      "repoPath": "Distral_AI/public/pictures/avatar.svg",
+      "localPath": "scenes/npc-avatar.svg",
+      "bytes": 649
+    },
+    {
+      "repoPath": "image.png",
+      "localPath": "scenes/readme-desktop-1.png",
+      "bytes": 2527894
+    },
+    {
+      "repoPath": "image-1.png",
+      "localPath": "scenes/readme-desktop-2.png",
+      "bytes": 433952
+    },
+    {
+      "repoPath": "image-2.png",
+      "localPath": "scenes/readme-desktop-3.png",
+      "bytes": 490194
+    },
+    {
+      "repoPath": "Distral_AI/public/distral-brand-assets/d/d-orange.svg",
+      "localPath": "brand/d-orange.svg",
+      "bytes": 785
+    },
+    {
+      "repoPath": "Distral_AI/public/distral-brand-assets/d-boxed/d-boxed-orange.svg",
+      "localPath": "brand/d-boxed-orange.svg",
+      "bytes": 854
+    }
+  ]
+}

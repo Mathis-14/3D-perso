@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sync curated Distral assets from Hackathon-Mistral-Distral into public/distral/.
- * Heavy scene PNGs/GIFs land in public/distral/scenes/ (gitignored).
+ * Heavy scene PNGs land in public/distral/scenes/ (tracked for Vercel deploy).
  * Fonts, brand SVGs, and icons stay tracked.
  *
  * Usage: node scripts/sync-distral-assets.mjs

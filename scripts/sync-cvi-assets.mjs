@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sync CVI plot PNGs from vol-surface-cvi into public/projects/cvi/.
- * Heavy plot art lands in public/projects/cvi/plots/ (gitignored).
+ * Plot art lands in public/projects/cvi/plots/ (tracked for Vercel deploy).
  * Icons stay tracked under public/projects/cvi/icons/.
  *
  * Usage: node scripts/sync-cvi-assets.mjs

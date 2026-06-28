@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sync Anthropic × Voodoo assets from GitHub into public/projects/anthropic-voodoo/.
- * Self-contained HTML playables from slides/public/ are gitignored (large).
+ * Self-contained HTML playables from slides/public/ (tracked for Vercel deploy).
  *
  * Usage: node scripts/sync-anthropic-voodoo-assets.mjs
  */

@@ -83,8 +83,9 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   - `p4` cvi → `#project-p4` · `scripts/sync-cvi-assets.mjs`
   Each has `*CaseStudy`, `*Desktop`, `*Content.ts`, lazy `*AccentCanvas` →
   `src/three/scenes/{name}/create*AccentScene.ts`. `/projects/[slug]` reuses
-  `variant="fullscreen"`. Heavy assets gitignored under `public/projects/` or
-  `public/distral/scenes/` — run sync scripts locally after clone.
+  `variant="fullscreen"`. Showroom runtime assets tracked under `public/projects/*/`
+  (screens, plots, playables) and `public/distral/scenes/` — refresh via sync scripts
+  after upstream README changes. WIP candidates under `public/projects/` stay gitignored.
 - Card posters: `posterStyle: 'distral'` (logo + CSS stripes),
   `'screenshot'` (full-bleed hero from `coverImage` + scrim), `'logo'`
   (white field + centered `coverImage` mark + dark overlay text),
