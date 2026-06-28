@@ -48,7 +48,7 @@ export function createWorkshopFloor(tier: SceneTier): WorkshopFloor {
     const lipGeom = new RingGeometry(PLATFORM_CLEAR_RADIUS, lipOuter, 64)
     lipGeom.rotateX(-Math.PI / 2)
     const lip = new Mesh(lipGeom, lipMaterial)
-    lip.position.y = FLOOR_SURFACE_Y + 0.032
+    lip.position.y = FLOOR_SURFACE_Y + 0.028
     lip.renderOrder = 2
     group.add(lip)
     disposables.push(lipGeom, lipMaterial)
@@ -56,7 +56,7 @@ export function createWorkshopFloor(tier: SceneTier): WorkshopFloor {
     const stepGeom = new RingGeometry(PLATFORM_CLEAR_RADIUS * 0.72, PLATFORM_CLEAR_RADIUS * 0.98, 48)
     stepGeom.rotateX(-Math.PI / 2)
     const step = new Mesh(stepGeom, lipMaterial)
-    step.position.y = FLOOR_SURFACE_Y + 0.024
+    step.position.y = FLOOR_SURFACE_Y + 0.018
     step.renderOrder = 2
     group.add(step)
     disposables.push(stepGeom)
