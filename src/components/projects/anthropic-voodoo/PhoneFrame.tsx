@@ -39,27 +39,31 @@ export function PhoneFrame({ src, title = 'Playable', badge, className }: PhoneF
     return () => ro.disconnect()
   }, [containerEl])
 
+  const scaledW = PHONE_W * scale
+  const scaledH = PHONE_H * scale
+
   return (
-    <div
-      ref={containerRef}
-      className={className}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        width: '100%',
-        height: '100%',
-        minHeight: 0
-      }}
-    >
+    <div ref={containerRef} className={className} data-phone-frame-host>
+      {/* Sized to visual bounds so grid/flex centering stays correct at any scale */}
       <div
         style={{
-          transform: `scale(${scale})`,
-          transformOrigin: 'center center'
+          width: scaledW,
+          height: scaledH,
+          position: 'relative',
+          overflow: 'hidden',
+          flexShrink: 0
         }}
       >
-        <PhoneBody src={src} title={title} badge={badge} />
+        <div
+          style={{
+            width: PHONE_W,
+            height: PHONE_H,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left'
+          }}
+        >
+          <PhoneBody src={src} title={title} badge={badge} />
+        </div>
       </div>
     </div>
   )
