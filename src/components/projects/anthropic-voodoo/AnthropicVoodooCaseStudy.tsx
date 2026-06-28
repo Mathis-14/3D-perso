@@ -6,7 +6,12 @@ import { projects } from '@/components/projects/projectsData'
 import { Button } from '@/components/ui/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { AnthropicVoodooSlideDeck } from './AnthropicVoodooSlideDeck'
-import { ANTHROPIC_VOODOO_LIVE, ANTHROPIC_VOODOO_SOURCE } from './anthropicVoodooContent'
+import { ProjectTeamCredit } from '@/components/projects/ProjectTeamCredit'
+import {
+  ANTHROPIC_VOODOO_LIVE,
+  ANTHROPIC_VOODOO_SOURCE,
+  anthropicVoodooTeam
+} from './anthropicVoodooContent'
 import styles from './AnthropicVoodooCaseStudy.module.css'
 
 export type AnthropicVoodooCaseStudyVariant = 'embedded' | 'fullscreen'
@@ -61,6 +66,11 @@ export function AnthropicVoodooCaseStudy({
             <p className={styles.summary}>
               {project?.summary ?? 'Automate playable ads from video gameplay.'}
             </p>
+            <ProjectTeamCredit
+              team={anthropicVoodooTeam}
+              className={styles.teamCredit}
+              labelClassName={styles.teamLabel}
+            />
           </div>
           <div className={styles.headerActions}>
             <Button asChild variant="default" size="sm">

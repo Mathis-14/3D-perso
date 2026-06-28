@@ -1,5 +1,7 @@
 // Pure data for Distral showroom panels — importable from Server or Client.
 
+import type { ProjectTeam } from '../projectTeam'
+
 export type DistralPanelKind = 'scenes' | 'npcs' | 'messages' | 'telemetry' | 'about'
 
 export interface DistralDesktopIcon {
@@ -50,6 +52,14 @@ export interface DistralPanel {
 
 export const DISTRAL_LIVE = 'https://hackathon-mistral-distral.vercel.app/'
 export const DISTRAL_SOURCE = 'https://github.com/Mathis-14/Hackathon-Mistral-Distral'
+
+export const distralTeam: ProjectTeam = {
+  members: [
+    { name: 'Eliott Valette', github: 'https://github.com/eliottvalette' },
+    { name: 'Nicolas Grimaldi', github: 'https://github.com/NgrimaldiN' },
+    { name: 'Mathis Villaret', github: 'https://github.com/Mathis-14' }
+  ]
+}
 
 export const distralDesktopIcons: DistralDesktopIcon[] = [
   { id: 'scenes', label: 'Scenes', iconSrc: '/distral/icons/file.svg', panelId: 'scenes' }
