@@ -1,0 +1,36 @@
+{
+  "syncedAt": "2026-06-28T20:38:43.785Z",
+  "source": "https://github.com/Mathis-14/vol-surface-cvi",
+  "files": [
+    {
+      "repoPath": "docs/images/btc_surface_3d.png",
+      "localPath": "plots/btc_surface_3d.png",
+      "bytes": 271071
+    },
+    {
+      "repoPath": "docs/images/btc_vol_fit.png",
+      "localPath": "plots/btc_vol_fit.png",
+      "bytes": 166233
+    },
+    {
+      "repoPath": "docs/images/btc_total_variance.png",
+      "localPath": "plots/btc_total_variance.png",
+      "bytes": 81304
+    },
+    {
+      "repoPath": "docs/images/btc_spline_shape.png",
+      "localPath": "plots/btc_spline_shape.png",
+      "bytes": 201098
+    },
+    {
+      "repoPath": "docs/images/btc_pdf.png",
+      "localPath": "plots/btc_pdf.png",
+      "bytes": 100745
+    },
+    {
+      "repoPath": "docs/images/btc_shape_function.png",
+      "localPath": "plots/btc_shape_function.png",
+      "bytes": 108196
+    }
+  ]
+}

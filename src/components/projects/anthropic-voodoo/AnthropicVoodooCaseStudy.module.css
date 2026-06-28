@@ -1,0 +1,196 @@
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: 24px;
+  min-height: min(100vh, 920px);
+  padding: clamp(3rem, 8vw, 5rem) clamp(1.25rem, 4vw, 2rem) clamp(4rem, 10vw, 6rem);
+  background: #fffaf5;
+  color: #2a2420;
+  overflow: hidden;
+}
+
+.section[data-variant='fullscreen'] {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: clamp(4.5rem, 10vw, 5.5rem);
+}
+
+.section[data-variant='fullscreen'] .sectionInner {
+  flex: 1;
+  min-height: calc(100dvh - clamp(4.5rem, 10vw, 5.5rem) - clamp(4rem, 10vw, 6rem));
+}
+
+.sectionInner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1100px;
+  min-height: inherit;
+  margin: 0 auto;
+}
+
+.accentCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  flex-shrink: 0;
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+@media (min-width: 768px) {
+  .header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fa500f;
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  max-width: 22ch;
+}
+
+.summary {
+  margin-top: 0.75rem;
+  max-width: 48ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(42, 36, 32, 0.72);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.deckStage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(360px, 48vh, 520px);
+}
+
+.playablesOnly {
+  display: grid;
+  grid-template-columns: repeat(2, clamp(240px, 28vw, 320px));
+  justify-content: center;
+  justify-items: stretch;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  width: fit-content;
+  max-width: min(100%, 760px);
+  margin-inline: auto;
+  padding: clamp(0.5rem, 2vw, 1.5rem) 0;
+  box-sizing: border-box;
+}
+
+.playableCard {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: clamp(280px, 42vh, 480px);
+  border-radius: 10px;
+  border: 1px solid rgba(42, 36, 32, 0.08);
+  background: #faf8f5;
+  overflow: hidden;
+}
+
+.playableCardLabel {
+  padding: 0.45rem 0.65rem;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #2a2420;
+  border-bottom: 1px solid rgba(42, 36, 32, 0.06);
+}
+
+.playableCardPhone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 100%;
+  padding: clamp(0.5rem, 2vw, 1rem);
+  box-sizing: border-box;
+}
+
+.phoneFrameFill {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  z-index: 1;
+}
+
+.phoneGlowSmall {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(72%, 220px);
+  aspect-ratio: 9 / 16;
+  transform: translate(-50%, -50%);
+  border-radius: 60px;
+  background: radial-gradient(circle, rgba(250, 80, 15, 0.22), transparent 70%);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (max-width: 900px) {
+  .deckStage {
+    min-height: clamp(280px, 42vh, 400px);
+  }
+
+  .playablesOnly {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+    gap: 1rem;
+    padding: 0.5rem 0;
+  }
+
+  .playableCard {
+    min-height: clamp(220px, 36vh, 360px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .playablesOnly {
+    grid-template-columns: repeat(2, clamp(280px, 22vw, 360px));
+    gap: clamp(2rem, 4vw, 3.5rem);
+    max-width: min(100%, 860px);
+  }
+}

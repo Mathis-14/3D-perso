@@ -1,0 +1,42 @@
+[
+  {
+    "id": "01-early-arcs",
+    "sinceDet": 0.45,
+    "label": "early arcs / overload spike",
+    "filename": "timeline-01-early-arcs.png",
+    "targetSinceDet": 0.45,
+    "actualSinceDet": 0.451
+  },
+  {
+    "id": "02-mid-overload",
+    "sinceDet": 1.75,
+    "label": "mid overload / smoke ramp",
+    "filename": "timeline-02-mid-overload.png",
+    "targetSinceDet": 1.75,
+    "actualSinceDet": 1.752
+  },
+  {
+    "id": "03-peak-overload",
+    "sinceDet": 3,
+    "label": "peak overload / smoke hold end",
+    "filename": "timeline-03-peak-overload.png",
+    "targetSinceDet": 3,
+    "actualSinceDet": 3.001
+  },
+  {
+    "id": "04-late-pre-flash",
+    "sinceDet": 4.2,
+    "label": "late pre-white-flash",
+    "filename": "timeline-04-late-pre-flash.png",
+    "targetSinceDet": 4.2,
+    "actualSinceDet": 4.203
+  },
+  {
+    "id": "05-flash-onset",
+    "sinceDet": 4.38,
+    "label": "white flash onset",
+    "filename": "timeline-05-flash-onset.png",
+    "targetSinceDet": 4.38,
+    "actualSinceDet": 4.382
+  }
+]

@@ -1,0 +1,539 @@
+@font-face {
+  font-family: 'Distral VCR';
+  src: url('/distral/VCR_OSD_MONO_1.001.ttf') format('truetype');
+  font-display: swap;
+}
+
+.section {
+  position: relative;
+  scroll-margin-top: 24px;
+  min-height: min(100vh, 920px);
+  padding: clamp(3rem, 8vw, 5rem) clamp(1.25rem, 4vw, 2rem) clamp(4rem, 10vw, 6rem);
+  background: #0a0a0c;
+  color: #f5f0ea;
+  overflow: hidden;
+}
+
+.section[data-variant='fullscreen'] {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: clamp(4.5rem, 10vw, 5.5rem);
+}
+
+.sectionInner {
+  position: relative;
+  z-index: 2;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.accentCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+@media (min-width: 768px) {
+  .header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ff6b1a;
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  max-width: 20ch;
+}
+
+.summary {
+  margin-top: 0.75rem;
+  max-width: 48ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(245, 240, 234, 0.72);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Desktop shell */
+.desktop {
+  position: relative;
+  min-height: clamp(420px, 62vh, 560px);
+  border: 1px solid rgba(255, 107, 26, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0d0d10;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.desktopSky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 78% 12%, rgba(255, 255, 255, 0.25), transparent),
+    radial-gradient(1px 1px at 45% 8%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(1px 1px at 88% 28%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(1px 1px at 22% 32%, rgba(255, 255, 255, 0.15), transparent),
+    #0a0a0c;
+}
+
+.desktopStripes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 36px;
+  height: 28%;
+  opacity: 0.35;
+  background: linear-gradient(
+    to bottom,
+    #f5a623 0%,
+    #f5a623 25%,
+    #e86b1a 25%,
+    #e86b1a 50%,
+    #d43820 50%,
+    #d43820 75%,
+    #e82010 75%,
+    #e82010 100%
+  );
+  pointer-events: none;
+}
+
+.iconGrid {
+  position: absolute;
+  inset: 0 0 36px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  list-style: none;
+  margin: 0;
+}
+
+.desktopIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.25rem;
+  border: none;
+  background: transparent;
+  color: #f5f0ea;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 150ms ease;
+}
+
+.desktopIcon:hover,
+.desktopIcon:focus-visible {
+  background: rgba(255, 107, 26, 0.12);
+  outline: none;
+}
+
+.iconImage {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+}
+
+.windowStack {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.window {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(calc(100% - 2rem), 520px);
+  max-height: min(72%, 420px);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ece9e4;
+  color: #1a1815;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.windowTitleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  background: linear-gradient(180deg, #3a6ea5 0%, #2b5797 100%);
+  color: #fff;
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.windowTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.windowClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+
+.windowClose:hover {
+  background: rgba(200, 40, 40, 0.85);
+}
+
+.windowBody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 36px;
+  padding: 0 0.75rem;
+  background: linear-gradient(180deg, #3a6ea5 0%, #245edc 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  font-family: var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.taskbarStart {
+  font-family: 'Distral VCR', var(--stack-mono, ui-monospace, monospace);
+  color: #ff6b1a;
+  text-shadow: 0 0 12px rgba(255, 107, 26, 0.4);
+}
+
+.taskbarHint {
+  flex: 1;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskbarClock {
+  opacity: 0.85;
+}
+
+/* Panel content */
+.sceneCarousel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  height: 100%;
+}
+
+.sceneCarouselStage {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.sceneNavBtn {
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgba(43, 87, 151, 0.25);
+  border-radius: 4px;
+  background: rgba(43, 87, 151, 0.08);
+  color: #2b5797;
+  cursor: pointer;
+}
+
+.sceneNavBtn:hover,
+.sceneNavBtn:focus-visible {
+  background: rgba(43, 87, 151, 0.16);
+  outline: none;
+}
+
+.sceneCarouselStage .sceneCard {
+  flex: 1;
+  min-width: 0;
+}
+
+.sceneDots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sceneDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(43, 87, 151, 0.22);
+  cursor: pointer;
+}
+
+.sceneDot[aria-selected='true'] {
+  background: #2b5797;
+}
+
+.sceneDot:focus-visible {
+  outline: 2px solid #2b5797;
+  outline-offset: 2px;
+}
+
+.sceneGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sceneCard {
+  margin: 0;
+}
+
+.sceneImageWrap {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1a1815;
+}
+
+.sceneImage {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.sceneCard figcaption {
+  margin-top: 0.35rem;
+}
+
+.sceneCard strong {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sceneCard p {
+  margin: 0.2rem 0 0;
+  color: #4a4540;
+  font-size: 0.78rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.npcList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.npcRow {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+
+.npcAvatar {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.npcRole {
+  display: block;
+  font-size: 0.68rem;
+  color: #ff6b1a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.npcRow p {
+  margin: 0.25rem 0 0;
+  color: #4a4540;
+  font-size: 0.78rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.messageList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.messageRow {
+  padding: 0.5rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(43, 87, 151, 0.08);
+  border-left: 3px solid #2b5797;
+}
+
+.messageMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+}
+
+.messageMeta time {
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.messageRow p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.statItem {
+  padding: 0.45rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(255, 107, 26, 0.08);
+  border: 1px solid rgba(255, 107, 26, 0.15);
+}
+
+.statItem dt {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6a6560;
+  margin-bottom: 0.15rem;
+}
+
+.statItem dd {
+  margin: 0;
+  font-family: 'Distral VCR', var(--stack-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: #1a1815;
+}
+
+.telemetryCopy {
+  margin: 0.5rem 0 0;
+  color: #4a4540;
+  font-size: 0.78rem;
+}
+
+.aboutPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.aboutLogo {
+  width: 40px;
+  height: 40px;
+}
+
+.aboutPanel p {
+  margin: 0;
+  color: #4a4540;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .window {
+    width: calc(100% - 1rem);
+    max-height: 68%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktopIcon {
+    transition: none;
+  }
+}

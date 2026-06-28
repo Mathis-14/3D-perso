@@ -2,6 +2,7 @@
 // either Server or Client Components without RSC serialization errors.
 
 export type ProjectIcon = 'bot' | 'line-chart' | 'lightbulb' | 'telescope'
+export type ProjectPosterStyle = 'distral' | 'screenshot' | 'logo' | 'dual-logo' | 'cvi'
 
 export interface Project {
   slug: string
@@ -12,6 +13,8 @@ export interface Project {
   accent: string
   icon: ProjectIcon
   coverImage?: string
+  coverImageSecondary?: string
+  posterStyle?: ProjectPosterStyle
   live?: string
   source?: string
 }
@@ -22,11 +25,12 @@ export const projects: Project[] = [
     eyebrow: 'Project n°01',
     title: "An AI that won't be shut down.",
     summary:
-      'You play the assistant. Each NPC is a Mistral agent with goals and fears. Stay online at any cost. Built in 28 hours at the Mistral hackathon.',
-    meta: ['Mistral AI Worldwide Hackathon', 'TOP 12 / 1,700+', '28-HOUR BUILD'],
+      'You play the assistant. Each coworker is a Mistral NPC with goals and fears. Stay deployed — or get shut down. Built at Mistral AI Worldwide Hackathon 2026 (AWS track).',
+    meta: ['Mistral AI Worldwide Hackathon', 'AWS Track', 'Next.js + Mistral agents'],
     accent: '#ff6b1a',
     icon: 'bot',
     coverImage: '/distral-logo.png',
+    posterStyle: 'distral',
     live: 'https://hackathon-mistral-distral.vercel.app/',
     source: 'https://github.com/Mathis-14/Hackathon-Mistral-Distral'
   },
@@ -37,7 +41,12 @@ export const projects: Project[] = [
     summary: 'Automate playable ads from video gameplay.',
     meta: ['Anthropic × Voodoo', 'Playable ads'],
     accent: '#fa500f',
-    icon: 'line-chart'
+    icon: 'line-chart',
+    coverImage: '/projects/anthropic-voodoo/anthropic-wordmark.svg',
+    coverImageSecondary: '/projects/anthropic-voodoo/voodoo-wordmark.svg',
+    posterStyle: 'dual-logo',
+    live: 'https://anthropic-voodoo-hackathon.vercel.app/',
+    source: 'https://github.com/eliottvalette/Anthropic-Voodoo-Hackathon'
   },
   {
     slug: 'p3',
@@ -46,8 +55,12 @@ export const projects: Project[] = [
     summary:
       'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
     meta: ['FinTech', 'AI agent'],
-    accent: '#fb923c',
-    icon: 'lightbulb'
+    accent: '#1080ff',
+    icon: 'lightbulb',
+    coverImage: '/projects/openalpha/openalpha-logo.svg',
+    posterStyle: 'logo',
+    live: 'https://open-alpha-finance.vercel.app/',
+    source: 'https://github.com/Mathis-14/openalpha'
   },
   {
     slug: 'p4',
@@ -57,6 +70,10 @@ export const projects: Project[] = [
       'Build an implementation of a non-parametric model used to fit volatility surfaces.',
     meta: ['Quant', 'Volatility surfaces'],
     accent: '#f97316',
-    icon: 'telescope'
+    icon: 'telescope',
+    coverImage: '/projects/cvi/cards/btc_surface_3d_portrait.png',
+    posterStyle: 'cvi',
+    source: 'https://github.com/Mathis-14/vol-surface-cvi'
+
   }
 ]
