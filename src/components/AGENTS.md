@@ -62,6 +62,14 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
 - Compare against `ProjectShowcase` fan legibility at t≈4.9s (subframe `7c`).
 - Reduced motion: shortened handoff ~1.22s, same `#fffaf5`, no portal flash.
 
+## Hero Boot + Charge (ui-improvement-v1)
+
+- Boot: `hero:assets-ready` after HDR + coil + workshop maps settle (or 8s timeout).
+  Canvas stays hidden until ready; charge overlay mounts after boot.
+- Charge: click, pointer hold (~5.5 ticks/s), or global Space/Enter once assets ready.
+- Post-landing themes: `data-showroom-theme` on case-study sections; tokens in
+  `showroomThemes.ts`.
+
 ## Project Cards Direction
 
 - Cards should evolve toward scrolling into structured case-study sections

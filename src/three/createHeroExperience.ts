@@ -19,6 +19,15 @@ declare global {
   }
 }
 
+/** Fail-open if async hero assets stall (missing textures, slow network). */
+const HERO_ASSETS_BOOT_TIMEOUT_MS = 8000
+
+function dispatchHeroAssetsReady(durationMs: number) {
+  if (typeof window === 'undefined') return
+  console.info('hero_assets_ready', { duration_ms: durationMs })
+  window.dispatchEvent(new CustomEvent('hero:assets-ready'))
+}
+
 export function createHeroExperience(canvas: HTMLCanvasElement) {
   let renderer: ReturnType<typeof createRenderer> | undefined
   let camera: ReturnType<typeof createCamera> | undefined
@@ -28,8 +37,15 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
   let stopResize: (() => void) | undefined
   let loop: ReturnType<typeof startLoop> | undefined
   let disposed = false
+  let assetsReadyDispatched = false
 
   let hdrLoadGeneration = 0
+
+  const markAssetsReady = (startedAt: number) => {
+    if (disposed || assetsReadyDispatched) return
+    assetsReadyDispatched = true
+    dispatchHeroAssetsReady(Math.round(performance.now() - startedAt))
+  }
 
   const dispose = () => {
     disposed = true
@@ -46,41 +62,66 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
     renderer = createRenderer(canvas)
     camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
     stage = createStage(renderer)
+    const bootStartedAt = performance.now()
+
     if (detectSceneTier() === 'full') {
       const generation = hdrLoadGeneration
-      void loadHdrStageEnvironmentMap(renderer).then((environment) => {
-        if (!disposed && generation === hdrLoadGeneration) {
-          stage?.setStageEnvironment(environment)
-          if (typeof window !== 'undefined') {
+
+      const hdrPromise = loadHdrStageEnvironmentMap(renderer)
+        .then((environment) => {
+          if (!disposed && generation === hdrLoadGeneration) {
+            stage?.setStageEnvironment(environment)
+          } else {
+            environment.dispose()
+          }
+        })
+        .catch((error) => {
+          console.warn('[hero] stage_env_build_failed_using_placeholder', { error: String(error) })
+        })
+        .finally(() => {
+          if (!disposed && typeof window !== 'undefined') {
             window.__heroStageEnvReady = true
           }
-        } else {
-          environment.dispose()
-        }
-      })
+        })
 
-      void loadCoilSurfaceMaps(renderer, 'full').then((maps) => {
-        if (!disposed && maps) {
-          stage?.applyCoilSurfaceMaps(maps)
-          if (typeof window !== 'undefined') {
+      const coilPromise = loadCoilSurfaceMaps(renderer, 'full')
+        .then((maps) => {
+          if (!disposed && maps) {
+            stage?.applyCoilSurfaceMaps(maps)
+          }
+        })
+        .finally(() => {
+          if (!disposed && typeof window !== 'undefined') {
             window.__heroCoilMapsReady = true
           }
-        }
+        })
+
+      const workshopPromise = loadWorkshopSurfaceMaps(renderer, 'full')
+        .then((maps) => {
+          if (!disposed && maps) {
+            stage?.applyWorkshopSurfaceMaps(maps)
+          }
+        })
+        .finally(() => {
+          if (!disposed && typeof window !== 'undefined') {
+            window.__heroWorkshopMapsReady = true
+          }
+        })
+
+      void Promise.all([hdrPromise, coilPromise, workshopPromise]).then(() => {
+        markAssetsReady(bootStartedAt)
       })
 
-      void loadWorkshopSurfaceMaps(renderer, 'full').then((maps) => {
-        if (!disposed && maps) {
-          stage?.applyWorkshopSurfaceMaps(maps)
-        }
-        if (!disposed && typeof window !== 'undefined') {
-          window.__heroWorkshopMapsReady = true
-        }
-      })
+      window.setTimeout(() => {
+        markAssetsReady(bootStartedAt)
+      }, HERO_ASSETS_BOOT_TIMEOUT_MS)
     } else if (typeof window !== 'undefined') {
       window.__heroStageEnvReady = true
       window.__heroCoilMapsReady = true
       window.__heroWorkshopMapsReady = true
+      markAssetsReady(bootStartedAt)
     }
+
     composer = createComposer(renderer, stage.scene, camera)
     pointer = createPointerState(canvas)
     stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)

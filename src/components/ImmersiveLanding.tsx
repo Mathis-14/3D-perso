@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { HeroCanvas, type HeroExperienceFailureReason } from './HeroCanvas'
 import { ProjectShowcase } from './projects/ProjectShowcase'
 import { AnthropicVoodooCaseStudy } from './projects/anthropic-voodoo/AnthropicVoodooCaseStudy'
@@ -10,6 +10,7 @@ import { DistralCaseStudy } from './projects/distral/DistralCaseStudy'
 import { OpenAlphaCaseStudy } from './projects/openalpha/OpenAlphaCaseStudy'
 import { getProjectSectionId, isShowroomSlug } from './projects/projectShowrooms'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import '@/components/projects/showroomThemes.css'
 import styles from './ImmersiveLanding.module.css'
 import { UI_HANDOFF_AT, WHITE_SCREEN_FLASH_AT } from '@/three/core/detonationTiming'
 
@@ -26,10 +27,15 @@ const HANDOFF_COVER_FADE_MS = 920
 const DETONATION_EVENT_TIMEOUT_MS = 1200
 /** Clicks (or Enter/Space) needed to request detonation at full charge. */
 const CHARGE_CLICKS_MAX = 12
+/** Hold tick interval — ~5.5 steps/s full tier; slower when reduced motion. */
+const CHARGE_HOLD_TICK_MS = 180
+const CHARGE_HOLD_TICK_REDUCED_MS = 240
 
 export function ImmersiveLanding() {
   const [transitionState, setTransitionState] = useState<TransitionState>('idle')
   const [chargeClicks, setChargeClicks] = useState(0)
+  const [heroAssetsReady, setHeroAssetsReady] = useState(false)
+  const [isChargingHold, setIsChargingHold] = useState(false)
   const [introKilledByFlash, setIntroKilledByFlash] = useState(false)
   const [uiCoveringIntro, setUiCoveringIntro] = useState(false)
   const [handoffCoverPhase, setHandoffCoverPhase] = useState<HandoffCoverPhase>('idle')
@@ -42,6 +48,9 @@ export function ImmersiveLanding() {
   const fallbackCoverRafTwo = useRef<number | null>(null)
   const fallbackCompleteTimer = useRef<number | null>(null)
   const brightStageRef = useRef<HTMLDivElement | null>(null)
+  const chargeOverlayRef = useRef<HTMLDivElement | null>(null)
+  const holdIntervalRef = useRef<number | null>(null)
+  const suppressClickRef = useRef(false)
   const reducedMotion = useReducedMotion()
 
   const chargeProgress = chargeClicks / CHARGE_CLICKS_MAX
@@ -121,12 +130,33 @@ export function ImmersiveLanding() {
   const applyCharge = useCallback(() => {
     if (detonationActive || detonateReqSent.current) return
     setChargeClicks((prev) => {
+      if (prev >= CHARGE_CLICKS_MAX) return prev
       const next = Math.min(prev + 1, CHARGE_CLICKS_MAX)
       const charge = next / CHARGE_CLICKS_MAX
       window.dispatchEvent(new CustomEvent<{ charge: number }>('hero:charge', { detail: { charge } }))
       return next
     })
   }, [detonationActive])
+
+  const clearHoldInterval = useCallback(() => {
+    if (holdIntervalRef.current === null) return
+    window.clearInterval(holdIntervalRef.current)
+    holdIntervalRef.current = null
+    setIsChargingHold(false)
+  }, [])
+
+  const startHoldCharge = useCallback(() => {
+    if (detonationActive || detonateReqSent.current || holdIntervalRef.current !== null) return
+    setIsChargingHold(true)
+    const tickMs = reducedMotion ? CHARGE_HOLD_TICK_REDUCED_MS : CHARGE_HOLD_TICK_MS
+    holdIntervalRef.current = window.setInterval(() => {
+      applyCharge()
+    }, tickMs)
+  }, [applyCharge, detonationActive, reducedMotion])
+
+  useEffect(() => {
+    return () => clearHoldInterval()
+  }, [clearHoldInterval])
 
   useEffect(() => {
     if (detonationActive) return
@@ -146,7 +176,6 @@ export function ImmersiveLanding() {
     }, DETONATION_EVENT_TIMEOUT_MS)
   }, [chargeClicks, clearDetonationTimeout, detonationActive, failOpenToProjects])
 
-  const clickLabel = chargeClicks === 0 ? 'Click to start' : 'Click to charge'
   const chargePrompt =
     chargeClicks === 0
       ? 'Wake the coil'
@@ -298,6 +327,34 @@ export function ImmersiveLanding() {
   }, [clearDetonationTimeout, clearFallbackHandoff])
 
   useEffect(() => {
+    if (!heroAssetsReady || detonationActive) return
+    chargeOverlayRef.current?.focus({ preventScroll: true })
+  }, [heroAssetsReady, detonationActive])
+
+  useEffect(() => {
+    if (detonationActive || !heroAssetsReady) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return
+      const target = e.target
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      e.preventDefault()
+      applyCharge()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [applyCharge, detonationActive, heroAssetsReady])
+
+  useEffect(() => {
     if (!uiInteractive) return
     brightStageRef.current?.focus({ preventScroll: true })
   }, [uiInteractive])
@@ -317,18 +374,47 @@ export function ImmersiveLanding() {
     return () => window.removeEventListener('hero:project-focus', onProjectFocus)
   }, [reducedMotion])
 
-  const onChargeKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (detonationActive) return
-    if (e.key === ' ' || e.key === 'Space' || e.key === 'Enter') {
-      e.preventDefault()
-      applyCharge()
+  const onChargePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || detonationActive) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    applyCharge()
+    startHoldCharge()
+  }
+
+  const onChargePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (holdIntervalRef.current !== null) {
+      suppressClickRef.current = true
+    }
+    clearHoldInterval()
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // Pointer may already be released.
     }
   }
 
-  const onChargeClick = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
+  const onChargePointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    suppressClickRef.current = true
+    clearHoldInterval()
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // Pointer may already be released.
+    }
+  }
+
+  const onChargeClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false
+      return
+    }
     applyCharge()
   }
+
+  const chargeAriaLabel =
+    chargeClicks === 0
+      ? 'Charge coil: click, hold, or press Space or Enter'
+      : 'Continue charging coil: click, hold, or press Space or Enter'
 
   return (
     <main
@@ -342,7 +428,15 @@ export function ImmersiveLanding() {
     >
       <HeroCanvas
         hiddenByFlash={introKilledByFlash}
+        assetsRevealed={heroAssetsReady}
+        onAssetsReady={() => setHeroAssetsReady(true)}
         onExperienceError={failOpenToProjects}
+      />
+
+      <div
+        className={styles.heroBootScrim}
+        data-hero-boot-ready={heroAssetsReady}
+        aria-hidden
       />
 
       <div className={styles.portalFlash} aria-hidden />
@@ -369,14 +463,19 @@ export function ImmersiveLanding() {
             <p>Shipping full-stack AI products and quantitative research.</p>
           </section>
 
-          {!detonationActive ? (
+          {!detonationActive && heroAssetsReady ? (
             <div
+              ref={chargeOverlayRef}
               className={styles.chargeOverlay}
+              data-charging={isChargingHold}
+              data-phase-intro={phase === 'intro'}
               tabIndex={0}
               role="button"
-              aria-label={clickLabel}
+              aria-label={chargeAriaLabel}
               onClick={onChargeClick}
-              onKeyDown={onChargeKeyDown}
+              onPointerDown={onChargePointerDown}
+              onPointerUp={onChargePointerUp}
+              onPointerCancel={onChargePointerCancel}
               onWheel={(e) => e.preventDefault()}
               onTouchMove={(e) => e.preventDefault()}
             >
@@ -385,7 +484,7 @@ export function ImmersiveLanding() {
                   className={styles.chargeOrb}
                   aria-hidden="true"
                 >
-                  {clickLabel}
+                  Click or hold
                 </span>
                 <p
                   id="charge-prompt"
@@ -408,11 +507,7 @@ export function ImmersiveLanding() {
                     style={{ width: `${chargeProgress * 100}%` }}
                   />
                 </div>
-                <span
-                  className={styles.chargeHint}
-                >
-                  Space / Enter
-                </span>
+                <span className={styles.chargeHint}>Space · Enter · Hold</span>
               </div>
             </div>
           ) : null}

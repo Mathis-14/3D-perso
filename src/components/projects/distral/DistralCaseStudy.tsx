@@ -48,6 +48,7 @@ export function DistralCaseStudy({ id = 'project-distral', variant = 'embedded' 
       id={id}
       className={styles.section}
       data-variant={variant}
+      data-showroom-theme="distral"
       aria-label="Distral AI case study"
     >
       <DistralAccentCanvas rootRef={rootRef} />

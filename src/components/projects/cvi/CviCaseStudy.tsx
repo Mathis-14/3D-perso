@@ -47,6 +47,7 @@ export function CviCaseStudy({ id = 'project-p4', variant = 'embedded' }: CviCas
       id={id}
       className={styles.section}
       data-variant={variant}
+      data-showroom-theme="p4"
       aria-label="CVI volatility surface case study"
     >
       <CviAccentCanvas rootRef={rootRef} />

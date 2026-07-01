@@ -6,6 +6,7 @@ import { projects } from '@/components/projects/projectsData'
 import { Button } from '@/components/ui/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { OpenAlphaShowcase } from './OpenAlphaShowcase'
+import { OpenAlphaAccentCanvas } from './OpenAlphaAccentCanvas'
 import { OPENALPHA_LIVE, OPENALPHA_SOURCE } from './openalphaContent'
 import styles from './OpenAlphaCaseStudy.module.css'
 
@@ -46,8 +47,11 @@ export function OpenAlphaCaseStudy({ id = 'project-p3', variant = 'embedded' }: 
       id={id}
       className={styles.section}
       data-variant={variant}
+      data-showroom-theme="p3"
       aria-label="OpenAlpha case study"
     >
+      <OpenAlphaAccentCanvas rootRef={rootRef} />
+
       <div className={styles.sectionInner}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>

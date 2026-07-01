@@ -54,6 +54,7 @@ export function AnthropicVoodooCaseStudy({
       id={id}
       className={styles.section}
       data-variant={variant}
+      data-showroom-theme="p2"
       aria-label="Anthropic x Voodoo case study"
     >
       <div className={styles.sectionInner}>
