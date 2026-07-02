@@ -36,8 +36,8 @@ const DEFAULTS: Omit<PoolOptions, 'anchors'> = {
 const TRUNK_POINTS = 65
 const BRANCH_COUNT = 6
 const BRANCH_POINTS = 17
-const BASE_WIDTH = 0.072
-const CHARGE_CORE_BOOST = 6.2
+const BASE_WIDTH = 0.085
+const CHARGE_CORE_BOOST = 8.4
 
 const idleSettings: RibbonBoltSettings = {
   trunkDisplacement: 0.32,
@@ -59,6 +59,7 @@ export interface LightningPool {
   group: Group
   tick: (time: number, profile: BoltPhaseProfile, pickCtx: PickContext) => void
   setColor: (color: Color) => void
+  setCoreColor: (color: Color) => void
   dispose: () => void
 }
 
@@ -112,8 +113,8 @@ export function createLightningPool(opts: Partial<PoolOptions> & { anchors: Coil
 
     lerpSettings(profile.branchT, settingsScratch)
     batch.setTime(time)
-    batch.setGlobalIntensity(0.88 + 0.62 * profile.intensity)
-    batch.setWidthScale(1.12 + profile.intensity * 0.48)
+    batch.setGlobalIntensity(1.22 + 0.78 * profile.intensity)
+    batch.setWidthScale(1.28 + profile.intensity * 0.62)
 
     const active = Math.min(profile.activeSlots, bolts.length)
     const ctx: PickContext = {
@@ -150,11 +151,15 @@ export function createLightningPool(opts: Partial<PoolOptions> & { anchors: Coil
     batch.setGlowColor(color)
   }
 
+  const setCoreColor = (color: Color) => {
+    batch.setCoreColor(color)
+  }
+
   const dispose = () => {
     batch.dispose()
   }
 
-  return { group, tick, setColor, dispose }
+  return { group, tick, setColor, setCoreColor, dispose }
 }
 
 function lifeFor(intensity: number): number {

@@ -71,11 +71,12 @@ async function main() {
   await page.waitForSelector('[class*="heroBootScrim"][data-hero-boot-ready="true"]', {
     timeout: 30000
   })
-  await page.waitForSelector('[class*="chargeOverlay"]', { timeout: 10000 })
+  const chargeOverlay = page.locator('[class*="chargeOverlay"]').first()
+  await chargeOverlay.waitFor({ state: 'visible', timeout: 30000 })
+  await page.locator('[role="progressbar"]').waitFor({ state: 'visible', timeout: 15000 })
   await page.waitForTimeout(800)
 
-  const overlay = page.locator('[class*="chargeOverlay"]').first()
-  const box = await overlay.boundingBox()
+  const box = await chargeOverlay.boundingBox()
   if (!box) throw new Error('Charge overlay not found')
 
   const clickBand = { x: box.width / 2, y: box.height / 2 }
@@ -87,14 +88,14 @@ async function main() {
         await page.locator('[role="progressbar"]').getAttribute('aria-valuenow')
       ) < targetClicks
     ) {
-      await overlay.click({ force: true, position: clickBand })
+      await chargeOverlay.click({ force: true, position: clickBand })
       await page.waitForTimeout(160)
     }
     await page.waitForTimeout(targetClicks <= 6 ? 2400 : 1800)
   }
 
   // Final click triggers detonation at 12/12.
-  await overlay.click({ force: true, position: clickBand })
+  await chargeOverlay.click({ force: true, position: clickBand })
   await page.waitForTimeout(400)
 
   await page.waitForFunction(

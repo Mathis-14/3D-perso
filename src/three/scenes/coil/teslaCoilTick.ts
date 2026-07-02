@@ -341,8 +341,9 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
     group.position.set(0, 0, 0)
 
     tmpBoltColor.copy(BOLT_EDGE)
-    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.48 + scroll.overload * 0.72))
+    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.62 + scroll.overload * 0.72))
     lightning.setColor(tmpBoltColor)
+    lightning.setCoreColor(BOLT_CORE)
     lightning.tick(time, profile, pickCtx)
   }
 }
