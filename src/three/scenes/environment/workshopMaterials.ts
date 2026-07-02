@@ -282,24 +282,24 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
       }
 
       float woodPlanks(vec2 xz) {
-        float plankW = 0.52;
-        float row = floor(xz.y / 2.8);
-        float stagger = hash(vec2(row, 0.0)) * 0.22;
+        float plankW = 1.4;
+        float row = floor(xz.y / 4.2);
+        float stagger = hash(vec2(row, 0.0)) * 0.18;
         float u = fract((xz.x + stagger) / plankW);
-        float seam = smoothstep(0.035, 0.0, abs(u - 0.5) - 0.46);
-        float grain = sin(xz.y * 14.0 + xz.x * 1.4 + row * 0.8) * 0.012;
-        return 1.0 - seam * 0.22 + grain;
+        float seam = smoothstep(0.03, 0.0, abs(u - 0.5) - 0.47);
+        float grain = sin(xz.y * 8.0 + xz.x * 0.9 + row * 0.6) * 0.01;
+        return 1.0 - seam * 0.14 + grain;
       }
 
       float stoneSlabs(vec2 xz) {
-        vec2 slabSize = vec2(3.6, 3.2);
+        vec2 slabSize = vec2(8.0, 8.0);
         vec2 cell = floor(xz / slabSize);
         vec2 uv = fract(xz / slabSize);
-        float mortarX = smoothstep(0.04, 0.0, min(uv.x, 1.0 - uv.x));
-        float mortarY = smoothstep(0.04, 0.0, min(uv.y, 1.0 - uv.y));
+        float mortarX = smoothstep(0.035, 0.0, min(uv.x, 1.0 - uv.x));
+        float mortarY = smoothstep(0.035, 0.0, min(uv.y, 1.0 - uv.y));
         float mortar = max(mortarX, mortarY);
-        float slabVar = mix(0.94, 1.06, hash(cell));
-        return slabVar * (1.0 - mortar * 0.18);
+        float slabVar = mix(0.96, 1.04, hash(cell));
+        return slabVar * (1.0 - mortar * 0.10);
       }
 
       void main() {
@@ -328,16 +328,20 @@ export function createFloorMaterial(tier: SceneTier): MeshStandardMaterial | Sha
         surface += vec3(micro + macro);
 
         if (uHasMaps == 1) {
-          vec2 woodUv = xz * 0.38;
-          vec2 stoneUv = xz * 0.24;
+          vec2 warp = vec2(
+            valueNoise(xz * 0.22 + vec2(1.3, 4.7)),
+            valueNoise(xz * 0.22 + vec2(6.1, 2.9))
+          ) * 0.35;
+          vec2 woodUv = xz * 0.12 + warp;
+          vec2 stoneUv = xz * 0.10 + warp * 0.8;
           vec3 woodTex = texture2D(uWoodAlbedo, woodUv).rgb;
           vec3 stoneTex = texture2D(uStoneAlbedo, stoneUv).rgb;
           float woodAo = texture2D(uWoodAo, woodUv).r;
           float stoneAo = texture2D(uStoneAo, stoneUv).r;
           vec3 texBlend = mix(woodTex, stoneTex, platformMask * 0.82 + 0.1);
           float aoBlend = mix(woodAo, stoneAo, platformMask);
-          surface = mix(surface, texBlend * mix(wood, stone, platformMask) * 1.15, 0.68);
-          surface *= mix(1.0, aoBlend, 0.62);
+          surface = mix(surface, texBlend * mix(wood, stone, platformMask) * 1.12, 0.4);
+          surface *= mix(1.0, aoBlend, 0.5);
         }
 
         float signalPool = smoothstep(2.8, 0.35, dist) * uSignal;

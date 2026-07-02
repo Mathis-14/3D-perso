@@ -26,6 +26,25 @@
   overflow: hidden;
 }
 
+.heroBootScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 40%, #121820 0%, #06070a 72%);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 520ms;
+}
+
+.heroBootScrim[data-hero-boot-ready='true'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .scrollRail {
   position: relative;
   min-height: 100svh;
@@ -327,6 +346,24 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-lo);
+}
+
+.chargeOverlay[data-phase-intro='true'] .chargeHint {
+  color: var(--text-mu);
+}
+
+.chargeOverlay[data-charging='true'] .chargeOrb {
+  transform: scale(1.06);
+  border-color: rgba(127, 194, 255, 0.72);
+  box-shadow:
+    0 0 36px rgba(77, 163, 255, 0.42),
+    0 18px 48px rgba(0, 0, 0, 0.46);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chargeOverlay[data-charging='true'] .chargeOrb {
+    transform: none;
+  }
 }
 
 .postHandoffScrollProbe {

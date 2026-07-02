@@ -3,7 +3,7 @@
   scroll-margin-top: 24px;
   min-height: min(100vh, 920px);
   padding: clamp(3rem, 8vw, 5rem) clamp(1.25rem, 4vw, 2rem) clamp(4rem, 10vw, 6rem);
-  background: #0a0a0c;
+  background: var(--showroom-section-bg, #0a0a0c);
   color: #e8eaed;
   overflow: hidden;
 }
