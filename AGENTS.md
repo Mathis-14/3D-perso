@@ -371,3 +371,22 @@ lands."
 - Do not add `Co-Authored-By` or tool-attribution lines to commit messages.
 - `.gitignore` ignores `.agents/*`, `sources.md`, and plan scratch files —
   shared agent instructions live in these tracked `AGENTS.md` files.
+
+### Pull requests (`/pullr`)
+
+Why: consistent branch names, titles, and review-oriented PR bodies across agents.
+
+When opening or updating a pull request, invoke the **`pullr`** skill (`/pullr`).
+
+- **Branch:** `<type>/<slug>` (e.g. `fix/charge-lightning-retune`, `feat/ui-polish`).
+- **Title:** `<type>: <summary>` — type must match branch prefix; no scope in title
+  (e.g. `fix: retune charge-phase lightning`).
+- **Body:** exactly three sections — `## Context`, `## Implementation`, `## Checks / QA`.
+- **Checks / QA:** list only commands actually run; say explicitly what was not tested.
+- **Before side effects:** get owner confirmation before `git push` and before
+  creating or updating the PR via `gh` (or equivalent), unless the session already
+  approved that git step.
+- **Existing PR:** update with `gh pr edit`, do not open a duplicate.
+
+Cloud agents may still use `cursor/<slug>-a3fc` branches when the environment
+requires it; align the PR title and body with `pullr` either way.
