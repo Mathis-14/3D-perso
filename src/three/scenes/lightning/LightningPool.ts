@@ -36,7 +36,8 @@ const DEFAULTS: Omit<PoolOptions, 'anchors'> = {
 const TRUNK_POINTS = 65
 const BRANCH_COUNT = 6
 const BRANCH_POINTS = 17
-const BASE_WIDTH = 0.055
+const BASE_WIDTH = 0.072
+const CHARGE_CORE_BOOST = 6.2
 
 const idleSettings: RibbonBoltSettings = {
   trunkDisplacement: 0.32,
@@ -86,7 +87,8 @@ export function createLightningPool(opts: Partial<PoolOptions> & { anchors: Coil
     branchCount: BRANCH_COUNT,
     branchPoints: BRANCH_POINTS,
     baseWidth: BASE_WIDTH,
-    glowColor: BOLT_EDGE
+    glowColor: BOLT_EDGE,
+    coreBoost: CHARGE_CORE_BOOST
   })
   group.add(batch.mesh)
 
@@ -110,7 +112,8 @@ export function createLightningPool(opts: Partial<PoolOptions> & { anchors: Coil
 
     lerpSettings(profile.branchT, settingsScratch)
     batch.setTime(time)
-    batch.setGlobalIntensity(0.6 + 0.4 * profile.intensity)
+    batch.setGlobalIntensity(0.88 + 0.62 * profile.intensity)
+    batch.setWidthScale(1.12 + profile.intensity * 0.48)
 
     const active = Math.min(profile.activeSlots, bolts.length)
     const ctx: PickContext = {

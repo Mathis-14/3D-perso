@@ -533,7 +533,7 @@ export function buildChargeBoltProfile(
 ): BoltPhaseProfile {
   const clicks = chargeClicks(scroll.manualCharge)
   const mCharge = scroll.manualCharge
-  const intensity = clamp01(mCharge * 0.88 + scroll.explosion * 0.12 + preBurstShake * 0.08)
+  const intensity = clamp01(mCharge * 0.95 + scroll.explosion * 0.12 + preBurstShake * 0.08)
   const activeSlots = activeSlotsForClicks(clicks, poolSlotCount)
   const branchT = clamp01(intensity)
   const reachMin = MathUtils.lerp(1.8, 2.4, branchT)

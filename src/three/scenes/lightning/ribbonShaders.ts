@@ -89,14 +89,14 @@ export const ribbonFragmentShader = /* glsl */ `
     float d = min(abs(vAcross), 1.0);
     // white-hot core channel + soft falloff; HDR core feeds the bloom pass
     float core = 1.0 - smoothstep(0.0, 0.30, d);
-    float glow = pow(1.0 - d, 2.2);
+    float glow = pow(1.0 - d, 2.0);
     float tip = 1.0 - smoothstep(0.82, 1.0, vAlong);
     // electric flicker stays in the intensity domain — kept shallow so the
     // storm shimmers instead of strobing
     float flicker = 0.84 + 0.16 * hash11(vSeed + floor(uTime * 60.0));
     // clamp (= min(max())) is NaN-robust under Metal fast-math, unlike x != x
-    float a = clamp(vEnvelope * tip * flicker, 0.0, 4.0);
-    vec3 col = uGlowColor * glow * (0.35 + 0.65 * vStrength)
+    float a = clamp(vEnvelope * tip * flicker * 1.15, 0.0, 4.0);
+    vec3 col = uGlowColor * glow * (0.44 + 0.76 * vStrength)
              + uCoreColor * core * uCoreBoost * vStrength;
     gl_FragColor = vec4(clamp(col * a, vec3(0.0), vec3(64.0)), a);
   }

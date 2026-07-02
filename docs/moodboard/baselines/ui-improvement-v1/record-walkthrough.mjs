@@ -78,30 +78,24 @@ async function main() {
   const box = await overlay.boundingBox()
   if (!box) throw new Error('Charge overlay not found')
 
-  const cx = box.x + box.width / 2
-  const cy = box.y + box.height / 2
+  const clickBand = { x: box.width / 2, y: box.height / 2 }
 
-  // Pointer hold through full charge.
-  await page.mouse.move(cx, cy)
-  await page.mouse.down()
-  await page.waitForTimeout(3400)
-  await page.mouse.up()
-  await page.waitForTimeout(600)
-
-  // Ensure full charge + detonation (fallback if hold under-fires in headless).
-  const stateAfterHold = await page.evaluate(
-    () => document.querySelector('main')?.getAttribute('data-transition-state') ?? ''
-  )
-  if (stateAfterHold !== 'complete' && stateAfterHold !== 'detonating' && stateAfterHold !== 'revealing') {
-    for (let i = 0; i < 14; i++) {
-      await overlay.click({ force: true, position: { x: box.width / 2, y: box.height / 2 } })
-      await page.waitForTimeout(120)
-      const st = await page.evaluate(
-        () => document.querySelector('main')?.getAttribute('data-transition-state') ?? ''
-      )
-      if (st === 'detonating' || st === 'revealing' || st === 'complete') break
+  // Stepped charge — dwell at signal/reveal so arcs read on video (clicks 3, 6, 9).
+  for (const targetClicks of [3, 6, 9, 11]) {
+    while (
+      Number(
+        await page.locator('[role="progressbar"]').getAttribute('aria-valuenow')
+      ) < targetClicks
+    ) {
+      await overlay.click({ force: true, position: clickBand })
+      await page.waitForTimeout(160)
     }
+    await page.waitForTimeout(targetClicks <= 6 ? 2400 : 1800)
   }
+
+  // Final click triggers detonation at 12/12.
+  await overlay.click({ force: true, position: clickBand })
+  await page.waitForTimeout(400)
 
   await page.waitForFunction(
     () => document.querySelector('main')?.getAttribute('data-transition-state') === 'complete',

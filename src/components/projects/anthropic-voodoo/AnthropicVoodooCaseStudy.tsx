@@ -6,6 +6,7 @@ import { projects } from '@/components/projects/projectsData'
 import { Button } from '@/components/ui/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { AnthropicVoodooSlideDeck } from './AnthropicVoodooSlideDeck'
+import { AnthropicVoodooAccentCanvas } from './AnthropicVoodooAccentCanvas'
 import { ProjectTeamCredit } from '@/components/projects/ProjectTeamCredit'
 import {
   ANTHROPIC_VOODOO_LIVE,
@@ -57,6 +58,8 @@ export function AnthropicVoodooCaseStudy({
       data-showroom-theme="p2"
       aria-label="Anthropic x Voodoo case study"
     >
+      <AnthropicVoodooAccentCanvas rootRef={rootRef} />
+
       <div className={styles.sectionInner}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
