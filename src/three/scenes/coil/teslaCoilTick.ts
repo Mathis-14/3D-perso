@@ -263,7 +263,7 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
 
     const boltDrive = clamp01(0.12 + mCharge * 0.88 + scroll.explosion * 0.1)
     const chargePhaseIntensity = clamp01(
-      mCharge * 0.95 + scroll.signal * 0.45 + scroll.explosion * 0.18
+      mCharge * 0.8 + scroll.signal * 0.35 + scroll.explosion * 0.12
     )
     const boltIntensity =
       intro > 0.05 && !visual.coilDestroyed && !sceneDissolved
@@ -341,9 +341,11 @@ export function createTeslaCoilTick(deps: TeslaCoilTickDeps) {
     group.position.set(0, 0, 0)
 
     tmpBoltColor.copy(BOLT_EDGE)
-    tmpBoltColor.lerp(BOLT_CORE, clamp01(mCharge * 0.62 + scroll.overload * 0.72))
+    tmpBoltColor.lerp(BOLT_CORE, clamp01(profile.colorT * 0.35 + scroll.overload * 0.72))
     lightning.setColor(tmpBoltColor)
-    lightning.setCoreColor(BOLT_CORE)
+    tmpHeat.copy(BOLT_EDGE)
+    tmpHeat.lerp(BOLT_CORE, profile.colorT)
+    lightning.setCoreColor(tmpHeat)
     lightning.tick(time, profile, pickCtx)
   }
 }
