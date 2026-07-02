@@ -101,7 +101,7 @@
       <div class="part" data-id="wing_r"><div class="lbl">Wing R</div><div class="val cost"><span class="coin"></span><span class="num">50</span></div></div>
       <div class="part" data-id="upgrade"><div class="lbl">Upgrade</div><div class="val cost"><span class="coin"></span><span class="num">150</span></div></div>
     </div>
-    <button id="cta-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3l16.5 9-16.5 9V3z"/></svg>PLAY ON GOOGLE PLAY</button>
+    <button id="cta-play" type="button">TRY AGAIN</button>
     <div id="hint">drag back &amp; release to throw</div>
   </div>
 </div>
@@ -787,8 +787,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   // HUD selectors
   const $=(s)=>document.querySelector(s);
   const elDist=$('#distance'),elBest=$('#best'),elToast=$('#toast'),elTH=$('#toast-h'),elTS=$('#toast-s'),elHint=$('#hint'),elKmh=$('#kmh'),elArc=$('#speedo-arc'),elParts=$('#parts'),elCoins=$('#coins-val'),elCoinPop=$('#coin-popup'),elCoinPopNum=$('#coin-popup-num'),elCta=$('#cta-play');
-
-  const PLAY_STORE_URL='https://play.google.com/store/apps/details?id=com.voodoo.airplaneevolution';
   const COSTS={wing_l:50,wing_r:50,upgrade:150};
 
   function resetPlane(){
@@ -991,7 +989,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         valEl.innerHTML=`<span class="coin"></span><span class="num">${cost}</span>`;
       }
     }
-    // Trigger CTA when upgrade is owned
+    // End-of-run retry when upgrade is owned — reboot the playable for portfolio embed.
     if(state.owned.upgrade){
       elParts.classList.add('hidden');
       elCta.classList.add('show');
@@ -1017,10 +1015,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
   }
   elCta.addEventListener('click',()=>{
-    if(window.mraid && typeof window.mraid.open==='function'){
-      try{ window.mraid.open(PLAY_STORE_URL); return; }catch(e){}
-    }
-    try{window.open(PLAY_STORE_URL,'_blank','noopener,noreferrer')}catch(e){location.href=PLAY_STORE_URL}
+    location.reload();
   });
   refreshShopUI();
 

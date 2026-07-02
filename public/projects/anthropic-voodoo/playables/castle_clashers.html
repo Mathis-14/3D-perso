@@ -139,10 +139,6 @@ body {
 <main id="stage" aria-label="Castle Clashers playable">
       <canvas id="game" width="360" height="640"></canvas>
       <div id="pull-hint" class="hidden">PULL BACK<br>TO SHOOT</div>
-      <div id="download-cta" role="button" tabindex="0" aria-label="Download Castle Busters">
-        <div class="top">DOWNLOAD</div>
-        <div class="bot">CASTLE BUSTERS</div>
-      </div>
     </main>
     
     <!-- Bank utilities -->
@@ -2369,20 +2365,8 @@ function setHapticEnabled(on) {
 
   // ── DOM overlays (Supercell-style hint + permanent download CTA) ──────
   const elPullHint = document.getElementById("pull-hint");
-  const elDownloadCta = document.getElementById("download-cta");
-  if (elDownloadCta) {
-    const triggerCta = () => {
-      try { playSfx("ui"); } catch (e) {}
-      try { haptic("ui"); } catch (e) {}
-      openStore(STORE_URL);
-    };
-    elDownloadCta.addEventListener("click", triggerCta);
-    elDownloadCta.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); triggerCta(); }
-    });
-  }
   function syncOverlays() {
-    if (!elPullHint || !elDownloadCta) return;
+    if (!elPullHint) return;
     // PULL BACK hint visible while the player has not yet thrown a shot:
     // mirrors the tutorial-hand lifecycle.
     const showPull =
@@ -2392,9 +2376,6 @@ function setHapticEnabled(on) {
       state.currentSide === "player";
     elPullHint.classList.toggle("show",   showPull);
     elPullHint.classList.toggle("hidden", !showPull);
-    // Download CTA: always visible during gameplay, hidden when end-screen
-    // takes over (the end-screen has its own CTA).
-    elDownloadCta.classList.toggle("hidden", state.ctaVisible);
   }
 
   const state = {
@@ -3339,7 +3320,7 @@ function setHapticEnabled(on) {
       if (isPointInCta(drawStaticEndScreen.lastCtaBounds, sx, sy)) {
         playSfx("ui");
         haptic("ui");
-        openStore(STORE_URL);
+        restartGame();
       }
       return;
     }
@@ -3624,6 +3605,45 @@ function setHapticEnabled(on) {
     rollPendingSalvo();
   }
 
+  function restartGame() {
+    dismissTutorialHand();
+    state.result = null;
+    state.ctaVisible = false;
+    state.endEffect = null;
+    state.endStaticAt = 0;
+    state.playerHp = 100;
+    state.enemyHp = 100;
+    state.turnIndex = 0;
+    state.currentSide = "player";
+    state.teamSlot = { player: 0, enemy: 0 };
+    state.phase = "aiming";
+    state.projectiles = [];
+    state.particles = [];
+    state.floats = [];
+    state.explosions = [];
+    state.debris = [];
+    state.combo = 0;
+    state.bestCombo = 0;
+    state.activeVolley = null;
+    state.activeProjectile = null;
+    state.drag = null;
+    state.playerShotsFired = 0;
+    state.revealRadius = 0;
+    state.hitStopUntil = 0;
+    state.slowMoUntil = 0;
+    state.flashUntil = 0;
+    state.flashColor = null;
+    rollPendingSalvo();
+    const rngP = makeRng(12);
+    const rngE = makeRng(231);
+    state.castles.player = new Castle(images.castlePlayer, "player", castleBoxes.player, rngP);
+    state.castles.enemy = new Castle(images.castleEnemy, "enemy", castleBoxes.enemy, rngE);
+    state.castles.player.tiltRad = (state.tuning.tiltBlueDeg * Math.PI) / 180;
+    state.castles.enemy.tiltRad = (state.tuning.tiltRedDeg * Math.PI) / 180;
+    drawStaticEndScreen.lastCtaBounds = null;
+    syncOverlays();
+  }
+
   function endGame(result) {
     state.result = result;
     state.phase = "ended";
@@ -3726,7 +3746,7 @@ function setHapticEnabled(on) {
 
     drawEndBoss(endT);
     drawEndSmoke(victory, endT);
-    drawEndCta("BOSS", endT);
+    drawEndCta("TRY AGAIN", endT);
     ctx.restore();
   }
   drawStaticEndScreen.lastCtaBounds = null;
