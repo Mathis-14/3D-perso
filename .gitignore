@@ -118,4 +118,7 @@ docs/moodboard/baselines/workshop-crate-framing-v4/screenshots/**
 !docs/moodboard/baselines/ui-improvement-v1/
 !docs/moodboard/baselines/ui-improvement-v1/**
 docs/moodboard/baselines/ui-improvement-v1/*.png
+!docs/moodboard/baselines/lightning-charge-legibility-v1/
+!docs/moodboard/baselines/lightning-charge-legibility-v1/**
+docs/moodboard/baselines/lightning-charge-legibility-v1/*.png
 # End of Selection

@@ -533,7 +533,7 @@ export function buildChargeBoltProfile(
 ): BoltPhaseProfile {
   const clicks = chargeClicks(scroll.manualCharge)
   const mCharge = scroll.manualCharge
-  const intensity = clamp01(mCharge * 0.88 + scroll.explosion * 0.12 + preBurstShake * 0.08)
+  const intensity = clamp01(mCharge * 0.75 + scroll.explosion * 0.12 + preBurstShake * 0.06)
   const activeSlots = activeSlotsForClicks(clicks, poolSlotCount)
   const branchT = clamp01(intensity)
   const reachMin = MathUtils.lerp(1.8, 2.4, branchT)
@@ -547,7 +547,7 @@ export function buildChargeBoltProfile(
     modeWeights: phaseWeights(clicks),
     reach: { min: reachMin, max: reachMax },
     branchT,
-    colorT: clamp01(scroll.signal * 0.6 + mCharge * 0.4),
+    colorT: clamp01(mCharge * 0.12 + scroll.signal * 0.2 + scroll.explosion * 0.08),
     lifeScale,
     rejitterRate
   }

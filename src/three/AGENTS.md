@@ -215,6 +215,15 @@ Why: flat `RingGeometry` bands were sub-pixel at VOID distance; column read as u
 - Anchor radii unchanged — `RING_OUTER_R`, `SECONDARY_RING_Y`, bolt targets intact.
 - Ship gate: `docs/moodboard/baselines/copper-bands-v1/REPORT.md` — `bandPeaks ≥ 4`, `copperColumn ≥ 0.22`.
 
+## Charge-phase arc legibility (lightning-charge-legibility-v1)
+
+Why: Profile C bloom threshold (2.15) submerged pre-overload `LightningPool` ribbons; `scroll.progress` ramp over-dimmed charge bolts.
+
+- Pre-detonation intensity: `chargePhaseIntensity` from `manualCharge` + `signal` in `teslaCoilTick.ts` — do not gate solely on `scroll.progress`.
+- `LightningPool`: `BASE_WIDTH 0.062`, `coreBoost 5.8`, `setGlobalIntensity(0.85 + 0.55×profile.intensity)`, `setWidthScale(1.10 + 0.42×profile.intensity)`.
+- Core/glow tint: `profile.colorT` (`mCharge×0.12` + signal band) drives `setCoreColor` / glow lerp in `teslaCoilTick.ts` — not flat `BOLT_CORE`.
+- **Do not touch** `bloomConstants.ts` for this track — step-05 column-white-ratio hold remains.
+
 ## VFX vs bloom (vfx-bloom-v1)
 
 Why: Profile C bloom retune fixed column whiteout but smoke/strikes/papers still submerged at step-05 peak (agents 24–26).
