@@ -121,4 +121,6 @@ docs/moodboard/baselines/ui-improvement-v1/*.png
 !docs/moodboard/baselines/lightning-charge-legibility-v1/
 !docs/moodboard/baselines/lightning-charge-legibility-v1/**
 docs/moodboard/baselines/lightning-charge-legibility-v1/*.png
+!docs/moodboard/baselines/showroom-fan-rhythm-v1/
+!docs/moodboard/baselines/showroom-fan-rhythm-v1/**
 # End of Selection

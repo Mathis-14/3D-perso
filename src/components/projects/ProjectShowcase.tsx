@@ -3,11 +3,13 @@
 import type { CSSProperties } from 'react'
 import { projects } from './projectsData'
 import { ProjectCard } from './ProjectCard'
-import { FAN_DESKTOP, FAN_TABLET, fanVars } from './fanLayout'
+import { getFanLayout, fanGroupVars, fanVars } from './fanLayout'
 import fanStyles from './ProjectFan.module.css'
 import { cn } from '@/lib/utils'
 
 export function ProjectShowcase() {
+  const fanLayout = getFanLayout(projects.length)
+
   return (
     <section
       aria-label="Selected projects"
@@ -23,11 +25,12 @@ export function ProjectShowcase() {
         <ul
           className={fanStyles.fanList}
           aria-label="Project cards"
+          style={fanGroupVars(fanLayout.groupOffsetX, fanLayout.groupOffsetXLg)}
         >
           {projects.map((project, i) => {
             const isCenter = i === 0
-            const desktop = FAN_DESKTOP[i]!
-            const tablet = FAN_TABLET[i]!
+            const desktop = fanLayout.desktop[i]!
+            const tablet = fanLayout.tablet[i]!
 
             return (
               <li

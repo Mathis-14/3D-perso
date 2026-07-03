@@ -36,6 +36,7 @@
     min-height: inherit;
     perspective: 1100px;
     perspective-origin: 50% 82%;
+    transform: translateX(var(--fan-group-tx, 0px));
   }
 
   .fanItem {
@@ -68,6 +69,10 @@
     min-height: clamp(520px, 58vh, 640px);
     perspective: 1200px;
     perspective-origin: 50% 80%;
+  }
+
+  .fanList {
+    transform: translateX(var(--fan-group-tx-lg, var(--fan-group-tx, 0px)));
   }
 
   .fanItem {
