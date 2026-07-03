@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import { projects } from './projectsData'
 import { ProjectCard } from './ProjectCard'
-import { getFanLayout, fanVars } from './fanLayout'
+import { getFanLayout, fanGroupVars, fanVars } from './fanLayout'
 import fanStyles from './ProjectFan.module.css'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +25,7 @@ export function ProjectShowcase() {
         <ul
           className={fanStyles.fanList}
           aria-label="Project cards"
+          style={fanGroupVars(fanLayout.groupOffsetX, fanLayout.groupOffsetXLg)}
         >
           {projects.map((project, i) => {
             const isCenter = i === 0
