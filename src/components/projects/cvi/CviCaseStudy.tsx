@@ -17,10 +17,10 @@ interface CviCaseStudyProps {
   variant?: CviCaseStudyVariant
 }
 
-export function CviCaseStudy({ id = 'project-p4', variant = 'embedded' }: CviCaseStudyProps) {
+export function CviCaseStudy({ id = 'project-p5', variant = 'embedded' }: CviCaseStudyProps) {
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLElement>(null)
-  const project = projects.find((p) => p.slug === 'p4')
+  const project = projects.find((p) => p.slug === 'p5')
 
   const scrollToProjects = useCallback(() => {
     const showcase = document.querySelector('[aria-label="Selected projects"]')
@@ -47,7 +47,7 @@ export function CviCaseStudy({ id = 'project-p4', variant = 'embedded' }: CviCas
       id={id}
       className={styles.section}
       data-variant={variant}
-      data-showroom-theme="p4"
+      data-showroom-theme="p5"
       aria-label="CVI volatility surface case study"
     >
       <CviAccentCanvas rootRef={rootRef} />
@@ -55,7 +55,7 @@ export function CviCaseStudy({ id = 'project-p4', variant = 'embedded' }: CviCas
       <div className={styles.sectionInner}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°04'}</span>
+            <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°05'}</span>
             <h2 className={styles.title}>{project?.title ?? 'CVI Volatility surface calibration'}</h2>
             <p className={styles.summary}>
               {project?.summary ??

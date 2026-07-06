@@ -29,11 +29,16 @@
 }
 
 [data-showroom-theme='p3'] {
+  --showroom-section-bg: #0c0b12;
+  --showroom-section-fade-from: rgba(37, 99, 235, 0.14);
+}
+
+[data-showroom-theme='p4'] {
   --showroom-section-bg: #fafcff;
   --showroom-section-fade-from: rgba(255, 250, 245, 0.2);
 }
 
-[data-showroom-theme='p4'] {
+[data-showroom-theme='p5'] {
   --showroom-section-bg: #0a0a0c;
   --showroom-section-fade-from: rgba(250, 252, 255, 0.12);
 }

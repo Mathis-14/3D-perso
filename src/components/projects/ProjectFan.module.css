@@ -4,6 +4,7 @@
   position: relative;
   width: 100%;
   overflow-x: clip;
+  overflow-y: visible;
   padding-bottom: 1.5rem;
 }
 
@@ -26,8 +27,8 @@
 /* Tablet fan */
 @media (min-width: 768px) {
   .fanStage {
-    min-height: clamp(460px, 52vh, 580px);
-    padding-bottom: 2.5rem;
+    min-height: clamp(480px, 54vh, 620px);
+    padding-bottom: clamp(3rem, 8vh, 5rem);
   }
 
   .fanList {
@@ -66,7 +67,8 @@
 /* Desktop fan — wider cards */
 @media (min-width: 1024px) {
   .fanStage {
-    min-height: clamp(520px, 58vh, 640px);
+    min-height: clamp(540px, 60vh, 680px);
+    padding-bottom: clamp(3.5rem, 9vh, 6rem);
     perspective: 1200px;
     perspective-origin: 50% 80%;
   }

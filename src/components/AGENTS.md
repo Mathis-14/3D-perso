@@ -78,7 +78,7 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   project section once that flow exists; `/projects/[slug]` stays as a deep
   link.
 - Distral is the flagship/first-card anchor, but other projects matter too.
-- **Project showrooms (v1):** all four cards dispatch `hero:project-focus`
+- **Project showrooms (v1):** all five cards dispatch `hero:project-focus`
   with `{ slug }` and scroll to their section inside `brightStage` — no route
   change on homepage. Registry: `projectShowrooms.ts` (`SHOWROOM_SLUGS`,
   `PROJECT_SECTION_IDS`). Each module under `src/components/projects/{slug}/`:
@@ -86,9 +86,11 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   - `p2` anthropic-voodoo → `#project-p2` · Castle Clashers + Epic Plane Evolution
     playable phone cards (music stripped via patch script) ·
     `scripts/sync-anthropic-voodoo-assets.mjs`
-  - `p3` openalpha → `#project-p3` · tabbed product showcase (README screenshots) ·
+  - `p3` mantra → `#project-p3` · tabbed pipeline showcase (README screenshots) ·
+    `scripts/sync-mantra-assets.mjs`
+  - `p4` openalpha → `#project-p4` · tabbed product showcase (README screenshots) ·
     `scripts/sync-openalpha-assets.mjs`
-  - `p4` cvi → `#project-p4` · `scripts/sync-cvi-assets.mjs`
+  - `p5` cvi → `#project-p5` · `scripts/sync-cvi-assets.mjs`
   Each has `*CaseStudy`, `*Desktop`, `*Content.ts`, lazy `*AccentCanvas` →
   `src/three/scenes/{name}/create*AccentScene.ts`. `/projects/[slug]` reuses
   `variant="fullscreen"`. Showroom runtime assets tracked under `public/projects/*/`
@@ -98,11 +100,12 @@ Why: DOM handoff must match WebGL flash timing and color from the moodboard spec
   `'screenshot'` (full-bleed hero from `coverImage` + scrim), `'logo'`
   (white field + centered `coverImage` mark + dark overlay text),
   `'dual-logo'` (warm off-white field + `coverImage` / `coverImageSecondary`
-  wordmarks with × separator + dark overlay text), or `'cvi'`
+  wordmarks with × separator + dark overlay text), `'cvi'`
   (viridis grid field + dark-keyed matplotlib surface PNG on `#0a0a0c`;
   neutral-pane keying via `scripts/reprocess-cvi-card-portrait.py` — saturation-aware
   replacement, not ffmpeg white colorkey; CVI `Image` uses `unoptimized` to avoid
-  WebP fringing). Untracked WIP under `public/projects/` is gitignored; small
+  WebP fringing), or `'mantra'` (light grid field + CSS `mantra.` wordmark with
+  `#2563eb` dot + dark overlay meta). Untracked WIP under `public/projects/` is gitignored; small
   marks/logos may remain tracked in repo.
 - Visual asset policy is flexible: real assets, generated assets, or
   code-native Three.js/CSS/canvas visuals are all valid. When the choice

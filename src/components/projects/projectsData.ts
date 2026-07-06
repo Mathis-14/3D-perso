@@ -2,7 +2,13 @@
 // either Server or Client Components without RSC serialization errors.
 
 export type ProjectIcon = 'bot' | 'line-chart' | 'lightbulb' | 'telescope'
-export type ProjectPosterStyle = 'distral' | 'screenshot' | 'logo' | 'dual-logo' | 'cvi'
+export type ProjectPosterStyle =
+  | 'distral'
+  | 'screenshot'
+  | 'logo'
+  | 'dual-logo'
+  | 'cvi'
+  | 'mantra'
 
 export interface Project {
   slug: string
@@ -49,22 +55,21 @@ export const projects: Project[] = [
     source: 'https://github.com/eliottvalette/Anthropic-Voodoo-Hackathon'
   },
   {
-    slug: 'p4',
-    eyebrow: 'Project n°04',
-    title: 'CVI — Volatility surface calibration',
-    summary:
-      'Build an implementation of a non-parametric model used to fit volatility surfaces.',
-    meta: ['Quant', 'Volatility surfaces'],
-    accent: '#f97316',
-    icon: 'telescope',
-    coverImage: '/projects/cvi/cards/btc_surface_3d_portrait.png',
-    posterStyle: 'cvi',
-    source: 'https://github.com/Mathis-14/vol-surface-cvi'
-
-  },
-  {
     slug: 'p3',
     eyebrow: 'Project n°03',
+    title: 'Mantra: Agentic GTM for apps & games',
+    summary:
+      'Gemini Computer Use playtests HTML prototypes, then variants, ad creatives, and keep/kill decisions.',
+    meta: ['RAISE Hackathon', 'Google DeepMind track', 'Gemini Computer Use', 'Agentic GTM'],
+    accent: '#2563eb',
+    icon: 'bot',
+    posterStyle: 'mantra',
+    live: 'https://www.youtube.com/watch?v=0yRIkQtd0lo',
+    source: 'https://github.com/Mathis-14/mantra-raise-hackathon'
+  },
+  {
+    slug: 'p4',
+    eyebrow: 'Project n°04',
     title: 'OpenAlpha: Financial intelligence platform',
     summary:
       'Aggregator of financial data with a built-in AI agent and quant interface for volatility surface calibration and option analysis.',
@@ -75,5 +80,18 @@ export const projects: Project[] = [
     posterStyle: 'logo',
     live: 'https://open-alpha-finance.vercel.app/',
     source: 'https://github.com/Mathis-14/openalpha'
+  },
+  {
+    slug: 'p5',
+    eyebrow: 'Project n°05',
+    title: 'CVI — Volatility surface calibration',
+    summary:
+      'Build an implementation of a non-parametric model used to fit volatility surfaces.',
+    meta: ['Quant', 'Volatility surfaces'],
+    accent: '#f97316',
+    icon: 'telescope',
+    coverImage: '/projects/cvi/cards/btc_surface_3d_portrait.png',
+    posterStyle: 'cvi',
+    source: 'https://github.com/Mathis-14/vol-surface-cvi'
   }
 ]

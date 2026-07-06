@@ -7,6 +7,7 @@ import { ProjectShowcase } from './projects/ProjectShowcase'
 import { AnthropicVoodooCaseStudy } from './projects/anthropic-voodoo/AnthropicVoodooCaseStudy'
 import { CviCaseStudy } from './projects/cvi/CviCaseStudy'
 import { DistralCaseStudy } from './projects/distral/DistralCaseStudy'
+import { MantraCaseStudy } from './projects/mantra/MantraCaseStudy'
 import { OpenAlphaCaseStudy } from './projects/openalpha/OpenAlphaCaseStudy'
 import { getProjectSectionId, isShowroomSlug } from './projects/projectShowrooms'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
@@ -530,8 +531,9 @@ export function ImmersiveLanding() {
             <ProjectShowcase />
             <DistralCaseStudy id="project-distral" />
             <AnthropicVoodooCaseStudy id="project-p2" />
-            <OpenAlphaCaseStudy id="project-p3" />
-            <CviCaseStudy id="project-p4" />
+            <MantraCaseStudy id="project-p3" />
+            <OpenAlphaCaseStudy id="project-p4" />
+            <CviCaseStudy id="project-p5" />
           </div>
         </section>
       </div>

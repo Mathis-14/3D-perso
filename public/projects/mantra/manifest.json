@@ -1,0 +1,40 @@
+{
+  "syncedAt": "2026-07-06T12:43:28.027Z",
+  "source": "https://github.com/Mathis-14/mantra-raise-hackathon",
+  "files": [
+    {
+      "repoPath": "docs/screenshots/landing.png",
+      "localPath": "screens/landing.png",
+      "bytes": 968838
+    },
+    {
+      "repoPath": "docs/screenshots/playtest-carousel.png",
+      "localPath": "screens/playtest-carousel.png",
+      "bytes": 1295555
+    },
+    {
+      "repoPath": "docs/screenshots/variants.png",
+      "localPath": "screens/variants.png",
+      "bytes": 1526840
+    },
+    {
+      "repoPath": "docs/screenshots/ad-creatives.png",
+      "localPath": "screens/ad-creatives.png",
+      "bytes": 1757895
+    },
+    {
+      "repoPath": "docs/screenshots/dashboard.png",
+      "localPath": "screens/dashboard.png",
+      "bytes": 1704166
+    },
+    {
+      "repoPath": "docs/screenshots/landing.png",
+      "localPath": "cards/card-hero.png",
+      "note": "9:14 portrait crop for fan card"
+    }
+  ],
+  "postProcess": [
+    "trim-mantra-screenshots.mjs",
+    "reprocess-mantra-card-portrait.mjs"
+  ]
+}
