@@ -13,6 +13,16 @@ This is a living document. When an agent learns something durable — an
 architecture decision, constraint, incident, convention, or verified workflow —
 it updates the relevant `AGENTS.md` in the same change.
 
+### Canonical principals
+
+Why: commit and PR attribution must reflect the owner’s authorship only — not
+agents, tools, or co-author trailers that pollute git history and GitHub UI.
+
+- **Never add `Co-authored-by:`** (any casing) to commit messages, PR bodies,
+  squash-merge descriptions, or amended commits. No tool-attribution lines
+  (`Made-with`, `Generated-by`, etc.) either.
+- Strip accidental co-author trailers before push if a tool injected them.
+
 ## What This Project Is
 
 Personal portfolio with two goals, in order:
@@ -129,6 +139,18 @@ ADR home exists and the workflow is agreed.
 - Preserve the vanilla Three.js architecture unless a plan explicitly
   justifies another stack.
 
+### Which pipeline when
+
+| Work type | Pipeline | Owner UI gate |
+|-----------|----------|---------------|
+| Typo, type error, one-line guard | Phase 0 → implement → typecheck | Optional |
+| Showroom / DOM case study (new project, layout, crops) | Research spec + **scaled v5 ARMY** | **Required** before merge |
+| Hero / workshop / coil / env | Pre-army farm + **full v5 ARMY** + probes | **Required** + MANIFEST step |
+| Multi-PR program (coil-realism, moodboard phases) | Parallel **git worktrees** + v5 ARMY **per PR** | Per-PR owner check |
+
+Rule: if the task touches scroll layout, screenshots, or WebGL framing, **do not
+single-agent straight to code** — run the matching pipeline below.
+
 ### Subagent workflow (hero / 3D visual)
 
 Why: agents that jump straight to code on hero work have caused layout
@@ -225,6 +247,131 @@ V-UI-A/B (see `baselines/coil-realism-v1/VERIFY.md`).
 **Ordering:** pre-army farm → Aggregator → Research Verifier PASS → v5 ARMY
 → owner UI gate. Maps to parent Phases 2–5 above; Phase 6 git stays owner-gated.
 
+#### Models, tools, and parent role
+
+Why: inconsistent subagent models and parent-implement shortcuts caused skipped
+verify steps and merges without captures.
+
+| Role | Default model | Tools | Writes code? |
+|------|---------------|-------|--------------|
+| **Parent / coordinator** | session default | Task, synthesize, owner pings | **No** on major visual — orchestrates only |
+| **Planner** | thinking Sonnet when root-cause is ambiguous; else Composer | read-only | No |
+| **Designer A / B** | Composer 2.5 | read-only + browser for refs | No |
+| **Implementer** | Composer 2.5 | full edit | **Yes** — one focused PR scope |
+| **Verifier / Quality** | Composer 2.5 | shell + read | No |
+| **Fidelity A / B** | Composer 2.5 | **browser-qa** / cursor-ide-browser | No — must attach PNG filenames |
+
+- Launch subagents **in background** for investigation and verify loops; parent
+  ends the turn and synthesizes when workers return — do not duplicate their work.
+- **One coherent worker** per edit surface; parallel agents only for independent
+  regions (DESCRIBE fan vs case study) or independent PR worktrees.
+- Subagents return: findings table, recommendation, **BLOCK items**, capture paths,
+  and git commands **awaiting owner approval** — never commit/push silently.
+
+#### Parallel worktrees (multi-PR programs)
+
+Why: moodboard/coil programs shipped 5+ PRs without constant rebases.
+
+When PRs are file-disjoint (e.g. PR1 color vs PR4 env vs PR11 camera):
+
+1. `git worktree add ../3D-perso-wt-{slug} -b feat/{slug}`
+2. Run full v5 ARMY **inside each worktree**
+3. Owner merges in dependency order; parent resolves conflicts — do not force-push
+4. Remove worktree only after owner approves
+
+Ping owner when: (a) UI ready for side-by-side check, (b) PR opened, (c) BLOCK
+verdict needs a product decision.
+
+#### Gap loop (scale-up rigor)
+
+For hero PRs that still fail fidelity after v5 ARMY: log gap in
+`docs/moodboard/gaps/{pr}.json`, restart at the mapped wave (research → plan →
+implement), re-run **gate agent only**, mark `CLOSED` or spawn child gap. Do not
+merge on `"PASS"` JSON alone — linked PNGs required (see **Moodboard & Visual
+Acceptance**).
+
+#### Verdict vocabulary
+
+| Verdict | Meaning |
+|---------|---------|
+| **SHIP** | Code + visual gates pass; owner UI still required for hero/showroom merge |
+| **CONDITIONAL SHIP** | Code fix verified; known visual follow-ups documented in `REPORT.md` |
+| **PARTIAL** | Incremental win; numeric score or one viewport short of target |
+| **BLOCK** | Do not merge; root cause in `REPORT.md` with next army wave |
+
+### Subagent workflow (showroom / DOM case study)
+
+Why: Mantra shipped with regressions (collapsed section, purple tokens, cropped
+screenshots, fan clip) when agents skipped describe → fidelity passes.
+
+**Primary goal:** match **sibling showrooms** (OpenAlpha, CVI, Distral) and
+**upstream product screenshots** — not generic portfolio UI.
+
+#### Research spec (before code)
+
+Tracked under `docs/moodboard/research/{project}-showroom-v1/`:
+
+| Artifact | Role |
+|----------|------|
+| `00-SITUATION.md` | Scroll order, slug renumber risks, anchor ids |
+| `DESIGN-A.md` / `DESIGN-B.md` | Two independent layout/copy directions |
+| `DESIGN-LOCK.md` | Owner-aligned tokens, tab order, CTA |
+| `FAN-RHYTHM-n5.md` | Fan index, poster style, wing clip constraints |
+| `IMPLEMENTATION-SPEC.md` | File checklist for implementer |
+| `WEB-PLAN.md` | Acceptance rows per tab/viewport |
+
+Example: `docs/moodboard/research/mantra-showroom-v1/`.
+
+#### Scaled v5 ARMY (per visual fix PR)
+
+Baselines under `docs/moodboard/baselines/{slug}/` (local captures gitignored).
+
+| Step | Agent | Showroom focus |
+|------|-------|----------------|
+| 0 | **DESCRIBE** (× regions) | Fan card, case-study shell, tab screenshots, section gap — one agent per region |
+| 1 | **GAP** | P0 vs sibling showroom / prior baseline |
+| 2 | **Planner** | Root cause with file:line; ordered fix list |
+| 3–4 | **Designer A / B** | CSS/DOM tuning cards vs OpenAlpha reference |
+| 5 | **Implementer** | Code + asset scripts + `npm run typecheck` |
+| 6–7 | **Verifier / Quality** | Slug grep, registry, AGENTS layer, scope |
+| 8–9 | **Fidelity A / B** | Browser at **1440×900** (desktop) and **390×844** (mobile); all tabs |
+| 10 | **Designer recheck** | Score /5 vs upstream screenshots |
+| — | **REPORT.md** | Synthesis + `captures/*.png` filenames |
+
+Run **separate baseline folders** per fix generation when iterating (`mantra-visual-v2`,
+`mantra-gap-v3`, `mantra-screenshot-fit-v1`) — do not overwrite prior REPORT without
+owner ack.
+
+#### Showroom stop rules
+
+- Compare against an existing showroom module before inventing layout patterns.
+- Screenshot assets: **width/height in content metadata must match PNG files**
+  (mismatch + `object-fit: cover` + `overflow: hidden` = clip bugs).
+- Section spacing: prefer `min-height: min-content` / natural flow over fixed
+  `min-height: 100vh` blocks that create black voids between projects.
+- Renumbering slugs (`p3`→`p5`) requires grep across `projectsData`, showrooms,
+  themes, `ImmersiveLanding`, and `/projects/[slug]` — no silent partial updates.
+- Fan poster: dedicated portrait crop + project-specific poster CSS when landscape
+  source ≠ card aspect ratio.
+
+### How we ship (end-to-end checklist)
+
+Use this sequence so the next coding agent can finish without re-deriving process:
+
+1. **Read** root + area `AGENTS.md`; grep; confirm branch and dirty tree (Phase 0).
+2. **Classify** work → pick pipeline table row above.
+3. **Research / plan** → owner agrees (Phases 1–3).
+4. **Army** → run DESCRIBE/pre-army (if major) then v5 roster; artifacts in
+   `docs/moodboard/baselines/{slug}/` or `research/{topic}/`.
+5. **Implement** → one PR scope; `npm run typecheck`; no co-author trailers.
+6. **Verify** → Fidelity A+B PNGs; cite filenames in `REPORT.md`; invoke
+   `browser-qa` skill when available.
+7. **Owner UI** → ping for side-by-side; iterate new baseline folder if BLOCK.
+8. **Git** → branch `<type>/<slug>`, conventional commit, `git push`, PR via
+   **`pullr`** skill (`## Context`, `## Implementation`, `## Checks / QA`).
+9. **Merge** → owner only; hero/showroom PRs never merge on code-only PASS.
+
+### Idea / inspiration process
 
 - Browsing sources for copy or design *facts* is fine when relevant.
 - Ask before exploratory inspiration browsing.
@@ -368,7 +515,8 @@ lands."
 
 - Conventional Commit titles: `feat:`, `fix:`, `style(scope):`, `chore:`.
 - Keep commits small and focused on one concern.
-- Do not add `Co-Authored-By` or tool-attribution lines to commit messages.
+- **No co-author trailers** — see **Canonical principals** above; never
+  `Co-authored-by:` or tool-attribution lines in commits.
 - `.gitignore` ignores `.agents/*`, `sources.md`, and plan scratch files —
   shared agent instructions live in these tracked `AGENTS.md` files.
 
