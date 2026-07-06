@@ -17,10 +17,10 @@ interface OpenAlphaCaseStudyProps {
   variant?: OpenAlphaCaseStudyVariant
 }
 
-export function OpenAlphaCaseStudy({ id = 'project-p3', variant = 'embedded' }: OpenAlphaCaseStudyProps) {
+export function OpenAlphaCaseStudy({ id = 'project-p4', variant = 'embedded' }: OpenAlphaCaseStudyProps) {
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLElement>(null)
-  const project = projects.find((p) => p.slug === 'p3')
+  const project = projects.find((p) => p.slug === 'p4')
 
   const scrollToProjects = useCallback(() => {
     const showcase = document.querySelector('[aria-label="Selected projects"]')
@@ -47,7 +47,7 @@ export function OpenAlphaCaseStudy({ id = 'project-p3', variant = 'embedded' }: 
       id={id}
       className={styles.section}
       data-variant={variant}
-      data-showroom-theme="p3"
+      data-showroom-theme="p4"
       aria-label="OpenAlpha case study"
     >
       <OpenAlphaAccentCanvas rootRef={rootRef} />
@@ -55,7 +55,7 @@ export function OpenAlphaCaseStudy({ id = 'project-p3', variant = 'embedded' }: 
       <div className={styles.sectionInner}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°03'}</span>
+            <span className={styles.eyebrow}>{project?.eyebrow ?? 'Project n°04'}</span>
             <h2 className={styles.title}>{project?.title ?? 'OpenAlpha'}</h2>
           </div>
           <div className={styles.headerActions}>

@@ -20,15 +20,21 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
   const router = useRouter()
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLButtonElement>(null)
-  const hasCover = Boolean(project.coverImage)
+  const hasCover = Boolean(project.coverImage) || project.posterStyle === 'mantra'
   const posterStyle = project.posterStyle ?? (hasCover ? 'screenshot' : undefined)
   const isDistralPoster = posterStyle === 'distral'
   const isLogoPoster = posterStyle === 'logo'
   const isDualLogoPoster = posterStyle === 'dual-logo'
-  const isLightPoster = isLogoPoster || isDualLogoPoster
   const isCviPoster = posterStyle === 'cvi'
+  const isMantraPoster = posterStyle === 'mantra'
+  const isLightPoster = isLogoPoster || isDualLogoPoster || isMantraPoster
   const isScreenshotPoster =
-    hasCover && !isDistralPoster && !isLogoPoster && !isDualLogoPoster && !isCviPoster
+    hasCover &&
+    !isDistralPoster &&
+    !isLogoPoster &&
+    !isDualLogoPoster &&
+    !isCviPoster &&
+    !isMantraPoster
 
   const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return
@@ -82,6 +88,7 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
           hasCover && styles.coverCard,
           isLogoPoster && styles.coverCardLight,
           isDualLogoPoster && styles.coverCardLightWarm,
+          isMantraPoster && styles.coverCardLight,
           hasCover &&
             !isLightPoster &&
             'group-hover:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.35),0_8px_24px_-8px_rgba(250,80,15,0.15)]',
@@ -182,6 +189,17 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
           </div>
         )}
 
+        {isMantraPoster && (
+          <div className={styles.mantraWordmarkPoster} aria-hidden>
+            <span className={styles.mantraWordmarkField} />
+            <div className={styles.mantraWordmarkZone}>
+              <span className={styles.mantraWordmark}>
+                mantra<span className={styles.mantraWordmarkDot}>.</span>
+              </span>
+            </div>
+          </div>
+        )}
+
         {hasCover && project.coverImage && isScreenshotPoster && (
           <div className={styles.screenshotPoster} aria-hidden>
             <Image
@@ -242,7 +260,8 @@ export function ProjectCard({ project, index, isCenter = false }: ProjectCardPro
               <CardContent className="flex min-h-0 flex-1 flex-col px-5 py-0">
                 <ul
                   className={cn(
-                    'mt-auto flex flex-col gap-2 pb-1 text-center font-mono text-[0.62rem] tracking-[0.1em] uppercase',
+                    'mt-auto flex flex-col gap-2 text-center font-mono text-[0.62rem] tracking-[0.1em] uppercase',
+                    isMantraPoster ? 'pb-3' : 'pb-1',
                     isLightPoster ? styles.coverMetaLight : styles.coverMeta
                   )}
                 >

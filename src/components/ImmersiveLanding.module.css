@@ -471,6 +471,10 @@
   filter: blur(12px);
 }
 
+.brightStage > * {
+  flex-shrink: 0;
+}
+
 .page[data-ui-revealed='true'] .brightStage {
   z-index: 4;
   opacity: 1;
