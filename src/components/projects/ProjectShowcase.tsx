@@ -13,7 +13,7 @@ export function ProjectShowcase() {
   return (
     <section
       aria-label="Selected projects"
-      className="relative z-[3] mx-auto w-full max-w-[1100px] px-6 py-24 sm:px-8 sm:py-28"
+      className="relative z-[3] mx-auto w-full max-w-[1100px] bg-background px-6 py-24 sm:px-8 sm:py-28"
     >
       <header className="mb-12 sm:mb-16 md:mb-20">
         <h2 className="font-display max-w-[18ch] text-[clamp(2.4rem,5vw,4rem)] leading-[1.02] font-medium tracking-[-0.04em] text-foreground text-balance">
