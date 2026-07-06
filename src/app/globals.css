@@ -4,7 +4,8 @@
    project showcase (Tailwind utilities resolve `bg-background`, `text-foreground`,
    `text-primary`, etc. against these). */
 @theme {
-  --color-background: oklch(0.99 0.002 95);
+  /* Lando Norris–style warm cream behind project fan (ref ~#f7f6f2) */
+  --color-background: oklch(0.975 0.009 95);
   --color-foreground: oklch(0.22 0.006 56);
   --color-card: oklch(1 0 0);
   --color-card-foreground: oklch(0.22 0.006 56);
@@ -45,6 +46,11 @@
   --stack-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-body: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --stack-mono: var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Bright showcase phase — warm cream, not cool grey-white */
+  --bright-cream: #f7f6f2;
+  --bright-cream-deep: #f0ebe3;
+  --bright-cream-highlight: #fff9f0;
 }
 
 [data-phase='signal'],
@@ -75,6 +81,17 @@ body {
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body:has(main[data-phase='bright']),
+body:has(main[data-phase='cta']) {
+  background: var(--bright-cream, #f7f6f2);
+  color: var(--color-foreground, #1a1815);
+}
+
+html:has(main[data-phase='bright']),
+html:has(main[data-phase='cta']) {
+  background: var(--bright-cream, #f7f6f2);
 }
 
 @layer base {

@@ -6,6 +6,7 @@
   overflow-x: clip;
   overflow-y: visible;
   padding-bottom: 1.5rem;
+  background: var(--bright-cream, #f7f6f2);
 }
 
 .fanList {

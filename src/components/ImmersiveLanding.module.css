@@ -13,12 +13,10 @@
   color: var(--text-hi);
 }
 
-.page[data-intro-killed-by-flash='true'] {
-  background: #fafaf9;
-}
-
-.page[data-ui-covering-intro='true'] {
-  background: #fafaf9;
+.page[data-phase='bright'],
+.page[data-phase='cta'] {
+  background: var(--bright-cream, #f7f6f2);
+  color: var(--color-foreground, #1a1815);
 }
 
 .page:not([data-transition-state='complete']) {
@@ -48,6 +46,16 @@
 .scrollRail {
   position: relative;
   min-height: 100svh;
+}
+
+.page[data-phase='bright'] .scrollRail,
+.page[data-phase='cta'] .scrollRail {
+  background: var(--bright-cream, #f7f6f2);
+}
+
+.page[data-phase='bright'] .viewport,
+.page[data-phase='cta'] .viewport {
+  background: var(--bright-cream, #f7f6f2);
 }
 
 .viewport {
@@ -387,26 +395,23 @@
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(120% 80% at 50% 0%, #fff8ef 0%, transparent 60%),
-    linear-gradient(180deg, #fdfcfa 0%, #fafaf9 60%, #f6f6f5 100%);
+    radial-gradient(120% 80% at 50% 0%, var(--bright-cream-highlight, #fff9f0) 0%, transparent 60%),
+    linear-gradient(
+      180deg,
+      var(--bright-cream, #f7f6f2) 0%,
+      var(--bright-cream, #f7f6f2) 60%,
+      var(--bright-cream-deep, #f0ebe3) 100%
+    );
   opacity: 0;
   pointer-events: none;
   transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.page[data-ui-revealed='true'] .brightOverlay {
-  z-index: 3;
-  opacity: 1;
-  transition: none;
-}
-
-.page[data-intro-killed-by-flash='true'] .brightOverlay {
-  z-index: 3;
-  opacity: 1;
-  transition: none;
-}
-
-.page[data-ui-covering-intro='true'] .brightOverlay {
+.page[data-ui-revealed='true'] .brightOverlay,
+.page[data-intro-killed-by-flash='true'] .brightOverlay,
+.page[data-ui-covering-intro='true'] .brightOverlay,
+.page[data-phase='bright'] .brightOverlay,
+.page[data-phase='cta'] .brightOverlay {
   z-index: 3;
   opacity: 1;
   transition: none;
@@ -433,7 +438,7 @@
   position: fixed;
   inset: 0;
   z-index: 6;
-  background: #fffaf5;
+  background: var(--bright-cream-highlight, #fff9f0);
   opacity: 0;
   pointer-events: none;
 }
@@ -460,6 +465,10 @@
   align-items: stretch;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Always opaque cream — brightStage is invisible (opacity 0) pre-reveal,
+     so its own background never needs to be phase-gated. Single point of
+     truth: don't rely on data-* selectors matching for this fill. */
+  background: var(--bright-cream, #f7f6f2);
   color: var(--color-foreground, #1a1815);
   opacity: 0;
   pointer-events: none;
@@ -475,28 +484,17 @@
   flex-shrink: 0;
 }
 
-.page[data-ui-revealed='true'] .brightStage {
+.page[data-ui-revealed='true'] .brightStage,
+.page[data-intro-killed-by-flash='true'] .brightStage,
+.page[data-ui-covering-intro='true'] .brightStage,
+.page[data-phase='bright'] .brightStage,
+.page[data-phase='cta'] .brightStage {
   z-index: 4;
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
   transition: none;
-}
-
-.page[data-intro-killed-by-flash='true'] .brightStage {
-  z-index: 4;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
-  transition: none;
-}
-
-.page[data-ui-covering-intro='true'] .brightStage {
-  z-index: 4;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
-  transition: none;
+  background: var(--bright-cream, #f7f6f2);
 }
 
 .page[data-ui-interactive='true'] .brightStage {

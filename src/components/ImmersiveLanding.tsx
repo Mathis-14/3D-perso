@@ -428,7 +428,7 @@ export function ImmersiveLanding() {
       data-intro-killed-by-flash={introKilledByFlash}
     >
       <HeroCanvas
-        hiddenByFlash={introKilledByFlash}
+        hiddenByFlash={introKilledByFlash || uiRevealed || uiCoveringIntro}
         assetsRevealed={heroAssetsReady}
         onAssetsReady={() => setHeroAssetsReady(true)}
         onExperienceError={failOpenToProjects}
