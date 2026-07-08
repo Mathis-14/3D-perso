@@ -31,6 +31,12 @@
       "repoPath": "docs/images/btc_shape_function.png",
       "localPath": "plots/btc_shape_function.png",
       "bytes": 108196
+    },
+    {
+      "repoPath": "generated (scripts/generate-cvi-surface-data.py)",
+      "localPath": "plotly/btc_surface_3d.json",
+      "bytes": 13926,
+      "generatedAt": "2026-07-06T16:47:10.457399+00:00"
     }
   ]
 }

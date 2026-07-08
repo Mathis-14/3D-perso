@@ -84,7 +84,7 @@ export const projects: Project[] = [
   {
     slug: 'p5',
     eyebrow: 'Project n°05',
-    title: 'CVI — Volatility surface calibration',
+    title: 'CVI Volatility surface calibration',
     summary:
       'Build an implementation of a non-parametric model used to fit volatility surfaces.',
     meta: ['Quant', 'Volatility surfaces'],
