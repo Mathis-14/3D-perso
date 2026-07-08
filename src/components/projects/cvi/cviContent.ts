@@ -30,11 +30,30 @@ export const CVI_SOURCE = 'https://github.com/Mathis-14/vol-surface-cvi'
 
 const PLOT = (name: string) => `/projects/cvi/plots/${name}`
 
+export const CVI_SURFACE_DATA_URL = '/projects/cvi/plotly/btc_surface_3d.json'
+
+export interface CviSurfacePayload {
+  generatedAt: string
+  source: string
+  asset: string
+  minDte: number
+  maxDte: number
+  nExpiries: number
+  calibration: {
+    converged: boolean
+    solverStatus: string
+    calibrationTimeS: number
+  }
+  plotly: {
+    data: Record<string, unknown>[]
+    layout: Record<string, unknown>
+  }
+}
+
 export const CVI_DESKTOP_HERO = {
-  image: PLOT('btc_surface_3d.png'),
-  alt: 'Matplotlib 3D implied volatility surface after CVI calibration — BTC options across strikes and expiries',
+  alt: 'Interactive Plotly implied volatility surface after CVI calibration — BTC options across strikes and expiries',
   width: 1200,
-  height: 800
+  height: 480
 } as const
 
 export const cviPanels: CviPanel[] = [
@@ -128,7 +147,7 @@ export const cviPanels: CviPanel[] = [
   },
   {
     id: 'about',
-    title: 'CVI — Convex Volatility Interpolation',
+    title: 'CVI Convex Volatility Interpolation',
     kind: 'about',
     width: 440,
     height: 320,
