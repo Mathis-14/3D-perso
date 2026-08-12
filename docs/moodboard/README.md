@@ -8,12 +8,15 @@ gitignored WIP assets in `public/new_gen/`.
 
 ```
 docs/moodboard/
-├── MANIFEST.json       # frame metadata, sha256, acceptance criteria
-├── README.md           # this file
+├── MANIFEST.json       # frame metadata, sha256, acceptance criteria (tracked)
+├── README.md           # this file (tracked)
 ├── v1/                 # compressed reference frames (tracked)
 │   └── step-0N-*.jpg
-└── baselines/          # local capture exports (gitignored)
-    └── .gitkeep
+├── PROCESS.md          # multi-agent pipeline (gitignored; ask owner if absent)
+├── baselines/          # local captures + army artifacts (gitignored)
+├── research/           # local research briefs (gitignored)
+├── analysis/           # local probe JSON (gitignored)
+└── gaps/               # local gap registry (gitignored)
 ```
 
 `Presti_isologo_black.jpg` in `public/new_gen/` is **excluded** from the program.
