@@ -68,13 +68,13 @@ export function createOpenAlphaAccentScene(
   }
 
   resize()
+  window.addEventListener('resize', resize)
 
   const tick = () => {
     frameId = window.requestAnimationFrame(tick)
     const t = performance.now() * 0.001 - start
     particles.rotation.y = t * 0.04
     particles.position.y = Math.sin(t * 0.35) * 0.08
-    resize()
     renderer.render(scene, camera)
   }
 
@@ -85,6 +85,7 @@ export function createOpenAlphaAccentScene(
     camera,
     dispose: () => {
       window.cancelAnimationFrame(frameId)
+      window.removeEventListener('resize', resize)
       geometry.dispose()
       particles.material.dispose()
       renderer.dispose()
