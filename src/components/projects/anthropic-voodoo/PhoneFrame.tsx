@@ -44,14 +44,13 @@ export function PhoneFrame({ src, title = 'Playable', badge, className }: PhoneF
 
   return (
     <div ref={containerRef} className={className} data-phone-frame-host>
-      {/* Sized to visual bounds so grid/flex centering stays correct at any scale */}
       <div
         style={{
           width: scaledW,
           height: scaledH,
           position: 'relative',
           overflow: 'hidden',
-          flexShrink: 0
+          flexShrink: 0,
         }}
       >
         <div
@@ -59,7 +58,7 @@ export function PhoneFrame({ src, title = 'Playable', badge, className }: PhoneF
             width: PHONE_W,
             height: PHONE_H,
             transform: `scale(${scale})`,
-            transformOrigin: 'top left'
+            transformOrigin: 'top left',
           }}
         >
           <PhoneBody src={src} title={title} badge={badge} />
@@ -69,7 +68,15 @@ export function PhoneFrame({ src, title = 'Playable', badge, className }: PhoneF
   )
 }
 
-function PhoneBody({ src, title, badge }: { src: string; title: string; badge?: string }) {
+function PhoneBody({
+  src,
+  title,
+  badge,
+}: {
+  src: string
+  title: string
+  badge?: string
+}) {
   return (
     <div
       data-slot="phone-body"
@@ -79,7 +86,7 @@ function PhoneBody({ src, title, badge }: { src: string; title: string; badge?: 
         position: 'relative',
         background: 'linear-gradient(160deg, #2e2e30 0%, #1a1a1c 100%)',
         borderRadius: 50,
-        boxShadow: '0 0 0 1px rgba(0,0,0,0.3), 0 40px 90px -25px rgba(0,0,0,0.55)'
+        boxShadow: '0 0 0 1px rgba(0,0,0,0.3), 0 40px 90px -25px rgba(0,0,0,0.55)',
       }}
     >
       <div
@@ -92,20 +99,20 @@ function PhoneBody({ src, title, badge }: { src: string; title: string; badge?: 
           borderRadius: 32,
           overflow: 'hidden',
           background: '#000',
-          zIndex: 0
+          zIndex: 0,
         }}
       >
         <iframe
           src={src}
           title={title}
+          loading="lazy"
           style={{
             width: GAME_W,
             height: GAME_H,
             border: 'none',
-            display: 'block'
+            display: 'block',
           }}
           allow="autoplay; fullscreen"
-          loading="lazy"
         />
       </div>
       {badge ? (
@@ -124,7 +131,7 @@ function PhoneBody({ src, title, badge }: { src: string; title: string; badge?: 
             fontWeight: 600,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
           }}
         >
           {badge}
