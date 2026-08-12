@@ -3,13 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { HeroCanvas, type HeroExperienceFailureReason } from './HeroCanvas'
-import { ProjectShowcase } from './projects/ProjectShowcase'
-import { AnthropicVoodooCaseStudy } from './projects/anthropic-voodoo/AnthropicVoodooCaseStudy'
-import { CviCaseStudy } from './projects/cvi/CviCaseStudy'
-import { DistralCaseStudy } from './projects/distral/DistralCaseStudy'
-import { MantraCaseStudy } from './projects/mantra/MantraCaseStudy'
-import { OpenAlphaCaseStudy } from './projects/openalpha/OpenAlphaCaseStudy'
+import { LandingShowrooms } from './LandingShowrooms'
 import { getProjectSectionId, isShowroomSlug } from './projects/projectShowrooms'
+import { warmShowrooms } from './showroomPrefetch'
+import { markHero, measureHero } from '@/three/perf/heroPerf'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import '@/components/projects/showroomThemes.css'
 import styles from './ImmersiveLanding.module.css'
@@ -73,6 +70,12 @@ export function ImmersiveLanding() {
     transitionStateRef.current = transitionState
   }, [transitionState])
 
+  // Warm showroom chunks/assets mid-charge so handoff + later sections aren't cold.
+  useEffect(() => {
+    if (chargeClicks < 6 || detonationActive) return
+    warmShowrooms()
+  }, [chargeClicks, detonationActive])
+
   const clearDetonationTimeout = useCallback(() => {
     if (detonationTimeoutRef.current === null) return
     window.clearTimeout(detonationTimeoutRef.current)
@@ -133,6 +136,13 @@ export function ImmersiveLanding() {
     setChargeClicks((prev) => {
       if (prev >= CHARGE_CLICKS_MAX) return prev
       const next = Math.min(prev + 1, CHARGE_CLICKS_MAX)
+      if (prev === 0) {
+        markHero('hero:charge-first')
+        measureHero('hero:boot→interactive', 'hero:boot-start', 'hero:charge-first')
+      }
+      if (next >= CHARGE_CLICKS_MAX) {
+        markHero('hero:charge-full')
+      }
       const charge = next / CHARGE_CLICKS_MAX
       window.dispatchEvent(new CustomEvent<{ charge: number }>('hero:charge', { detail: { charge } }))
       return next
@@ -214,6 +224,8 @@ export function ImmersiveLanding() {
       transitionComplete.current = true
       transitionStateRef.current = 'complete'
       setTransitionState('complete')
+      markHero('hero:handoff-complete')
+      measureHero('hero:charge-duration', 'hero:charge-first', 'hero:handoff-complete')
     }
 
     const startReveal = () => {
@@ -417,6 +429,10 @@ export function ImmersiveLanding() {
       ? 'Charge coil: click, hold, or press Space or Enter'
       : 'Continue charging coil: click, hold, or press Space or Enter'
 
+  const onHeroAssetsReady = useCallback(() => {
+    setHeroAssetsReady(true)
+  }, [])
+
   return (
     <main
       className={styles.page}
@@ -430,7 +446,7 @@ export function ImmersiveLanding() {
       <HeroCanvas
         hiddenByFlash={introKilledByFlash || uiRevealed || uiCoveringIntro}
         assetsRevealed={heroAssetsReady}
-        onAssetsReady={() => setHeroAssetsReady(true)}
+        onAssetsReady={onHeroAssetsReady}
         onExperienceError={failOpenToProjects}
       />
 
@@ -522,18 +538,12 @@ export function ImmersiveLanding() {
             </div>
           ) : null}
 
-          {/* Mounted from the start so the flash reveals real UI, not an empty wash. */}
           <div
             ref={brightStageRef}
             className={styles.brightStage}
             tabIndex={-1}
           >
-            <ProjectShowcase />
-            <DistralCaseStudy id="project-distral" />
-            <AnthropicVoodooCaseStudy id="project-p2" />
-            <MantraCaseStudy id="project-p3" />
-            <OpenAlphaCaseStudy id="project-p4" />
-            <CviCaseStudy id="project-p5" />
+            <LandingShowrooms mountActive={detonationActive} />
           </div>
         </section>
       </div>
