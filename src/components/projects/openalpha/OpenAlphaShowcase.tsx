@@ -1,13 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { preloadImage } from '@/components/showroomPrefetch'
 import { openalphaSurfaces } from './openalphaContent'
 import styles from './OpenAlphaCaseStudy.module.css'
 
 export function OpenAlphaShowcase() {
   const [activeId, setActiveId] = useState(openalphaSurfaces[0]!.id)
   const [dashboardView, setDashboardView] = useState<'primary' | 'alt'>('primary')
+
+  useEffect(() => {
+    for (const item of openalphaSurfaces) {
+      void preloadImage(item.image)
+      if (item.altImage) void preloadImage(item.altImage)
+    }
+  }, [])
 
   const surface = openalphaSurfaces.find((s) => s.id === activeId) ?? openalphaSurfaces[0]!
   const showAltToggle = Boolean(surface.altImage && surface.altLabel)
