@@ -1,4 +1,4 @@
-declare module 'plotly.js/dist/plotly-gl3d.min.js' {
+declare module 'plotly.js-gl3d-dist-min' {
   import Plotly from 'plotly.js'
   export default Plotly
 }

@@ -5,11 +5,12 @@ import { createRenderer } from './core/Renderer'
 import { createResizeHandler } from './core/Resize'
 import { createPointerState } from './interactions'
 import { createStage } from './scenes/Stage'
-import { detectSceneTier } from './scenes/environment/detectSceneTier'
+import { resolveHeroBootProfile } from './scenes/environment/detectExperienceTier'
 import { loadHdrStageEnvironmentMap } from './scenes/environment/createStageEnvironment'
 import { loadCoilSurfaceMaps } from './scenes/coil/createCoilSurfaceMaps'
 import { loadWorkshopSurfaceMaps } from './scenes/environment/createWorkshopSurfaceMaps'
 import { mountArcQA } from './scenes/lightning/arcQA'
+import { markHero, measureHero, mountHeroPerf } from './perf/heroPerf'
 
 declare global {
   interface Window {
@@ -24,11 +25,15 @@ const HERO_ASSETS_BOOT_TIMEOUT_MS = 8000
 
 function dispatchHeroAssetsReady(durationMs: number) {
   if (typeof window === 'undefined') return
+  markHero('hero:assets-ready')
+  measureHero('hero:boot→assets', 'hero:boot-start', 'hero:assets-ready')
   console.info('hero_assets_ready', { duration_ms: durationMs })
   window.dispatchEvent(new CustomEvent('hero:assets-ready'))
 }
 
 export function createHeroExperience(canvas: HTMLCanvasElement) {
+  markHero('hero:boot-start')
+  mountHeroPerf()
   let renderer: ReturnType<typeof createRenderer> | undefined
   let camera: ReturnType<typeof createCamera> | undefined
   let stage: ReturnType<typeof createStage> | undefined
@@ -59,12 +64,16 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
   }
 
   try {
-    renderer = createRenderer(canvas)
+    markHero('hero:import-done')
+    const boot = resolveHeroBootProfile()
+    renderer = createRenderer(canvas, boot.maxDpr)
+    markHero('hero:webgl-ready')
     camera = createCamera(canvas.clientWidth || 1, canvas.clientHeight || 1)
     stage = createStage(renderer)
+    markHero('hero:stage-sync-done')
     const bootStartedAt = performance.now()
 
-    if (detectSceneTier() === 'full') {
+    if (boot.loadMaps) {
       const generation = hdrLoadGeneration
 
       const hdrPromise = loadHdrStageEnvironmentMap(renderer)
@@ -81,6 +90,7 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
         .finally(() => {
           if (!disposed && typeof window !== 'undefined') {
             window.__heroStageEnvReady = true
+            markHero('hero:hdr-done')
           }
         })
 
@@ -93,6 +103,7 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
         .finally(() => {
           if (!disposed && typeof window !== 'undefined') {
             window.__heroCoilMapsReady = true
+            markHero('hero:coil-maps-done')
           }
         })
 
@@ -105,6 +116,7 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
         .finally(() => {
           if (!disposed && typeof window !== 'undefined') {
             window.__heroWorkshopMapsReady = true
+            markHero('hero:workshop-maps-done')
           }
         })
 
@@ -122,10 +134,12 @@ export function createHeroExperience(canvas: HTMLCanvasElement) {
       markAssetsReady(bootStartedAt)
     }
 
-    composer = createComposer(renderer, stage.scene, camera)
+    composer = createComposer(renderer, stage.scene, camera, { enableSmaa: boot.enableSmaa })
     pointer = createPointerState(canvas)
-    stopResize = createResizeHandler(canvas, renderer, camera, composer.composer)
-    loop = startLoop(renderer, camera, composer, stage, pointer)
+    stopResize = createResizeHandler(canvas, renderer, camera, composer.composer, boot.maxDpr)
+    loop = startLoop(renderer, camera, composer, stage, pointer, {
+      initialAssetsReady: assetsReadyDispatched,
+    })
     if (process.env.NODE_ENV === 'development') mountArcQA()
   } catch (error) {
     dispose()

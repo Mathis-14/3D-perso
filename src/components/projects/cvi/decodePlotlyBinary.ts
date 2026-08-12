@@ -81,6 +81,10 @@ export function surfaceAxisRanges(data: Record<string, unknown>[]): {
   const ys = flattenNumbers(trace?.y)
   const zs = flattenNumbers(trace?.z)
 
+  if (xs.length === 0 || ys.length === 0 || zs.length === 0) {
+    return { x: [-1, 1], y: [0, 12], z: [0, 12] }
+  }
+
   return {
     x: paddedRange(Math.min(...xs), Math.max(...xs)),
     y: paddedRange(Math.min(...ys), Math.max(...ys)),

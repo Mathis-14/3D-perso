@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { preloadImage } from '@/components/showroomPrefetch'
 import { mantraSurfaces } from './mantraContent'
 import styles from './MantraCaseStudy.module.css'
 
@@ -9,6 +10,12 @@ export function MantraShowcase() {
   const [activeId, setActiveId] = useState(mantraSurfaces[0]!.id)
   const surface = mantraSurfaces.find((s) => s.id === activeId) ?? mantraSurfaces[0]!
   const imageAspect = surface.imageHeight > surface.imageWidth ? 'portrait' : 'landscape'
+
+  useEffect(() => {
+    for (const item of mantraSurfaces) {
+      void preloadImage(item.image)
+    }
+  }, [])
 
   return (
     <div className={styles.showcase} role="region" aria-label="Mantra pipeline surfaces">

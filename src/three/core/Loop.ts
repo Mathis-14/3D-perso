@@ -107,15 +107,53 @@ function detonationProgress(
   }
 }
 
+export interface StartLoopOptions {
+  /** True when `hero:assets-ready` fired before the loop registered its listener (lite tier). */
+  initialAssetsReady?: boolean
+}
+
 export function startLoop(
   renderer: WebGLRenderer,
   camera: PerspectiveCamera,
   composer: ComposerHandles,
   stage: Stage,
-  pointer: PointerState
+  pointer: PointerState,
+  options: StartLoopOptions = {}
 ): AnimationLoop {
   let frameId = 0
+  let loopSuspended = false
+  let lastCanvasOpacity = 1
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let assetsReady = options.initialAssetsReady ?? false
+
+  const onAssetsReady = () => {
+    assetsReady = true
+    loopSuspended = false
+    scheduleFrame()
+  }
+  window.addEventListener('hero:assets-ready', onAssetsReady)
+
+  const scheduleFrame = () => {
+    if (frameId !== 0 || loopSuspended) return
+    frameId = window.requestAnimationFrame(animate)
+  }
+
+  const suspendLoop = () => {
+    if (frameId !== 0) {
+      window.cancelAnimationFrame(frameId)
+      frameId = 0
+    }
+    loopSuspended = true
+  }
+
+  const resumeLoopIfNeeded = () => {
+    const handoffComplete = introKilledByFlash && lastCanvasOpacity <= 0.01
+    if (document.hidden || handoffComplete) return
+    loopSuspended = false
+    scheduleFrame()
+  }
+
+  window.addEventListener('visibilitychange', resumeLoopIfNeeded)
 
   // Click-charge: React dispatches `hero:charge` / `hero:detonate-requested`; no hero phase reads scroll.
   let manualCharge = 0
@@ -199,6 +237,11 @@ export function startLoop(
       window.dispatchEvent(new CustomEvent('hero:flash-covering', { detail: { time } }))
     }
 
+    if (!assetsReady) {
+      suspendLoop()
+      return
+    }
+
     if (!flashHandoffCovering) {
       pointer.current.lerp(pointer.target, 0.06)
 
@@ -247,8 +290,10 @@ export function startLoop(
     // This keeps the flash composited over real content instead of an empty wash.
     const canvasFade = MathUtils.clamp(scroll.bright / 0.86, 0, 1)
     const canvasOpacity = Math.max(0, 1 - canvasFade)
+    lastCanvasOpacity = canvasOpacity
     renderer.domElement.style.opacity = canvasOpacity.toFixed(3)
     renderer.domElement.style.visibility = introKilledByFlash && canvasOpacity <= 0.01 ? 'hidden' : 'visible'
+
     if (canvasOpacity > 0.01) {
       if (flashHandoffCovering) {
         renderWhiteHandoffCover(renderer)
@@ -258,13 +303,23 @@ export function startLoop(
       }
     }
 
+    if (document.hidden || (introKilledByFlash && canvasOpacity <= 0.01)) {
+      suspendLoop()
+      return
+    }
+
+    loopSuspended = false
     frameId = window.requestAnimationFrame(animate)
   }
 
-  frameId = window.requestAnimationFrame(animate)
+  if (assetsReady) {
+    scheduleFrame()
+  }
 
   return {
     stop: () => {
+      window.removeEventListener('hero:assets-ready', onAssetsReady)
+      window.removeEventListener('visibilitychange', resumeLoopIfNeeded)
       window.cancelAnimationFrame(frameId)
       window.removeEventListener('hero:charge', onHeroCharge)
       window.removeEventListener('hero:detonate-requested', onHeroDetonateRequested)

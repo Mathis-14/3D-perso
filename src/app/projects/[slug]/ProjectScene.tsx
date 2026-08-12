@@ -4,11 +4,13 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { Project } from '@/components/projects/projectsData'
-import { AnthropicVoodooCaseStudy } from '@/components/projects/anthropic-voodoo/AnthropicVoodooCaseStudy'
-import { CviCaseStudy } from '@/components/projects/cvi/CviCaseStudy'
-import { DistralCaseStudy } from '@/components/projects/distral/DistralCaseStudy'
-import { MantraCaseStudy } from '@/components/projects/mantra/MantraCaseStudy'
-import { OpenAlphaCaseStudy } from '@/components/projects/openalpha/OpenAlphaCaseStudy'
+import {
+  AnthropicVoodooCaseStudy,
+  CviCaseStudy,
+  DistralCaseStudy,
+  MantraCaseStudy,
+  OpenAlphaCaseStudy,
+} from '@/components/projects/lazyCaseStudies'
 import { Button } from '@/components/ui/Button'
 import styles from './ProjectScene.module.css'
 import { ProjectSceneVoid } from './ProjectSceneVoid'
@@ -19,7 +21,7 @@ interface ProjectSceneProps {
 
 function ShowroomFullscreen({
   project,
-  children
+  children,
 }: {
   project: Project
   children: ReactNode

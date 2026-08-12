@@ -3,19 +3,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { PlotParams } from 'react-plotly.js'
-import Plotly from 'plotly.js/dist/plotly-gl3d.min.js'
+import Plotly from 'plotly.js-gl3d-dist-min'
 import createPlotlyComponent from 'react-plotly.js/factory'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { surfaceAxisRanges } from './decodePlotlyBinary'
 
 const Plot = createPlotlyComponent(Plotly)
 
 /** Bump when layout/camera/orbit defaults change — forces Plotly.react remount. */
-const UI_REVISION = 'cvi-surface-v32'
+const UI_REVISION = 'cvi-surface-v34'
 
 /** Inset leaves room for colorbar (margin.r) without shifting mesh off-center. */
 const SCENE_DOMAIN = { x: [0.06, 0.86] as [number, number], y: [0.08, 0.92] as [number, number] }
 /** Oblique 3/4 on normalized coords — moneyness × DTE face with IV height. */
 const LANDING_EYE = { x: 1.2, y: -1.2, z: 1.2 }
+/** Orbit must start on this azimuth or the first RAF snaps away from LANDING_EYE. */
+const LANDING_AZ = Math.atan2(LANDING_EYE.y, LANDING_EYE.x)
 const CAMERA_CENTER = { x: 0, y: 0, z: 0 }
 const CAMERA_UP = { x: 0, y: 0, z: 1 }
 
@@ -26,15 +29,20 @@ const PLOT_CONFIG: Partial<PlotParams['config']> = {
   doubleClick: false,
 }
 
-const REVEAL_MIN_COVER_MS = 160
+const REVEAL_MIN_COVER_MS = 220
 const ORBIT_PERIOD_MS = 24_000
 const ORBIT_SWING = 0.16 * Math.PI
 
 type Eye = { x: number; y: number; z: number }
+type AxisRange = [number, number]
+type SceneRanges = { x: AxisRange; y: AxisRange; z: AxisRange }
 
 type PlotlyGraphDiv = HTMLElement & {
   _fullLayout?: {
     scene?: {
+      xaxis?: { range?: number[] }
+      yaxis?: { range?: number[] }
+      zaxis?: { range?: number[] }
       _scene?: {
         glplot?: {
           camera: {
@@ -50,7 +58,21 @@ type PlotlyGraphDiv = HTMLElement & {
   }
 }
 
-function buildOrbitLayout(): Partial<PlotParams['layout']> {
+function axisLayout(range: AxisRange) {
+  return {
+    title: { text: '' },
+    showticklabels: false,
+    showgrid: true,
+    gridcolor: 'rgba(255,255,255,0.06)',
+    zeroline: false,
+    /** Locked — autorange second-pass was the zoom/clip flash after cover lift. */
+    autorange: false as const,
+    range,
+    fixedrange: true,
+  }
+}
+
+function buildOrbitLayout(ranges: SceneRanges): Partial<PlotParams['layout']> {
   return {
     autosize: true,
     paper_bgcolor: 'rgba(0,0,0,0)',
@@ -61,33 +83,9 @@ function buildOrbitLayout(): Partial<PlotParams['layout']> {
       bgcolor: '#0a0a0c',
       domain: SCENE_DOMAIN,
       aspectmode: 'data',
-      xaxis: {
-        title: { text: '' },
-        showticklabels: false,
-        showgrid: true,
-        gridcolor: 'rgba(255,255,255,0.06)',
-        zeroline: false,
-        autorange: true,
-        fixedrange: true,
-      },
-      yaxis: {
-        title: { text: '' },
-        showticklabels: false,
-        showgrid: true,
-        gridcolor: 'rgba(255,255,255,0.06)',
-        zeroline: false,
-        autorange: true,
-        fixedrange: true,
-      },
-      zaxis: {
-        title: { text: '' },
-        showticklabels: false,
-        showgrid: true,
-        gridcolor: 'rgba(255,255,255,0.06)',
-        zeroline: false,
-        autorange: true,
-        fixedrange: true,
-      },
+      xaxis: axisLayout(ranges.x),
+      yaxis: axisLayout(ranges.y),
+      zaxis: axisLayout(ranges.z),
       camera: {
         eye: LANDING_EYE,
         center: CAMERA_CENTER,
@@ -100,12 +98,18 @@ function buildOrbitLayout(): Partial<PlotParams['layout']> {
 function orbitEye(t: number, radius: number, height: number): Eye {
   const phase = (t / ORBIT_PERIOD_MS) * Math.PI * 2
   const swing = Math.sin(phase) * ORBIT_SWING
-  const az = swing
+  const az = LANDING_AZ + swing
   return {
     x: radius * Math.cos(az),
     y: radius * Math.sin(az),
     z: height,
   }
+}
+
+/** Resize + lock landing camera — Plotly GL often boots at wrong size/eye before layout settles. */
+function settleLandingCamera(gd: PlotlyGraphDiv) {
+  Plotly.Plots.resize(gd)
+  applyGlplotEye(gd, LANDING_EYE)
 }
 
 function applyGlplotEye(gd: PlotlyGraphDiv, eye: Eye) {
@@ -131,11 +135,19 @@ function applyGlplotEye(gd: PlotlyGraphDiv, eye: Eye) {
 
 type CviPlotlySurfaceProps = {
   data: PlotParams['data']
+  isVisible?: boolean
+  onReady?: () => void
   className?: string
   style?: CSSProperties
 }
 
-export function CviPlotlySurface({ data, className, style }: CviPlotlySurfaceProps) {
+export function CviPlotlySurface({
+  data,
+  isVisible = true,
+  onReady,
+  className,
+  style,
+}: CviPlotlySurfaceProps) {
   const reduced = useReducedMotion()
   const graphDivRef = useRef<PlotlyGraphDiv | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -143,9 +155,37 @@ export function CviPlotlySurface({ data, className, style }: CviPlotlySurfacePro
   const pausedRef = useRef(false)
   const initializedRef = useRef(false)
   const coverStartRef = useRef(performance.now())
+  const revealTimeoutRef = useRef<number | null>(null)
   const [isReady, setIsReady] = useState(false)
 
-  const orbitLayout = useMemo(() => buildOrbitLayout(), [])
+  const ranges = useMemo(
+    () => surfaceAxisRanges((data ?? []) as Record<string, unknown>[]),
+    [data],
+  )
+  const orbitLayout = useMemo(() => buildOrbitLayout(ranges), [ranges])
+  /** Pin colorbar geometry so Plotly's measure pass doesn't reflow the scene after first paint. */
+  const plotData = useMemo(() => {
+    const traces = (data ?? []) as Record<string, unknown>[]
+    return traces.map((trace) => {
+      if (trace.type !== 'surface') return trace
+      const prior =
+        typeof trace.colorbar === 'object' && trace.colorbar !== null
+          ? (trace.colorbar as Record<string, unknown>)
+          : {}
+      return {
+        ...trace,
+        colorbar: {
+          ...prior,
+          x: 1.02,
+          y: 0.5,
+          len: 0.78,
+          thickness: 14,
+          outlinewidth: 0,
+          yanchor: 'middle',
+        },
+      }
+    }) as PlotParams['data']
+  }, [data])
   const orbitRadius = Math.hypot(LANDING_EYE.x, LANDING_EYE.y)
   const orbitHeight = LANDING_EYE.z
 
@@ -158,7 +198,7 @@ export function CviPlotlySurface({ data, className, style }: CviPlotlySurfacePro
   }, [])
 
   const startOrbit = useCallback(() => {
-    if (reduced || pausedRef.current) return
+    if (reduced || pausedRef.current || !isVisible) return
     const gd = graphDivRef.current
     if (!gd) return
 
@@ -166,24 +206,38 @@ export function CviPlotlySurface({ data, className, style }: CviPlotlySurfacePro
     orbitStartRef.current = performance.now()
 
     const tick = (now: number) => {
-      if (pausedRef.current || !graphDivRef.current) return
+      if (pausedRef.current || !graphDivRef.current || !isVisible) return
       const start = orbitStartRef.current ?? now
       applyGlplotEye(graphDivRef.current, orbitEye(now - start, orbitRadius, orbitHeight))
       rafRef.current = requestAnimationFrame(tick)
     }
 
     rafRef.current = requestAnimationFrame(tick)
-  }, [orbitHeight, orbitRadius, reduced, stopOrbit])
+  }, [isVisible, orbitHeight, orbitRadius, reduced, stopOrbit])
+
+  useEffect(() => {
+    if (!isVisible) {
+      stopOrbit()
+      return
+    }
+    if (isReady && !reduced && !pausedRef.current) {
+      startOrbit()
+    }
+  }, [isReady, isVisible, reduced, startOrbit, stopOrbit])
 
   const revealAndOrbit = useCallback(() => {
     const elapsed = performance.now() - coverStartRef.current
     const delay = Math.max(0, REVEAL_MIN_COVER_MS - elapsed)
 
-    window.setTimeout(() => {
+    revealTimeoutRef.current = window.setTimeout(() => {
+      revealTimeoutRef.current = null
+      const gd = graphDivRef.current
+      if (gd) settleLandingCamera(gd)
       setIsReady(true)
+      onReady?.()
       if (!reduced) startOrbit()
     }, delay)
-  }, [reduced, startOrbit])
+  }, [onReady, reduced, startOrbit])
 
   const onInitialized = useCallback(
     (_figure: unknown, graphDiv: Readonly<HTMLElement>) => {
@@ -192,18 +246,28 @@ export function CviPlotlySurface({ data, className, style }: CviPlotlySurfacePro
       const gd = graphDiv as PlotlyGraphDiv
       graphDivRef.current = gd
 
-      Plotly.Plots.resize(gd)
-      applyGlplotEye(gd, LANDING_EYE)
+      settleLandingCamera(gd)
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => revealAndOrbit())
+        settleLandingCamera(gd)
+        requestAnimationFrame(() => {
+          settleLandingCamera(gd)
+          revealAndOrbit()
+        })
       })
     },
     [revealAndOrbit],
   )
 
-  const onUpdate = useCallback((_figure: unknown, graphDiv: Readonly<HTMLElement>) => {
-    graphDivRef.current = graphDiv as PlotlyGraphDiv
-  }, [])
+  const onUpdate = useCallback(
+    (_figure: unknown, graphDiv: Readonly<HTMLElement>) => {
+      const gd = graphDiv as PlotlyGraphDiv
+      graphDivRef.current = gd
+      // Keep landing eye locked until cover lifts — resizeHandler otherwise flashes a zoomed frame.
+      if (!initializedRef.current || isReady) return
+      applyGlplotEye(gd, LANDING_EYE)
+    },
+    [isReady],
+  )
 
   const onHover = useCallback(() => {
     pausedRef.current = true
@@ -221,15 +285,24 @@ export function CviPlotlySurface({ data, className, style }: CviPlotlySurfacePro
 
   useEffect(() => {
     return () => {
+      if (revealTimeoutRef.current !== null) {
+        clearTimeout(revealTimeoutRef.current)
+        revealTimeoutRef.current = null
+      }
       stopOrbit()
       initializedRef.current = false
+      const gd = graphDivRef.current
+      if (gd) {
+        Plotly.purge(gd)
+        graphDivRef.current = null
+      }
     }
   }, [stopOrbit])
 
   return (
     <div className={className} style={{ ...style, position: 'relative' }} data-ready={isReady ? 'true' : 'false'}>
       <Plot
-        data={data}
+        data={plotData}
         layout={orbitLayout}
         config={PLOT_CONFIG}
         onInitialized={onInitialized}

@@ -5,11 +5,13 @@ export function createResizeHandler(
   canvas: HTMLCanvasElement,
   renderer: WebGLRenderer,
   camera: PerspectiveCamera,
-  composer: EffectComposer
+  composer: EffectComposer,
+  maxPixelRatio = 1.8
 ) {
   const sync = () => {
     const width = canvas.clientWidth || window.innerWidth
     const height = canvas.clientHeight || window.innerHeight
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio))
     renderer.setSize(width, height, false)
     composer.setSize(width, height)
     camera.aspect = width / height
