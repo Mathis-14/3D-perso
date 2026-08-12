@@ -5,7 +5,7 @@ HEC × ENSAE. Personal site: cinematic Three.js hero, then project showrooms.
 **Build. From business to engineering.**  
 Shipping full-stack AI products and quantitative research.
 
-[Live site](https://mathis-villaret.vercel.app) · [GitHub](https://github.com/Mathis-14) · [LinkedIn](https://www.linkedin.com/in/mathis-villaret/)
+[Live site](https://mathisv-portefolio.vercel.app) · [GitHub](https://github.com/Mathis-14) · [LinkedIn](https://www.linkedin.com/in/mathis-villaret/)
 
 ![Hero: wake the coil](docs/readme/hero.png)
 

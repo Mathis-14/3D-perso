@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   title: 'Mathis Villaret | LLM Apps, Quant Research, 3D Systems',
   description:
     'Personal site for Mathis Villaret, HEC Paris x ENSAE student building LLM-powered products and quantitative finance systems.',
-  metadataBase: new URL('https://mathis-villaret.vercel.app'),
+  metadataBase: new URL('https://mathisv-portefolio.vercel.app'),
   openGraph: {
     title: 'Mathis Villaret',
     description:
