@@ -45,8 +45,10 @@ export interface ComposerHandles {
 export function createComposer(
   renderer: WebGLRenderer,
   scene: Scene,
-  camera: PerspectiveCamera
+  camera: PerspectiveCamera,
+  options: { enableSmaa?: boolean } = {}
 ): ComposerHandles {
+  const enableSmaa = options.enableSmaa !== false
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType })
   composer.addPass(new RenderPass(scene, camera))
 
@@ -81,7 +83,9 @@ export function createComposer(
   // its edge detection works best there, and merging it into the HDR pass
   // triggers invalid depth blits. Chroma/noise/vignette operate display-referred.
   composer.addPass(new EffectPass(camera, bloom, toneMapping))
-  composer.addPass(new EffectPass(camera, smaa))
+  if (enableSmaa) {
+    composer.addPass(new EffectPass(camera, smaa))
+  }
   composer.addPass(new EffectPass(camera, chroma, noise, vignette))
 
   return { composer, bloom, chroma, noise, vignette, smaa, toneMapping }
