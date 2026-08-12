@@ -1,8 +1,11 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { preloadDistralPanelImages, preloadImage } from '@/components/showroomPrefetch'
+import { DistralSceneImage } from './DistralSceneImage'
 import {
   distralDesktopIcons,
   getDistralPanel,
@@ -15,16 +18,42 @@ import styles from './DistralCaseStudy.module.css'
 function ScenePanel({ scenes }: { scenes: DistralScene[] }) {
   const [index, setIndex] = useState(0)
   const count = scenes.length
+
+  const goPrev = useCallback(async () => {
+    if (count === 0) return
+    const nextIdx = (index - 1 + count) % count
+    const target = scenes[nextIdx]
+    if (target) await preloadImage(target.image)
+    setIndex(nextIdx)
+  }, [count, index, scenes])
+
+  const goNext = useCallback(async () => {
+    if (count === 0) return
+    const nextIdx = (index + 1) % count
+    const target = scenes[nextIdx]
+    if (target) await preloadImage(target.image)
+    setIndex(nextIdx)
+  }, [count, index, scenes])
+
+  const goTo = useCallback(
+    async (nextIdx: number) => {
+      const target = scenes[nextIdx]
+      if (target) await preloadImage(target.image)
+      setIndex(nextIdx)
+    },
+    [scenes],
+  )
+
+  useEffect(() => {
+    if (count === 0) return
+    const next = scenes[(index + 1) % count]
+    const prev = scenes[(index - 1 + count) % count]
+    if (next) void preloadImage(next.image)
+    if (prev) void preloadImage(prev.image)
+  }, [index, scenes, count])
+
   const scene = scenes[index]
   if (!scene || count === 0) return null
-
-  const goPrev = useCallback(() => {
-    setIndex((i) => (i - 1 + count) % count)
-  }, [count])
-
-  const goNext = useCallback(() => {
-    setIndex((i) => (i + 1) % count)
-  }, [count])
 
   return (
     <div className={styles.sceneCarousel}>
@@ -41,16 +70,7 @@ function ScenePanel({ scenes }: { scenes: DistralScene[] }) {
         ) : null}
 
         <figure className={styles.sceneCard}>
-          <div className={styles.sceneImageWrap}>
-            <Image
-              src={scene.image}
-              alt={scene.title}
-              width={640}
-              height={360}
-              className={styles.sceneImage}
-              unoptimized
-            />
-          </div>
+          <DistralSceneImage src={scene.image} alt={scene.title} />
           <figcaption>
             <strong>{scene.title}</strong>
             <p>{scene.caption}</p>
@@ -79,7 +99,7 @@ function ScenePanel({ scenes }: { scenes: DistralScene[] }) {
               className={styles.sceneDot}
               aria-label={`Show ${item.title}`}
               aria-selected={i === index}
-              onClick={() => setIndex(i)}
+              onClick={() => void goTo(i)}
             />
           ))}
         </div>
@@ -175,8 +195,30 @@ function PanelContent({ panel }: { panel: DistralPanel }) {
 
 export function DistralDesktop() {
   const [openPanels, setOpenPanels] = useState<string[]>([])
+  const [openingPanelId, setOpeningPanelId] = useState<string | null>(null)
+  const openingRef = useRef(false)
+  const openPanelsRef = useRef(openPanels)
 
-  const openPanel = useCallback((panelId: string) => {
+  useEffect(() => {
+    openPanelsRef.current = openPanels
+  }, [openPanels])
+
+  const warmPanelAssets = useCallback((panelId: string) => {
+    void preloadDistralPanelImages(panelId)
+  }, [])
+
+  const openPanel = useCallback(async (panelId: string) => {
+    if (openingRef.current || openPanelsRef.current.includes(panelId)) return
+
+    const panel = getDistralPanel(panelId)
+    if (panel?.kind === 'scenes' && panel.scenes && panel.scenes.length > 0) {
+      openingRef.current = true
+      setOpeningPanelId(panelId)
+      await preloadDistralPanelImages(panelId)
+      openingRef.current = false
+      setOpeningPanelId(null)
+    }
+
     setOpenPanels((prev) => (prev.includes(panelId) ? prev : [...prev, panelId]))
   }, [])
 
@@ -189,13 +231,19 @@ export function DistralDesktop() {
       <div className={styles.desktopSky} aria-hidden />
       <div className={styles.desktopStripes} aria-hidden />
 
-      <ul className={styles.iconGrid} aria-label="Desktop applications">
+      <ul
+        className={cn(styles.iconGrid, openPanels.length > 0 && styles.iconGridHidden)}
+        aria-label="Desktop applications"
+      >
         {distralDesktopIcons.map((icon) => (
           <li key={icon.id}>
             <button
               type="button"
               className={styles.desktopIcon}
-              onClick={() => openPanel(icon.panelId)}
+              onClick={() => void openPanel(icon.panelId)}
+              onMouseEnter={() => warmPanelAssets(icon.panelId)}
+              onFocus={() => warmPanelAssets(icon.panelId)}
+              aria-busy={openingPanelId === icon.panelId}
               aria-label={`Open ${icon.label}`}
             >
               <Image src={icon.iconSrc} alt="" width={32} height={32} className={styles.iconImage} />
@@ -214,6 +262,7 @@ export function DistralDesktop() {
               key={panel.id}
               title={panel.title}
               zIndex={20 + index}
+              className={panel.kind === 'scenes' ? styles.windowScenes : undefined}
               onClose={() => closePanel(panel.id)}
             >
               <PanelContent panel={panel} />
