@@ -1,8 +1,10 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useMemo, useState } from 'react'
-import { CVI_DESKTOP_HERO, CVI_SURFACE_DATA_URL, type CviSurfacePayload } from './cviContent'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useIntersectionGate } from '@/hooks/useIntersectionGate'
+import { CVI_DESKTOP_HERO, type CviSurfacePayload } from './cviContent'
+import { loadCviSurfacePayload } from './cviSurfaceLoader'
 import { normalizeSurfaceForDisplay } from './decodePlotlyBinary'
 import styles from './CviCaseStudy.module.css'
 
@@ -12,17 +14,17 @@ const CviPlotlySurface = dynamic(
 )
 
 export function CviVolSurfacePlot() {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const isVisible = useIntersectionGate(rootRef, 0.08)
   const [payload, setPayload] = useState<CviSurfacePayload | null>(null)
+  const [plotReady, setPlotReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    void import('./CviPlotlySurface')
 
-    void fetch(CVI_SURFACE_DATA_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load surface data (${res.status})`)
-        return res.json() as Promise<CviSurfacePayload>
-      })
+    void loadCviSurfacePayload()
       .then((data) => {
         if (!cancelled) setPayload(data)
       })
@@ -44,35 +46,53 @@ export function CviVolSurfacePlot() {
 
   if (error) {
     return (
-      <div className={styles.desktopPlotPlaceholder} role="alert">
-        {error}
+      <div className={styles.desktopPlotHost} ref={rootRef}>
+        <div className={styles.desktopPlotPlaceholder} role="alert">
+          {error}
+        </div>
       </div>
     )
   }
 
-  if (!payload) {
-    return (
-      <div className={styles.desktopPlotPlaceholder} role="status" aria-live="polite">
-        Loading interactive surface…
-      </div>
-    )
-  }
+  // Boot GL as soon as JSON is ready (even off-screen). Reveal only when visible + settled.
+  const bootPlot = payload !== null
+  const revealPlot = isVisible && plotReady
 
   return (
-    <div
-      className={styles.desktopPlot}
-      role="img"
-      aria-label={CVI_DESKTOP_HERO.alt}
-      data-generated-at={payload.generatedAt}
-    >
-      <CviPlotlySurface data={plotData} className={styles.desktopPlotCanvas} />
-      <p className={styles.desktopPlotCaption} aria-hidden="true">
-        <span>log-moneyness</span>
-        <span aria-hidden="true">·</span>
-        <span>days to expiry</span>
-        <span aria-hidden="true">·</span>
-        <span>implied vol (%)</span>
-      </p>
+    <div ref={rootRef} className={styles.desktopPlotHost}>
+      <div
+        className={styles.desktopPlot}
+        role="img"
+        aria-label={CVI_DESKTOP_HERO.alt}
+        data-generated-at={payload?.generatedAt}
+        data-plot-ready={revealPlot ? 'true' : 'false'}
+      >
+        {bootPlot ? (
+          <div
+            className={styles.desktopPlotCanvas}
+            style={{
+              opacity: revealPlot ? 1 : 0,
+              pointerEvents: revealPlot ? 'auto' : 'none',
+            }}
+            aria-hidden={!revealPlot}
+          >
+            <CviPlotlySurface
+              data={plotData}
+              isVisible={isVisible}
+              onReady={() => setPlotReady(true)}
+              style={{ width: '100%', height: '100%' }}
+            />
+          </div>
+        ) : null}
+
+        <p className={styles.desktopPlotCaption} aria-hidden="true">
+          <span>log-moneyness</span>
+          <span aria-hidden="true">·</span>
+          <span>days to expiry</span>
+          <span aria-hidden="true">·</span>
+          <span>implied vol (%)</span>
+        </p>
+      </div>
     </div>
   )
 }

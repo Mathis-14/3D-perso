@@ -140,6 +140,11 @@
   background: #0a0a0c;
 }
 
+.desktopPlotHost {
+  width: 100%;
+  max-width: 100%;
+}
+
 .desktopPlot {
   position: relative;
   width: 100%;
@@ -158,6 +163,8 @@
 }
 
 .desktopPlotCanvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
